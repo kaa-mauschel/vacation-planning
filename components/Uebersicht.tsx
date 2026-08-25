@@ -6,7 +6,7 @@ import { useItems } from "@/lib/useItems";
 import { STYLE, cardStyle } from "@/lib/style";
 import { guessFlag, SECTIONS } from "@/lib/types";
 import { useHeaderColor, headerGradient } from "@/lib/theme";
-import { MapPin, Sparkles, Home } from "lucide-react";
+import { MapPin, Sparkles, Home, Backpack, Wallet, ChevronRight } from "lucide-react";
 import { useTripStops } from "@/lib/useTripStops";
 import { todayISO } from "@/lib/dateUtils";
 import HeuteCard from "./HeuteCard";
@@ -30,8 +30,13 @@ function fmtDate(d: string) {
   return new Date(d + "T00:00:00").toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-export default function Uebersicht({ projectId, startDate, endDate }: { projectId: string; startDate: string | null; endDate: string | null }) {
+export default function Uebersicht({ projectId, startDate, endDate, setTab }: { projectId: string; startDate: string | null; endDate: string | null; setTab?: (tab: string) => void }) {
   const { items: notizItems, addItem: addNotiz, updateItem: updateNotiz } = useItems(projectId, SECTIONS.NOTIZ);
+  const { items: packlisteItems } = useItems(projectId, SECTIONS.PACKLISTE);
+  const { items: kostenItems } = useItems(projectId, SECTIONS.KOSTEN);
+  const { items: ideenA } = useItems(projectId, SECTIONS.AKTIVITAET);
+  const { items: ideenM } = useItems(projectId, SECTIONS.MUSTDO);
+  const { items: ideenU } = useItems(projectId, SECTIONS.UMGEBUNG);
   const { stops: geoStaysAll, stays, sortedRoute, loading: stopsLoading } = useTripStops(projectId);
   const geoStays = geoStaysAll.filter((s) => s.lat && s.lon);
 
@@ -59,6 +64,15 @@ export default function Uebersicht({ projectId, startDate, endDate }: { projectI
         if (startDate) return <Countdown startDate={startDate} />;
         return null;
       })()}
+
+      <HubTiles
+        setTab={setTab}
+        routeCount={sortedRoute.length}
+        packDone={packlisteItems.filter((it) => it.data.checked).length}
+        packTotal={packlisteItems.length}
+        kostenSumme={kostenItems.reduce((s, it) => s + (Number(it.data.betrag) || 0), 0)}
+        ideenCount={ideenA.length + ideenM.length + ideenU.length}
+      />
 
       {geoStays.length >= 2 && (
         <div style={cardStyle}>
@@ -130,6 +144,54 @@ export default function Uebersicht({ projectId, startDate, endDate }: { projectI
           style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid #E0D9C6", fontSize: 13.5, resize: "vertical", fontFamily: "inherit" }}
         />
       </div>
+    </div>
+  );
+}
+
+function HubTiles({
+  setTab, routeCount, packDone, packTotal, kostenSumme, ideenCount,
+}: {
+  setTab?: (tab: string) => void;
+  routeCount: number; packDone: number; packTotal: number; kostenSumme: number; ideenCount: number;
+}) {
+  const tiles = [
+    {
+      tab: "route", emoji: "📍", title: "Route planen",
+      sub: routeCount > 0 ? `${routeCount} ${routeCount === 1 ? "Etappe" : "Etappen"} eingetragen` : "Noch keine Etappen",
+    },
+    {
+      tab: "packliste", emoji: "🎒", title: "Packliste",
+      sub: packTotal > 0 ? `${packDone} von ${packTotal} Dingen gepackt` : "Noch leer",
+    },
+    {
+      tab: "kosten", emoji: "💶", title: "Kosten",
+      sub: kostenSumme > 0 ? `Bisher ${kostenSumme.toLocaleString("de-DE")} € ausgegeben` : "Noch keine Ausgaben",
+    },
+    {
+      tab: "aktivitaeten", emoji: "✨", title: "Ausflüge & Ideen",
+      sub: ideenCount > 0 ? `${ideenCount} ${ideenCount === 1 ? "Idee" : "Ideen"} gesammelt` : "Noch leer – lasst euch inspirieren",
+    },
+  ];
+
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+      {tiles.map((t) => (
+        <button
+          key={t.tab}
+          onClick={() => setTab?.(t.tab)}
+          style={{
+            ...cardStyle, padding: 14, display: "flex", alignItems: "center", gap: 10,
+            textAlign: "left", cursor: "pointer",
+          }}
+        >
+          <span style={{ fontSize: 22, flexShrink: 0 }}>{t.emoji}</span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "block", fontWeight: 700, fontSize: 13.5 }}>{t.title}</span>
+            <span style={{ display: "block", fontSize: 11.5, color: "#9A9384", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.sub}</span>
+          </span>
+          <ChevronRight size={16} color="#C9C2B0" style={{ flexShrink: 0 }} />
+        </button>
+      ))}
     </div>
   );
 }
