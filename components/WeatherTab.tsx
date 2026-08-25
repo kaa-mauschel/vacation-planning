@@ -6,6 +6,7 @@ import { getDayDetail, datesBetween, weatherInfo, type DayDetail } from "@/lib/w
 import { STYLE, cardStyle } from "@/lib/style";
 import { guessFlag } from "@/lib/types";
 import { CloudSun } from "lucide-react";
+import { todayISO } from "@/lib/dateUtils";
 
 function fmtDay(d: string) {
   return new Date(d + "T00:00:00").toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
@@ -50,10 +51,13 @@ function StopWeather({ stop }: { stop: any }) {
 
   // Jeder Tag zwischen Ankunft und Abfahrt (bei einer Unterkunft normalerweise mehrere,
   // bei einem Zwischenstopp mit Ankunfts- UND Abfahrtstag genau diese zwei, sonst nur der
-  // eine bekannte Tag).
-  const dates = stop.arrival && stop.departure
+  // eine bekannte Tag) – bereits vergangene Tage werden rausgefiltert, die braucht man
+  // beim Wetter nicht mehr.
+  const today = todayISO();
+  const dates = (stop.arrival && stop.departure
     ? datesBetween(stop.arrival, stop.departure)
-    : [stop.departure || stop.arrival].filter(Boolean);
+    : [stop.departure || stop.arrival].filter(Boolean)
+  ).filter((d: string) => d >= today);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,6 +68,8 @@ function StopWeather({ stop }: { stop: any }) {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stop.lat, stop.lon, stop.arrival, stop.departure]);
+
+  if (dates.length === 0) return null; // Ort liegt komplett in der Vergangenheit
 
   return (
     <div style={cardStyle}>
