@@ -6,7 +6,8 @@ import { useUser } from "@/lib/useUser";
 import { STYLE, FONTS_IMPORT, cardStyle } from "@/lib/style";
 import { PASTEL_COLORS, getStoredHeaderColor, setStoredHeaderColor, getStoredApiKey, setStoredApiKey, useHeaderColor, getStoredTabOrder, setStoredTabOrder, DEFAULT_TAB_ORDER } from "@/lib/theme";
 import { getStoredName, setStoredName } from "@/lib/profileName";
-import { ArrowLeft, Check, Key, ExternalLink, GripVertical, ListOrdered, User } from "lucide-react";
+import { useAppTheme, APP_THEMES } from "@/lib/appTheme";
+import { ArrowLeft, Check, Key, ExternalLink, GripVertical, ListOrdered, User, Palette } from "lucide-react";
 
 const TAB_LABELS: Record<string, string> = {
   uebersicht: "Übersicht",
@@ -27,6 +28,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const { user, loading } = useUser();
   const headerColor = useHeaderColor();
+  const [appTheme, setAppTheme] = useAppTheme();
   const [selected, setSelected] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [savedHint, setSavedHint] = useState(false);
@@ -110,6 +112,31 @@ export default function SettingsPage() {
       </div>
 
       <div style={{ padding: "20px 16px", maxWidth: 680, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={cardStyle}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+            <Palette size={17} color={STYLE.ink} />
+            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17 }}>Darstellung</div>
+          </div>
+          <p style={{ fontSize: 13, color: "#6B6558", margin: "6px 0 12px" }}>
+            Wähle das Farbthema der ganzen App.
+          </p>
+          <div style={{ display: "inline-flex", background: "rgba(0,0,0,0.04)", border: "1px solid #E0D9C6", borderRadius: 999, padding: 3, gap: 2 }}>
+            {APP_THEMES.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setAppTheme(t.id)}
+                style={{
+                  border: "none", borderRadius: 999, padding: "7px 16px", fontSize: 13, fontWeight: 600,
+                  background: appTheme === t.id ? STYLE.ink : "transparent",
+                  color: appTheme === t.id ? STYLE.paper : STYLE.ink,
+                }}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div style={cardStyle}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <User size={17} color={STYLE.ink} />

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 export const PASTEL_COLORS = [
-  { id: "mint", label: "Minzgrün", value: "#CBE7DD" },
+  { id: "mint", label: "Minzgrün", value: "#CDE6DB" },
   { id: "peach", label: "Apricot", value: "#F4D9C6" },
   { id: "sky", label: "Himmelblau", value: "#CBE0EF" },
   { id: "lilac", label: "Lila", value: "#DED2EC" },

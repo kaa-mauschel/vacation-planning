@@ -26,6 +26,18 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="de">
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              try {
+                var t = localStorage.getItem('urlaubsplaner-app-theme');
+                if (t === 'blush') document.documentElement.setAttribute('data-theme', 'blush');
+              } catch (e) {}
+            `,
+          }}
+        />
+      </head>
       <body>
         {children}
         <script
