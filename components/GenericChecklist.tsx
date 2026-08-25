@@ -130,11 +130,14 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={cardStyle}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17 }}>Fortschritt</span>
+          <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17 }}>🎒 Eure Packliste</span>
           <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: 600, color: STYLE.accent }}>{done}/{total}</span>
         </div>
-        <div style={{ height: 6, background: STYLE.paperDim, borderRadius: 4, marginTop: 10, overflow: "hidden" }}>
-          <div style={{ height: "100%", width: `${total ? (done / total) * 100 : 0}%`, background: STYLE.accent, transition: "width 0.3s" }} />
+        <p style={{ fontSize: 13, color: "#6B6558", margin: "8px 0 0" }}>
+          {total === 0 ? "Noch nichts eingetragen." : done === total ? "Alles gepackt – bereit für die Reise! 🎉" : <>Ihr habt schon <b style={{ color: STYLE.ink }}>{done} von {total} Dingen</b> gepackt – weiter so!</>}
+        </p>
+        <div style={{ height: 12, background: "var(--track, #EFE8D5)", borderRadius: 99, marginTop: 12, overflow: "hidden" }}>
+          <div style={{ height: "100%", width: `${total ? (done / total) * 100 : 0}%`, background: `linear-gradient(90deg, ${STYLE.accent}, var(--good2, #7FA98F))`, borderRadius: 99, transition: "width 0.3s" }} />
         </div>
       </div>
 
@@ -174,6 +177,7 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
               <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 12 }}>
                 {categories.map((cat) => {
                   const catItems = ownerItems.filter((it) => (it.data.category || "Sonstiges") === cat);
+                  const catDone = catItems.filter((it) => it.data.checked).length;
                   const isEditingCat = editingCat === `${owner}|${cat}`;
                   const draftKey = `${owner}|${cat}`;
                   const catIconKey = `${owner}|${cat}`;
@@ -203,6 +207,9 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
                         <button onClick={() => { setEditingCat(`${owner}|${cat}`); setEditingCatText(cat); }} style={{ background: "none", border: "none", color: "#9A9384" }}>
                           <Pencil size={13} />
                         </button>
+                        {!isEditingCat && catItems.length > 0 && (
+                          <span style={{ fontSize: 11.5, color: "#9A9384", flexShrink: 0 }}>{catDone} von {catItems.length}</span>
+                        )}
                         <button onClick={() => deleteCategory(owner, cat)} style={{ background: "none", border: "none", color: "#B8AF9C" }}>
                           <X size={15} />
                         </button>

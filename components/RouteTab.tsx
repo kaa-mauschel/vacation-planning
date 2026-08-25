@@ -252,6 +252,10 @@ export default function RouteTab({ projectId }: { projectId: string }) {
                   touchAction: "none",
                 }}
               >
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", alignSelf: "stretch", flexShrink: 0, width: 14 }}>
+                  <span style={{ width: 11, height: 11, borderRadius: "50%", background: STYLE.accent4, border: "2px solid #fff", boxShadow: "0 0 0 1px var(--line, #E0D9C6)", flexShrink: 0, marginTop: 3 }} />
+                  {index < order.length - 1 && <span style={{ flex: 1, width: 0, borderLeft: "2px dashed var(--soft-b, #D9C8B8)", marginTop: 4, minHeight: 14 }} />}
+                </div>
                 <div
                   onPointerDown={(e) => handlePointerDown(e, index)}
                   style={{ cursor: "grab", color: "#B0A996", flexShrink: 0, padding: "6px 2px", touchAction: "none" }}
