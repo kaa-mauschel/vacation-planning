@@ -180,16 +180,16 @@ function HubTiles({
           key={t.tab}
           onClick={() => setTab?.(t.tab)}
           style={{
-            ...cardStyle, padding: 14, display: "flex", alignItems: "center", gap: 10,
-            textAlign: "left", cursor: "pointer",
+            ...cardStyle, padding: 14, display: "flex", alignItems: "center", gap: 8,
+            textAlign: "left", cursor: "pointer", minWidth: 0, width: "100%", overflow: "hidden", boxSizing: "border-box",
           }}
         >
-          <span style={{ fontSize: 22, flexShrink: 0 }}>{t.emoji}</span>
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: "block", fontWeight: 700, fontSize: 13.5 }}>{t.title}</span>
-            <span style={{ display: "block", fontSize: 11.5, color: "#9A9384", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.sub}</span>
+          <span style={{ fontSize: 20, flexShrink: 0 }}>{t.emoji}</span>
+          <span style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
+            <span style={{ display: "block", fontWeight: 700, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title}</span>
+            <span style={{ display: "block", fontSize: 11, color: "#9A9384", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.sub}</span>
           </span>
-          <ChevronRight size={16} color="#C9C2B0" style={{ flexShrink: 0 }} />
+          <ChevronRight size={15} color="#C9C2B0" style={{ flexShrink: 0 }} />
         </button>
       ))}
     </div>

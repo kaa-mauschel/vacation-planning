@@ -44,6 +44,7 @@ export default function RealMap({ stops, accentColor }: { stops: any[]; accentCo
   ];
 
   return (
+    <div style={{ position: "relative", isolation: "isolate", zIndex: 0, borderRadius: 14, overflow: "hidden" }}>
     <MapContainer
       center={center}
       zoom={6}
@@ -84,5 +85,6 @@ export default function RealMap({ stops, accentColor }: { stops: any[]; accentCo
         );
       })}
     </MapContainer>
+    </div>
   );
 }
