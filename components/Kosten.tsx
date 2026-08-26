@@ -5,7 +5,8 @@ import dynamic from "next/dynamic";
 import { useItems } from "@/lib/useItems";
 import { STYLE, cardStyle } from "@/lib/style";
 import { personStyle } from "@/lib/personStyle";
-import { Plus, X, Pencil, Target } from "lucide-react";
+import { useCollapsed } from "@/lib/useCollapsed";
+import { Plus, X, Pencil, Target, ChevronDown, ChevronUp } from "lucide-react";
 
 const KostenChart = dynamic(() => import("./KostenChart"), { ssr: false, loading: () => <div style={{ height: 240 }} /> });
 
@@ -36,6 +37,9 @@ export default function Kosten({ projectId }: { projectId: string }) {
   const [editForm, setEditForm] = useState(EMPTY);
   const [filterOrt, setFilterOrt] = useState("");
   const [editingBudget, setEditingBudget] = useState(false);
+  const { collapsed, toggle: toggleCollapsed } = useCollapsed(`collapsed-kosten-${projectId}`);
+  const isCollapsed = (key: string, defaultCollapsed = false) =>
+    key in collapsed ? collapsed[key] : defaultCollapsed;
   const [budgetInput, setBudgetInput] = useState("");
 
   if (loading) return <p style={{ color: "#9A9384", fontSize: 14 }}>Lädt…</p>;
@@ -165,8 +169,15 @@ export default function Kosten({ projectId }: { projectId: string }) {
 
       {recent.length > 0 && !filterOrt && (
         <div style={cardStyle}>
-          <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 4 }}>🧾 Eure letzten Ausgaben</div>
-          <div>
+          <button
+            onClick={() => toggleCollapsed("recent")}
+            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", background: "none", border: "none", padding: 0, cursor: "pointer" }}
+          >
+            <span style={{ fontWeight: 700, fontSize: 14.5 }}>🧾 Letzte Ausgaben</span>
+            {isCollapsed("recent", true) ? <ChevronDown size={16} color="#9A9384" /> : <ChevronUp size={16} color="#9A9384" />}
+          </button>
+          {!isCollapsed("recent", true) && (
+          <div style={{ marginTop: 4 }}>
             {recent.map((it) => (
               <div key={it.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 0", borderBottom: "1px solid var(--rowline, #F1EBDC)", fontSize: 14 }}>
                 <div style={{ width: 36, height: 36, borderRadius: 10, background: "var(--stat, #F3EEDF)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, flexShrink: 0 }}>
@@ -184,6 +195,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
               </div>
             ))}
           </div>
+          )}
         </div>
       )}
 
@@ -192,10 +204,17 @@ export default function Kosten({ projectId }: { projectId: string }) {
         const katTotal = katItems.reduce((sum, it) => sum + (Number(it.data.betrag) || 0), 0);
         return (
           <div key={kat} style={cardStyle}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+            <button
+              onClick={() => toggleCollapsed(`kat-${kat}`)}
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", marginBottom: isCollapsed(`kat-${kat}`) ? 0 : 8, background: "none", border: "none", padding: 0, cursor: "pointer" }}
+            >
               <span style={{ fontWeight: 700, fontSize: 14.5 }}>{iconFor(kat)} {kat}</span>
-              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, color: "#6B6558" }}>{katTotal.toLocaleString("de-DE")} €</span>
-            </div>
+              <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, color: "#6B6558" }}>{katTotal.toLocaleString("de-DE")} €</span>
+                {isCollapsed(`kat-${kat}`) ? <ChevronDown size={15} color="#9A9384" /> : <ChevronUp size={15} color="#9A9384" />}
+              </span>
+            </button>
+            {!isCollapsed(`kat-${kat}`) && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {katItems.map((it) => {
                 if (editingId === it.id) {
@@ -234,6 +253,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
                 );
               })}
             </div>
+            )}
           </div>
         );
       })}
