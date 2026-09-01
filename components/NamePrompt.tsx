@@ -1,21 +1,38 @@
 "use client";
 
-import { useState } from "react";
-import { getStoredName, setStoredName, useDisplayName } from "@/lib/profileName";
+import { useState, useEffect } from "react";
+import { useUser } from "@/lib/useUser";
+import { getCachedName, loadMyProfile, saveMyName } from "@/lib/profiles";
 import { STYLE } from "@/lib/style";
 import { User } from "lucide-react";
 
-// Erscheint einmalig, solange auf diesem Gerät noch kein Name hinterlegt ist – danach
-// begrüßt dich die App persönlich (z. B. in der "Heute"-Karte).
+// Erscheint einmalig, solange für diesen Account noch kein Name hinterlegt ist –
+// danach begrüßt dich die App persönlich und deine Mitreisenden sehen deinen Namen.
 export default function NamePrompt() {
-  const name = useDisplayName();
+  const { user } = useUser();
+  const [checked, setChecked] = useState(false);
+  const [hasName, setHasName] = useState(true); // optimistisch, bis geprüft
   const [value, setValue] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  if (name || getStoredName()) return null;
+  useEffect(() => {
+    if (!user) return;
+    const cached = getCachedName();
+    if (cached) { setHasName(true); setChecked(true); return; }
+    loadMyProfile(user.id).then((profile) => {
+      setHasName(!!profile?.display_name);
+      setChecked(true);
+    });
+  }, [user]);
 
-  const save = () => {
+  if (!user || !checked || hasName) return null;
+
+  const save = async () => {
     if (!value.trim()) return;
-    setStoredName(value.trim());
+    setSaving(true);
+    await saveMyName(user.id, value.trim());
+    setSaving(false);
+    setHasName(true);
   };
 
   return (
@@ -26,7 +43,8 @@ export default function NamePrompt() {
         </div>
         <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19 }}>Wie sollen wir dich nennen?</div>
         <p style={{ fontSize: 13, color: "#6B6558", marginTop: 6, marginBottom: 16 }}>
-          Damit dich die App persönlich begrüßen kann und deine Einträge in Packliste & Co. richtig zugeordnet werden.
+          Damit dich die App persönlich begrüßen kann und deine Mitreisenden sehen, wer mitplant.
+          Ein Profilbild kannst du danach in den Einstellungen ergänzen.
         </p>
         <input
           autoFocus
@@ -39,10 +57,10 @@ export default function NamePrompt() {
         />
         <button
           onClick={save}
-          disabled={!value.trim()}
-          style={{ width: "100%", padding: "12px 0", borderRadius: 10, border: "none", background: STYLE.ink, color: "#fff", fontSize: 14.5, fontWeight: 600, marginTop: 14, opacity: value.trim() ? 1 : 0.5 }}
+          disabled={!value.trim() || saving}
+          style={{ width: "100%", padding: "12px 0", borderRadius: 10, border: "none", background: STYLE.ink, color: "#fff", fontSize: 14.5, fontWeight: 600, marginTop: 14, opacity: value.trim() && !saving ? 1 : 0.5 }}
         >
-          Los geht's
+          {saving ? "Speichert…" : "Los geht's"}
         </button>
       </div>
     </div>

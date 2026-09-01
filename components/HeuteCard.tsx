@@ -5,7 +5,7 @@ import { useTripStops } from "@/lib/useTripStops";
 import { useItems } from "@/lib/useItems";
 import { getDayDetail, weatherInfo, type DayDetail } from "@/lib/weather";
 import { timeGreeting, timeEmoji } from "@/lib/greeting";
-import { useDisplayName } from "@/lib/profileName";
+import { useDisplayName } from "@/lib/profiles";
 import { STYLE, cardStyle } from "@/lib/style";
 import { guessFlag, SECTIONS } from "@/lib/types";
 import { useHeaderColor, headerGradient } from "@/lib/theme";

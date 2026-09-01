@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useUser } from "@/lib/useUser";
 import { STYLE, FONTS_IMPORT, cardStyle } from "@/lib/style";
 import { PASTEL_COLORS, getStoredHeaderColor, setStoredHeaderColor, getStoredApiKey, setStoredApiKey, useHeaderColor, getStoredTabOrder, setStoredTabOrder, DEFAULT_TAB_ORDER } from "@/lib/theme";
-import { getStoredName, setStoredName } from "@/lib/profileName";
+import { getCachedName, getCachedAvatar, saveMyName, uploadAvatar, loadMyProfile } from "@/lib/profiles";
 import { useAppTheme, APP_THEMES } from "@/lib/appTheme";
 import { ArrowLeft, Check, Key, ExternalLink, GripVertical, ListOrdered, User, Palette } from "lucide-react";
 
@@ -34,6 +34,9 @@ export default function SettingsPage() {
   const [savedHint, setSavedHint] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [nameSavedHint, setNameSavedHint] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarError, setAvatarError] = useState("");
   const [tabOrder, setTabOrder] = useState<string[]>(DEFAULT_TAB_ORDER);
   const dragIndexRef = useRef<number | null>(null);
   const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -43,8 +46,17 @@ export default function SettingsPage() {
     setSelected(getStoredHeaderColor());
     setApiKey(getStoredApiKey());
     setTabOrder(getStoredTabOrder());
-    setDisplayName(getStoredName());
+    setDisplayName(getCachedName());
+    setAvatarUrl(getCachedAvatar());
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    loadMyProfile(user.id).then((profile) => {
+      if (profile?.display_name) setDisplayName(profile.display_name);
+      if (profile?.avatar_url) setAvatarUrl(profile.avatar_url);
+    });
+  }, [user]);
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
@@ -140,11 +152,51 @@ export default function SettingsPage() {
         <div style={cardStyle}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <User size={17} color={STYLE.ink} />
-            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17 }}>Dein Name</div>
+            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17 }}>Dein Profil</div>
           </div>
-          <p style={{ fontSize: 13, color: "#6B6558", margin: "6px 0 12px" }}>
-            Damit dich die App persönlich begrüßen kann und deine Einträge richtig zugeordnet werden. Nur auf diesem Gerät gespeichert.
+          <p style={{ fontSize: 13, color: "#6B6558", margin: "6px 0 14px" }}>
+            Damit dich die App persönlich begrüßen kann und deine Mitreisenden sehen, wer mitplant – inklusive Profilbild.
           </p>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
+            <div style={{ position: "relative", flexShrink: 0 }}>
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Profilbild" style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover", border: "1px solid #E0D9C6" }} />
+              ) : (
+                <div style={{ width: 64, height: 64, borderRadius: "50%", background: STYLE.paperDim, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <User size={26} color="#B0A996" />
+                </div>
+              )}
+              {avatarUploading && (
+                <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "rgba(255,255,255,0.7)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 600 }}>
+                  …
+                </div>
+              )}
+            </div>
+            <label style={{ padding: "9px 16px", borderRadius: 9, border: "1px solid #E0D9C6", fontSize: 13, fontWeight: 600, cursor: "pointer", color: STYLE.ink }}>
+              Bild wählen
+              <input
+                type="file"
+                accept="image/*"
+                style={{ display: "none" }}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file || !user) return;
+                  setAvatarUploading(true);
+                  setAvatarError("");
+                  try {
+                    const url = await uploadAvatar(user.id, file);
+                    setAvatarUrl(url);
+                  } catch (err: any) {
+                    setAvatarError("Hochladen fehlgeschlagen: " + (err?.message || "unbekannter Fehler"));
+                  }
+                  setAvatarUploading(false);
+                }}
+              />
+            </label>
+          </div>
+          {avatarError && <p style={{ fontSize: 12, color: STYLE.danger, marginBottom: 10 }}>{avatarError}</p>}
+
           <input
             type="text"
             placeholder="Dein Name"
@@ -153,8 +205,9 @@ export default function SettingsPage() {
             style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid #E0D9C6", fontSize: 14, marginBottom: 10 }}
           />
           <button
-            onClick={() => {
-              setStoredName(displayName.trim());
+            onClick={async () => {
+              if (!user) return;
+              await saveMyName(user.id, displayName);
               setNameSavedHint(true);
               setTimeout(() => setNameSavedHint(false), 1800);
             }}

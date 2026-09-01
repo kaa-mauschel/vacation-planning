@@ -3,20 +3,26 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { STYLE } from "@/lib/style";
-import { X, Copy, Check, Users, PenLine } from "lucide-react";
+import { loadProfiles, type Profile } from "@/lib/profiles";
+import { X, Copy, Check, Users, PenLine, User as UserIcon } from "lucide-react";
 
 export default function ShareProject({ inviteCode, projectId, onClose }: { inviteCode: string; projectId: string; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
   const [memberCount, setMemberCount] = useState<number | null>(null);
   const [activeCount, setActiveCount] = useState<number | null>(null);
+  const [members, setMembers] = useState<Profile[]>([]);
 
   useEffect(() => {
     (async () => {
-      const { count } = await supabase
+      const { data: memberRows, count } = await supabase
         .from("project_members")
-        .select("*", { count: "exact", head: true })
+        .select("user_id", { count: "exact" })
         .eq("project_id", projectId);
       setMemberCount(count ?? null);
+
+      const userIds = (memberRows || []).map((r: any) => r.user_id).filter(Boolean);
+      const profileMap = await loadProfiles(userIds);
+      setMembers(userIds.map((id: string) => profileMap[id] || { id, display_name: null, avatar_url: null }));
 
       const { data: rows } = await supabase.from("items").select("created_by").eq("project_id", projectId);
       const distinctContributors = new Set((rows || []).map((r: any) => r.created_by).filter(Boolean));
@@ -56,6 +62,23 @@ export default function ShareProject({ inviteCode, projectId, onClose }: { invit
               </div>
               <div style={{ fontFamily: "'Fraunces', serif", fontSize: 24, fontWeight: 600, marginTop: 4 }}>{activeCount ?? "…"}</div>
             </div>
+          </div>
+        )}
+
+        {members.length > 0 && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
+            {members.map((m) => (
+              <div key={m.id} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                {m.avatar_url ? (
+                  <img src={m.avatar_url} alt="" style={{ width: 32, height: 32, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
+                ) : (
+                  <div style={{ width: 32, height: 32, borderRadius: "50%", background: STYLE.paperDim, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <UserIcon size={15} color="#B0A996" />
+                  </div>
+                )}
+                <span style={{ fontSize: 13.5, fontWeight: 600 }}>{m.display_name || "Noch kein Name hinterlegt"}</span>
+              </div>
+            ))}
           </div>
         )}
 

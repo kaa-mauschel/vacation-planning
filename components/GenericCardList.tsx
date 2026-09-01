@@ -9,7 +9,7 @@ import { calculateDistanceTo } from "@/lib/routing";
 import { SECTIONS, guessFlag } from "@/lib/types";
 import FlagIcon from "./FlagIcon";
 import { MapPin, Star, Heart, Plus, X, Pencil, Sparkles, Loader2, ChevronDown, ChevronUp, Ruler, Home, Compass, Check, ThumbsUp, ThumbsDown } from "lucide-react";
-import { useDisplayName } from "@/lib/profileName";
+import { useDisplayName } from "@/lib/profiles";
 import Link from "next/link";
 
 function mapsSearchLink(name: string, context: string) {
