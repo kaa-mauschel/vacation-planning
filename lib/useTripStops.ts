@@ -17,6 +17,17 @@ export type TripStop = {
   listNumber: number;
 };
 
+// Normalisiert einen Ortsnamen zum Vergleichen: Kleinschreibung + Akzente entfernt
+// (z. B. "Hyères" und "Hyeres" sollen als derselbe Ort erkannt werden, auch bei
+// unterschiedlicher Schreibweise/Tippfehlern).
+function normalizeName(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
 // Liefert alle Stationen eines Urlaubs (Unterkünfte + Zwischenstopps aus der Route) in
 // der richtigen Reihenfolge: die Route wird von der ersten "Von"-Station an entlang
 // verkettet, Unterkünfte mit passendem Namen ersetzen den jeweiligen Punkt (mit echter
@@ -47,13 +58,13 @@ export function useTripStops(projectId: string) {
       departure: it.data.bis || null,
       isStay: true,
     }));
-  const stayByName = new Map(stayPoints.map((p) => [(p.name || "").trim().toLowerCase(), p]));
+  const stayByName = new Map(stayPoints.map((p) => [normalizeName(p.name || ""), p]));
 
   // Findet eine Unterkunft, deren Name zum Stationsnamen passt – auch wenn die
   // Formulierung nicht exakt gleich ist (z. B. Route "Bramberg" vs. Unterkunft
-  // "Wildkogelresort Bramberg am Wildkogel").
+  // "Wildkogelresort Bramberg am Wildkogel", oder Akzente wie "Hyères"/"Hyeres").
   const findMatchingStay = (name: string) => {
-    const key = name.trim().toLowerCase();
+    const key = normalizeName(name);
     if (stayByName.has(key)) return stayByName.get(key)!;
     for (const [stayKey, stay] of stayByName) {
       if (stayKey.includes(key) || key.includes(stayKey)) return stay;
@@ -67,7 +78,7 @@ export function useTripStops(projectId: string) {
   // fälschlich immer als "Abfahrt" behandelt.
   const pushChainPoint = (name: string, lat: string, lon: string, country: string, symbol: string, date: string | null, isArrival: boolean) => {
     if (!name || !lat || !lon) return;
-    const key = name.trim().toLowerCase();
+    const key = normalizeName(name);
     const stay = findMatchingStay(name);
     const dedupKey = stay ? `stay:${stay.id}` : key;
     const last = chainPoints[chainPoints.length - 1];

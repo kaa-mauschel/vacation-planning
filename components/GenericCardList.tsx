@@ -8,7 +8,8 @@ import { getAiSuggestions } from "@/lib/aiSuggestions";
 import { calculateDistanceTo } from "@/lib/routing";
 import { SECTIONS, guessFlag } from "@/lib/types";
 import FlagIcon from "./FlagIcon";
-import { MapPin, Star, Heart, Plus, X, Pencil, Sparkles, Loader2, ChevronDown, ChevronUp, Ruler, Home, Compass, Check } from "lucide-react";
+import { MapPin, Star, Heart, Plus, X, Pencil, Sparkles, Loader2, ChevronDown, ChevronUp, Ruler, Home, Compass, Check, ThumbsUp, ThumbsDown } from "lucide-react";
+import { useDisplayName } from "@/lib/profileName";
 import Link from "next/link";
 
 function mapsSearchLink(name: string, context: string) {
@@ -262,6 +263,7 @@ export default function GenericCardList({
                       ))}
                       {it.data.myRating > 0 && <span style={{ fontSize: 11, color: "#9A9384", marginLeft: 4 }}>deine Bewertung</span>}
                     </div>
+                    <VoteRow item={it} updateItem={updateItem} />
                     {it.data.note && <p style={{ fontSize: 13.5, color: "#4A453C", lineHeight: 1.55, margin: "8px 0 0" }}>{it.data.note}</p>}
                     {(it.data.unterkunftName || it.data.routeName || it.data.distance) && (
                       <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
@@ -434,3 +436,49 @@ const inputStyle: React.CSSProperties = {
   width: "100%",
   fontFamily: "inherit",
 };
+
+// Abstimmen, wer Lust auf diesen Eintrag hat – jede Person (anhand des in den
+// Einstellungen hinterlegten Namens) stimmt mit Daumen hoch/runter ab.
+function VoteRow({ item, updateItem }: { item: any; updateItem: (id: string, data: any) => void }) {
+  const myName = useDisplayName();
+  const votes: Record<string, "up" | "down"> = item.data.votes || {};
+  const upNames = Object.entries(votes).filter(([, v]) => v === "up").map(([n]) => n);
+  const downNames = Object.entries(votes).filter(([, v]) => v === "down").map(([n]) => n);
+  const myVote = myName ? votes[myName] : undefined;
+
+  const vote = (dir: "up" | "down") => {
+    if (!myName) return;
+    const next = { ...votes };
+    if (next[myName] === dir) delete next[myName];
+    else next[myName] = dir;
+    updateItem(item.id, { ...item.data, votes: next });
+  };
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 6, marginLeft: 30 }}>
+      <button
+        onClick={() => vote("up")}
+        title={upNames.join(", ") || "Dafür"}
+        style={{
+          display: "flex", alignItems: "center", gap: 4, padding: "4px 9px", borderRadius: 20, fontSize: 12, fontWeight: 600,
+          border: myVote === "up" ? `1.5px solid ${STYLE.accent}` : "1px solid #E0D9C6",
+          background: myVote === "up" ? "#E4EFE7" : "transparent", color: myVote === "up" ? STYLE.accent : "#9A9384",
+        }}
+      >
+        <ThumbsUp size={13} /> {upNames.length > 0 && upNames.length}
+      </button>
+      <button
+        onClick={() => vote("down")}
+        title={downNames.join(", ") || "Dagegen"}
+        style={{
+          display: "flex", alignItems: "center", gap: 4, padding: "4px 9px", borderRadius: 20, fontSize: 12, fontWeight: 600,
+          border: myVote === "down" ? `1.5px solid ${STYLE.danger}` : "1px solid #E0D9C6",
+          background: myVote === "down" ? "#FBEAEA" : "transparent", color: myVote === "down" ? STYLE.danger : "#9A9384",
+        }}
+      >
+        <ThumbsDown size={13} /> {downNames.length > 0 && downNames.length}
+      </button>
+      {!myName && <span style={{ fontSize: 10.5, color: "#B0A996" }}>Trag in den Einstellungen deinen Namen ein, um abzustimmen</span>}
+    </div>
+  );
+}

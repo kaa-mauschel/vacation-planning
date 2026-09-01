@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useItems } from "@/lib/useItems";
 import { useCollapsed } from "@/lib/useCollapsed";
+import WeatherPackingHint from "./WeatherPackingHint";
 import { STYLE, cardStyle } from "@/lib/style";
 import { SECTIONS, PERSON_COLORS, PERSON_EMOJIS, CATEGORY_ICONS, guessCategoryIcon } from "@/lib/types";
 import { personStyle as fallbackStyle } from "@/lib/personStyle";
@@ -128,6 +129,7 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {section === "packliste" && <WeatherPackingHint projectId={projectId} />}
       <div style={cardStyle}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17 }}>🎒 Eure Packliste</span>

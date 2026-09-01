@@ -17,10 +17,11 @@ import Unterkuenfte from "@/components/Unterkuenfte";
 import Kosten from "@/components/Kosten";
 import Tipps from "@/components/Tipps";
 import WeatherTab from "@/components/WeatherTab";
+import DuplicateProjectModal from "@/components/DuplicateProjectModal";
 import ShareProject from "@/components/ShareProject";
 import {
   ArrowLeft, MapPin, Backpack, ClipboardList, Home, Wallet, Trees, CloudSun,
-  Utensils, Sparkles, Star, Lightbulb, Share2, Pencil, X, LayoutGrid, Users,
+  Utensils, Sparkles, Star, Lightbulb, Share2, Pencil, X, LayoutGrid, Users, Copy,
 } from "lucide-react";
 
 const TABS = [
@@ -51,6 +52,7 @@ export default function ProjectPage() {
   const [tab, setTab] = useState("uebersicht");
   const [showShare, setShowShare] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
+  const [showDuplicate, setShowDuplicate] = useState(false);
 
   useEffect(() => {
     if (!userLoading && !user) router.replace("/login");
@@ -76,10 +78,10 @@ export default function ProjectPage() {
     return <div style={{ minHeight: "100vh", background: STYLE.paperDim }} />;
   }
 
-  return <ProjectPageInner project={project} tab={tab} setTab={setTab} showShare={showShare} setShowShare={setShowShare} showEdit={showEdit} setShowEdit={setShowEdit} headerColor={headerColor} router={router} loadProject={loadProject} />;
+  return <ProjectPageInner project={project} tab={tab} setTab={setTab} showShare={showShare} setShowShare={setShowShare} showEdit={showEdit} setShowEdit={setShowEdit} showDuplicate={showDuplicate} setShowDuplicate={setShowDuplicate} headerColor={headerColor} router={router} loadProject={loadProject} />;
 }
 
-function ProjectPageInner({ project, tab, setTab, showShare, setShowShare, showEdit, setShowEdit, headerColor, router, loadProject }: any) {
+function ProjectPageInner({ project, tab, setTab, showShare, setShowShare, showEdit, setShowEdit, showDuplicate, setShowDuplicate, headerColor, router, loadProject }: any) {
   const { items: routeItems } = useItems(project.id, SECTIONS.ROUTE);
   const tabOrder = useTabOrder();
   const orderedTabs = tabOrder.map((id) => TABS.find((t) => t.id === id)).filter(Boolean) as typeof TABS;
@@ -121,6 +123,9 @@ function ProjectPageInner({ project, tab, setTab, showShare, setShowShare, showE
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12 }}>
           <span style={{ fontSize: 26 }}>{project.emoji}</span>
           <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 24, flex: 1 }}>{project.name}</span>
+          <button onClick={() => setShowDuplicate(true)} title="Als Vorlage für einen neuen Urlaub nutzen" style={{ background: "rgba(58,53,48,0.08)", border: "none", borderRadius: 8, padding: 7, display: "flex" }}>
+            <Copy size={15} color={STYLE.headerText} />
+          </button>
           <button onClick={() => setShowEdit(true)} style={{ background: "rgba(58,53,48,0.08)", border: "none", borderRadius: 8, padding: 7, display: "flex" }}>
             <Pencil size={15} color={STYLE.headerText} />
           </button>
@@ -180,6 +185,12 @@ function ProjectPageInner({ project, tab, setTab, showShare, setShowShare, showE
           project={project}
           onClose={() => setShowEdit(false)}
           onSaved={loadProject}
+        />
+      )}
+      {showDuplicate && (
+        <DuplicateProjectModal
+          sourceProject={project}
+          onClose={() => setShowDuplicate(false)}
         />
       )}
     </div>
