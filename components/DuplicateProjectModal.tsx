@@ -93,9 +93,9 @@ export default function DuplicateProjectModal({ sourceProject, onClose }: { sour
           <span style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 18 }}>
             <Copy size={17} /> Als Vorlage nutzen
           </span>
-          <button onClick={onClose} style={{ background: "none", border: "none" }}><X size={20} color="#9A9384" /></button>
+          <button onClick={onClose} style={{ background: "none", border: "none" }}><X size={20} color="var(--muted)" /></button>
         </div>
-        <p style={{ fontSize: 13, color: "#6B6558", margin: "0 0 16px" }}>
+        <p style={{ fontSize: 13, color: "var(--sub)", margin: "0 0 16px" }}>
           Legt einen neuen Urlaub an und übernimmt Packliste & Vor der Abreise aus "{sourceProject.name}" (Häkchen werden zurückgesetzt).
           Route, Unterkünfte, Kosten & Co. starten frisch.
         </p>
@@ -106,13 +106,13 @@ export default function DuplicateProjectModal({ sourceProject, onClose }: { sour
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid #E0D9C6", fontSize: 14, marginTop: 6, marginBottom: 14 }}
+          style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid var(--line)", fontSize: 14, marginTop: 6, marginBottom: 14 }}
         />
 
         <label style={{ fontSize: 13, fontWeight: 600 }}>Zeitraum (optional)</label>
         <div style={{ display: "flex", gap: 8, marginTop: 6, marginBottom: 14 }}>
-          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={{ flex: 1, padding: "10px 12px", borderRadius: 10, border: "1px solid #E0D9C6", fontSize: 13.5 }} />
-          <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} style={{ flex: 1, padding: "10px 12px", borderRadius: 10, border: "1px solid #E0D9C6", fontSize: 13.5 }} />
+          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={{ flex: 1, padding: "10px 12px", borderRadius: 10, border: "1px solid var(--line)", fontSize: 13.5 }} />
+          <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} style={{ flex: 1, padding: "10px 12px", borderRadius: 10, border: "1px solid var(--line)", fontSize: 13.5 }} />
         </div>
 
         <label style={{ fontSize: 13, fontWeight: 600 }}>Symbol</label>
@@ -121,7 +121,7 @@ export default function DuplicateProjectModal({ sourceProject, onClose }: { sour
             <button
               key={e}
               onClick={() => setEmoji(e)}
-              style={{ fontSize: 20, width: 42, height: 42, borderRadius: 10, border: emoji === e ? `2px solid ${STYLE.accent}` : "1px solid #E0D9C6", background: emoji === e ? "#E4EFE7" : "#fff" }}
+              style={{ fontSize: 20, width: 42, height: 42, borderRadius: 10, border: emoji === e ? `2px solid ${STYLE.accent}` : "1px solid var(--line)", background: emoji === e ? "var(--soft)" : "var(--field)" }}
             >
               {e}
             </button>
@@ -133,7 +133,7 @@ export default function DuplicateProjectModal({ sourceProject, onClose }: { sour
         <button
           onClick={handleCreate}
           disabled={saving || !name.trim()}
-          style={{ width: "100%", padding: "13px 0", borderRadius: 12, border: "none", background: STYLE.ink, color: "#fff", fontSize: 14.5, fontWeight: 600, opacity: saving || !name.trim() ? 0.6 : 1 }}
+          style={{ width: "100%", padding: "13px 0", borderRadius: 12, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontSize: 14.5, fontWeight: 600, opacity: saving || !name.trim() ? 0.6 : 1 }}
         >
           {saving ? "Wird angelegt…" : "Neuen Urlaub anlegen"}
         </button>

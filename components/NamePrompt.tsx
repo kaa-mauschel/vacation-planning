@@ -42,7 +42,7 @@ export default function NamePrompt() {
           <User size={22} color={STYLE.accent} />
         </div>
         <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19 }}>Wie sollen wir dich nennen?</div>
-        <p style={{ fontSize: 13, color: "#6B6558", marginTop: 6, marginBottom: 16 }}>
+        <p style={{ fontSize: 13, color: "var(--sub)", marginTop: 6, marginBottom: 16 }}>
           Damit dich die App persönlich begrüßen kann und deine Mitreisenden sehen, wer mitplant.
           Ein Profilbild kannst du danach in den Einstellungen ergänzen.
         </p>
@@ -53,12 +53,12 @@ export default function NamePrompt() {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") save(); }}
-          style={{ width: "100%", padding: "11px 14px", borderRadius: 10, border: "1px solid #E0D9C6", fontSize: 15, textAlign: "center", boxSizing: "border-box" }}
+          style={{ width: "100%", padding: "11px 14px", borderRadius: 10, border: "1px solid var(--line)", fontSize: 15, textAlign: "center", boxSizing: "border-box" }}
         />
         <button
           onClick={save}
           disabled={!value.trim() || saving}
-          style={{ width: "100%", padding: "12px 0", borderRadius: 10, border: "none", background: STYLE.ink, color: "#fff", fontSize: 14.5, fontWeight: 600, marginTop: 14, opacity: value.trim() && !saving ? 1 : 0.5 }}
+          style={{ width: "100%", padding: "12px 0", borderRadius: 10, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontSize: 14.5, fontWeight: 600, marginTop: 14, opacity: value.trim() && !saving ? 1 : 0.5 }}
         >
           {saving ? "Speichert…" : "Los geht's"}
         </button>

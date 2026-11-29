@@ -4,38 +4,25 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { useUser } from "@/lib/useUser";
-import { STYLE, FONTS_IMPORT, cardStyle } from "@/lib/style";
-import { useHeaderColor, headerGradient } from "@/lib/theme";
+import { STYLE, FONT_DISPLAY, cardStyle, inputStyle, labelStyle, btnPrimary, btnSecondary, eyebrow } from "@/lib/style";
 import type { Project } from "@/lib/types";
-import { Plus, LogOut, Users, X, Luggage, Settings, CalendarDays, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, UserPlus, ChevronDown, ChevronRight, Settings } from "lucide-react";
 import NamePrompt from "@/components/NamePrompt";
+import Sheet from "@/components/Sheet";
+import TripForm from "@/components/TripForm";
 import { todayISO } from "@/lib/dateUtils";
-
-const EMOJIS = ["🧳", "🏔️", "🏖️", "🚐", "🌍", "⛺", "🚢", "🎒", "🚗", "✈️"];
-
-function fmtDate(d: string) {
-  return new Date(d + "T00:00:00").toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
-}
-
-function daysBetween(a: string, b: string) {
-  return Math.round((new Date(b + "T00:00:00").getTime() - new Date(a + "T00:00:00").getTime()) / (1000 * 60 * 60 * 24));
-}
-
-function getStatus(start: string | null, end: string | null): { label: string; bg: string; color: string } {
-  const today = todayISO();
-  if (!start && !end) return { label: "Kein Termin", bg: "#EFEADC", color: "#9A9384" };
-  if (start && today < start) return { label: "Bevorstehend", bg: "#E4EFE7", color: STYLE.accent };
-  if (end && today > end) return { label: "Vorbei", bg: "#EFEADC", color: "#9A9384" };
-  if (start && (!end || today <= end)) return { label: "Läuft gerade", bg: "#F7E7CE", color: "#8A5A1E" };
-  return { label: "Kein Termin", bg: "#EFEADC", color: "#9A9384" };
-}
+import { useDisplayName, useMyAvatar } from "@/lib/profiles";
+import { timeGreeting } from "@/lib/greeting";
+import { TRIP_EMOJIS, tripTint, ON_TINT, fmtRange, daysBetween, tripPhase, daysUntil } from "@/lib/trip";
 
 export default function ProjectsPage() {
   const router = useRouter();
   const { user, loading } = useUser();
-  const headerColor = useHeaderColor();
+  const displayName = useDisplayName();
+  const avatar = useMyAvatar();
   const [projects, setProjects] = useState<Project[]>([]);
   const [loadingProjects, setLoadingProjects] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [showNew, setShowNew] = useState(false);
   const [showJoin, setShowJoin] = useState(false);
   const [showPast, setShowPast] = useState(false);
@@ -45,7 +32,13 @@ export default function ProjectsPage() {
   }, [loading, user, router]);
 
   const loadProjects = async () => {
-    const { data } = await supabase.from("projects").select("*").order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("projects").select("*").order("created_at", { ascending: false });
+    if (error) {
+      setLoadError("Deine Urlaube konnten nicht geladen werden. Prüfe deine Internetverbindung.");
+      setLoadingProjects(false);
+      return;
+    }
+    setLoadError("");
     const list = (data as Project[]) || [];
     list.sort((a, b) => {
       if (a.start_date && b.start_date) return a.start_date.localeCompare(b.start_date);
@@ -61,290 +54,272 @@ export default function ProjectsPage() {
     if (user) loadProjects();
   }, [user]);
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.replace("/login");
-  };
-
   if (loading || !user) {
     return <div style={{ minHeight: "100vh", background: STYLE.paperDim }} />;
   }
 
-  const isPast = (p: Project) => getStatus(p.start_date, p.end_date).label === "Vorbei";
-  const upcoming = projects.filter((p) => !isPast(p));
-  const past = projects.filter(isPast);
-  const nextTrip = upcoming.find((p) => p.start_date && getStatus(p.start_date, p.end_date).label !== "Läuft gerade");
+  const upcoming = projects.filter((p) => tripPhase(p.start_date, p.end_date) !== "past");
+  const past = projects.filter((p) => tripPhase(p.start_date, p.end_date) === "past").reverse();
+  // Hervorgehoben wird die Reise, die gerade läuft – sonst die nächste mit Datum
+  const hero = upcoming.find((p) => tripPhase(p.start_date, p.end_date) === "ongoing") || upcoming.find((p) => p.start_date);
+  const others = upcoming.filter((p) => p.id !== hero?.id);
+  const open = (p: Project) => router.push(`/projects/${p.id}`);
 
   return (
     <div style={{ minHeight: "100vh", background: STYLE.paperDim }}>
-      <style>{FONTS_IMPORT}</style>
       <NamePrompt />
 
-      <div style={{ background: headerGradient(headerColor), color: STYLE.headerText, padding: "24px 20px", boxShadow: "0 4px 14px -6px rgba(58,53,48,0.25)", position: "relative", zIndex: 1 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <Luggage size={22} />
-            <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 22 }}>Urlaubsplaner</span>
+      <div style={{ maxWidth: 640, margin: "0 auto", padding: "calc(20px + env(safe-area-inset-top)) 20px 48px" }}>
+        {/* Kopfzeile: Begrüßung + Profil */}
+        <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 24 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 14, color: STYLE.muted, fontWeight: 500 }}>
+              {timeGreeting()}{displayName ? `, ${displayName}` : ""}
+            </div>
+            <h1 style={{ fontFamily: FONT_DISPLAY, fontSize: 32, fontWeight: 600, margin: "2px 0 0", lineHeight: 1.1 }}>Deine Reisen</h1>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <button onClick={() => router.push("/settings")} style={{ background: "none", border: "none", color: STYLE.headerText, opacity: 0.75, display: "flex", alignItems: "center" }}>
-              <Settings size={17} />
-            </button>
-            <button onClick={handleLogout} style={{ background: "none", border: "none", color: STYLE.headerText, opacity: 0.7, display: "flex", alignItems: "center", gap: 5, fontSize: 13 }}>
-              <LogOut size={15} /> Abmelden
-            </button>
-          </div>
-        </div>
-        <p style={{ fontSize: 13, opacity: 0.7, marginTop: 6 }}>{user.email}</p>
-      </div>
-
-      <div style={{ padding: "20px 16px", maxWidth: 680, margin: "0 auto" }}>
-        <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
           <button
-            onClick={() => setShowNew(true)}
-            style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "13px 0", borderRadius: 12, border: "none", background: STYLE.ink, color: STYLE.paper, fontSize: 14, fontWeight: 600 }}
+            onClick={() => router.push("/settings")}
+            aria-label="Einstellungen & Profil"
+            style={{ width: 44, height: 44, borderRadius: "50%", border: `1px solid ${STYLE.hairline}`, background: STYLE.paper, padding: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, boxShadow: "var(--shadow)" }}
           >
-            <Plus size={16} /> Neuer Urlaub
+            {avatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            ) : displayName ? (
+              <span style={{ fontWeight: 700, fontSize: 16 }}>{displayName.charAt(0).toUpperCase()}</span>
+            ) : (
+              <Settings size={19} color="var(--sub)" />
+            )}
           </button>
-          <button
-            onClick={() => setShowJoin(true)}
-            style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "13px 0", borderRadius: 12, border: `1px solid ${STYLE.ink}`, background: "transparent", color: STYLE.ink, fontSize: 14, fontWeight: 600 }}
-          >
-            <Users size={16} /> Beitreten
-          </button>
-        </div>
+        </header>
 
         {loadingProjects ? (
-          <p style={{ color: "#9A9384", fontSize: 14 }}>Lädt…</p>
-        ) : projects.length === 0 ? (
-          <div style={{ ...cardStyle, textAlign: "center", padding: 30 }}>
-            <p style={{ fontSize: 14, color: "#6B6558" }}>Noch keine Urlaube angelegt. Leg deinen ersten mit "Neuer Urlaub" an!</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div className="skeleton" style={{ height: 210, borderRadius: 24 }} />
+            <div className="skeleton" style={{ height: 76 }} />
+            <div className="skeleton" style={{ height: 76 }} />
           </div>
+        ) : loadError ? (
+          <div style={{ ...cardStyle, textAlign: "center" }}>
+            <p style={{ fontSize: 15, color: STYLE.sub, margin: "0 0 14px" }}>{loadError}</p>
+            <button onClick={() => { setLoadingProjects(true); loadProjects(); }} style={{ ...btnSecondary, margin: "0 auto" }}>Nochmal versuchen</button>
+          </div>
+        ) : projects.length === 0 ? (
+          <EmptyState onNew={() => setShowNew(true)} onJoin={() => setShowJoin(true)} />
         ) : (
           <>
-            {upcoming.length === 0 ? (
-              <div style={{ ...cardStyle, textAlign: "center", padding: 24 }}>
-                <p style={{ fontSize: 14, color: "#6B6558" }}>Keine bevorstehenden Urlaube.</p>
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {upcoming.map((p) => (
-                  <ProjectCard key={p.id} project={p} highlighted={p.id === nextTrip?.id} onClick={() => router.push(`/projects/${p.id}`)} />
-                ))}
-              </div>
+            {hero && <HeroTrip project={hero} onClick={() => open(hero)} />}
+
+            <div style={{ display: "flex", gap: 10, margin: hero ? "16px 0 28px" : "0 0 28px" }}>
+              <button onClick={() => setShowNew(true)} style={{ ...btnPrimary, flex: 1 }}>
+                <Plus size={18} /> Neue Reise
+              </button>
+              <button onClick={() => setShowJoin(true)} style={{ ...btnSecondary, flex: 1 }}>
+                <UserPlus size={18} /> Beitreten
+              </button>
+            </div>
+
+            {others.length > 0 && (
+              <section>
+                <div style={{ ...eyebrow, marginBottom: 10 }}>{hero ? "Weitere Reisen" : "Geplante Reisen"}</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {others.map((p) => <TripRow key={p.id} project={p} onClick={() => open(p)} />)}
+                </div>
+              </section>
             )}
 
             {past.length > 0 && (
-              <div style={{ marginTop: 20 }}>
+              <section style={{ marginTop: 28 }}>
                 <button
                   onClick={() => setShowPast(!showPast)}
-                  style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", color: "#9A9384", fontSize: 13, fontWeight: 600, padding: "6px 0" }}
+                  aria-expanded={showPast}
+                  style={{ ...eyebrow, display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", padding: "4px 0" }}
                 >
-                  {showPast ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-                  Vergangene Urlaube ({past.length})
+                  Erinnerungen ({past.length})
+                  <ChevronDown size={15} style={{ transform: showPast ? "rotate(180deg)" : "none", transition: "transform 0.2s" }} />
                 </button>
                 {showPast && (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
-                    {past.map((p) => (
-                      <ProjectCard key={p.id} project={p} onClick={() => router.push(`/projects/${p.id}`)} />
-                    ))}
+                  <div className="fade-up" style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
+                    {past.map((p) => <TripRow key={p.id} project={p} onClick={() => open(p)} muted />)}
                   </div>
                 )}
-              </div>
+              </section>
             )}
           </>
         )}
       </div>
 
-      {showNew && <NewProjectModal onClose={() => setShowNew(false)} onCreated={loadProjects} userId={user.id} />}
-      {showJoin && <JoinProjectModal onClose={() => setShowJoin(false)} onJoined={loadProjects} />}
+      {showNew && <NewProjectSheet onClose={() => setShowNew(false)} onCreated={(id) => router.push(`/projects/${id}`)} userId={user.id} />}
+      {showJoin && <JoinProjectSheet onClose={() => setShowJoin(false)} onJoined={(id) => (id ? router.push(`/projects/${id}`) : loadProjects())} />}
     </div>
   );
 }
 
-function daysUntilLabel(start: string): string {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const target = new Date(start + "T00:00:00");
-  const diffDays = Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-  if (diffDays === 0) return "Heute!";
-  if (diffDays === 1) return "Morgen!";
-  if (diffDays > 1) return `in ${diffDays} Tagen`;
-  return "";
-}
+function HeroTrip({ project: p, onClick }: { project: Project; onClick: () => void }) {
+  const tint = tripTint(p.emoji);
+  const phase = tripPhase(p.start_date, p.end_date);
+  const total = p.start_date && p.end_date ? daysBetween(p.start_date, p.end_date) + 1 : null;
+  let big = "";
+  let bigLabel = "";
+  if (phase === "ongoing" && p.start_date) {
+    const day = daysBetween(p.start_date, todayISO()) + 1;
+    big = `Tag ${day}`;
+    bigLabel = total ? `von ${total}` : "";
+  } else if (p.start_date) {
+    const d = daysUntil(p.start_date);
+    big = d === 0 ? "Heute" : d === 1 ? "Morgen" : String(d);
+    bigLabel = d > 1 ? "Tage bis zur Abreise" : "geht's los";
+  }
 
-function ProjectCard({ project: p, onClick, highlighted }: { project: Project; onClick: () => void; highlighted?: boolean }) {
-  const status = getStatus(p.start_date, p.end_date);
-  const dur = p.start_date && p.end_date ? daysBetween(p.start_date, p.end_date) : null;
-  const countdown = status.label === "Bevorstehend" && p.start_date ? daysUntilLabel(p.start_date) : null;
   return (
     <button
       onClick={onClick}
-      style={{ ...cardStyle, display: "flex", alignItems: "center", gap: 14, textAlign: "left", border: highlighted ? `1.5px solid ${STYLE.accent}` : "none", width: "100%", opacity: status.label === "Vorbei" ? 0.75 : 1 }}
+      className="fade-up"
+      style={{
+        width: "100%", textAlign: "left", border: "none", borderRadius: 24, padding: 0, overflow: "hidden",
+        background: `linear-gradient(150deg, ${tint.bg} 0%, ${tint.strong} 100%)`, color: ON_TINT,
+        boxShadow: "var(--shadow-lg)", position: "relative",
+      }}
     >
-      <div style={{ fontSize: 28, flexShrink: 0 }}>{p.emoji}</div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <div style={{ fontWeight: 700, fontSize: 15.5 }}>{p.name}</div>
-          <span style={{ fontSize: 10.5, fontWeight: 700, padding: "3px 8px", borderRadius: 20, background: status.bg, color: status.color, flexShrink: 0 }}>
-            {status.label}
-          </span>
-          {countdown && (
-            <span style={{ fontSize: 10.5, fontWeight: 700, padding: "3px 8px", borderRadius: 20, background: STYLE.headerBg, color: STYLE.headerText, flexShrink: 0 }}>
-              {countdown}
+      {/* großes, angeschnittenes Symbol als Bildmotiv */}
+      <span aria-hidden style={{ position: "absolute", right: -10, top: -6, fontSize: 112, opacity: 0.95, lineHeight: 1, filter: "saturate(0.9)" }}>{p.emoji}</span>
+      <div style={{ position: "relative", padding: "20px 22px 22px" }}>
+        <span style={{ display: "inline-block", fontSize: 11.5, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase", background: "rgba(255,255,255,0.6)", padding: "5px 10px", borderRadius: 99 }}>
+          {phase === "ongoing" ? "Gerade unterwegs" : "Nächste Reise"}
+        </span>
+        <div style={{ marginTop: 28 }}>
+          {big && (
+            <div>
+              <div style={{ fontFamily: FONT_DISPLAY, fontSize: 56, fontWeight: 600, lineHeight: 1, letterSpacing: "-0.02em" }}>{big}</div>
+              <div style={{ fontSize: 14, fontWeight: 600, opacity: 0.75, marginTop: 4 }}>{bigLabel}</div>
+            </div>
+          )}
+          <div style={{ fontFamily: FONT_DISPLAY, fontSize: 24, fontWeight: 600, marginTop: 12, lineHeight: 1.2, maxWidth: "85%" }}>{p.name}</div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
+            <span style={{ fontSize: 14, opacity: 0.75, fontWeight: 500 }}>
+              {fmtRange(p.start_date, p.end_date)}{total ? ` · ${total} Tage` : ""}
             </span>
-          )}
-        </div>
-        <div style={{ fontSize: 12, color: "#9A9384", marginTop: 3, display: "flex", alignItems: "center", gap: 5 }}>
-          <CalendarDays size={12} />
-          {p.start_date && p.end_date ? (
-            <span>{fmtDate(p.start_date)} – {fmtDate(p.end_date)} · {dur} {dur === 1 ? "Tag" : "Tage"}</span>
-          ) : p.start_date ? (
-            <span>ab {fmtDate(p.start_date)}</span>
-          ) : (
-            <span>Angelegt am {new Date(p.created_at).toLocaleDateString("de-DE")}</span>
-          )}
+            <span style={{ width: 34, height: 34, borderRadius: "50%", background: ON_TINT, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <ChevronRight size={18} />
+            </span>
+          </div>
         </div>
       </div>
     </button>
   );
 }
 
-function NewProjectModal({ onClose, onCreated, userId }: { onClose: () => void; onCreated: () => void; userId: string }) {
-  const [name, setName] = useState("");
-  const [emoji, setEmoji] = useState(EMOJIS[0]);
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  const handleCreate = async () => {
-    if (!name.trim()) return;
-    setSaving(true);
-    setError("");
-
-    const { error: insertError } = await supabase
-      .from("projects")
-      .insert({ name: name.trim(), emoji, created_by: userId, start_date: startDate || null, end_date: endDate || null });
-
-    if (insertError) {
-      setSaving(false);
-      setError(`Fehler beim Speichern: ${insertError.message}`);
-      return;
-    }
-
-    setSaving(false);
-    onCreated();
-    onClose();
-  };
-
+function TripRow({ project: p, onClick, muted }: { project: Project; onClick: () => void; muted?: boolean }) {
+  const tint = tripTint(p.emoji);
+  const phase = tripPhase(p.start_date, p.end_date);
+  const d = phase === "upcoming" && p.start_date ? daysUntil(p.start_date) : null;
   return (
-    <ModalShell onClose={onClose} title="Neuer Urlaub">
-      <label style={{ fontSize: 13, fontWeight: 600 }}>Name</label>
-      <input
-        autoFocus
-        type="text"
-        placeholder="z. B. Sommerurlaub 2027"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid #E0D9C6", fontSize: 14, marginTop: 6, marginBottom: 14 }}
-      />
-      <label style={{ fontSize: 13, fontWeight: 600 }}>Zeitraum (optional, für Countdown & Übersicht)</label>
-      <div style={{ display: "flex", gap: 8, marginTop: 6, marginBottom: 14 }}>
-        <input
-          type="date"
-          value={startDate}
-          onChange={(e) => setStartDate(e.target.value)}
-          style={{ flex: 1, padding: "10px 12px", borderRadius: 10, border: "1px solid #E0D9C6", fontSize: 14, minWidth: 0 }}
-        />
-        <input
-          type="date"
-          value={endDate}
-          onChange={(e) => setEndDate(e.target.value)}
-          style={{ flex: 1, padding: "10px 12px", borderRadius: 10, border: "1px solid #E0D9C6", fontSize: 14, minWidth: 0 }}
-        />
-      </div>
-      <label style={{ fontSize: 13, fontWeight: 600 }}>Symbol</label>
-      <div style={{ display: "flex", gap: 8, marginTop: 8, marginBottom: 18, flexWrap: "wrap" }}>
-        {EMOJIS.map((e) => (
-          <button
-            key={e}
-            onClick={() => setEmoji(e)}
-            style={{ fontSize: 22, width: 42, height: 42, borderRadius: 10, border: emoji === e ? `2px solid ${STYLE.ink}` : "1px solid #E0D9C6", background: STYLE.paper }}
-          >
-            {e}
-          </button>
-        ))}
-      </div>
-      {error && <div style={{ color: STYLE.danger, fontSize: 12.5, marginBottom: 12, whiteSpace: "pre-line", background: "#FBEAEA", borderRadius: 8, padding: "8px 10px" }}>{error}</div>}
-      <button
-        onClick={handleCreate}
-        disabled={saving || !name.trim()}
-        style={{ width: "100%", padding: "12px 0", borderRadius: 10, border: "none", background: STYLE.ink, color: STYLE.paper, fontSize: 14.5, fontWeight: 600, opacity: saving || !name.trim() ? 0.6 : 1 }}
-      >
-        {saving ? "Wird angelegt…" : "Urlaub anlegen"}
-      </button>
-    </ModalShell>
+    <button
+      onClick={onClick}
+      style={{ ...cardStyle, padding: 12, display: "flex", alignItems: "center", gap: 14, textAlign: "left", width: "100%", opacity: muted ? 0.8 : 1 }}
+    >
+      <span style={{ width: 52, height: 52, borderRadius: 14, background: tint.bg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, flexShrink: 0, filter: muted ? "grayscale(0.4)" : "none" }}>
+        {p.emoji}
+      </span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: "block", fontWeight: 600, fontSize: 16, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</span>
+        <span style={{ display: "block", fontSize: 13.5, color: STYLE.muted, marginTop: 2 }}>
+          {p.start_date ? fmtRange(p.start_date, p.end_date) : "Noch kein Termin"}
+        </span>
+      </span>
+      {phase === "ongoing" && <Pill bg="var(--accent-soft)" color="var(--accent)">Läuft</Pill>}
+      {d !== null && <Pill bg="var(--soft)" color="var(--good)">{d === 0 ? "Heute" : d === 1 ? "Morgen" : `${d} T.`}</Pill>}
+      <ChevronRight size={18} color="var(--faint)" style={{ flexShrink: 0 }} />
+    </button>
   );
 }
 
-function JoinProjectModal({ onClose, onJoined }: { onClose: () => void; onJoined: () => void }) {
+function Pill({ children, bg, color }: { children: React.ReactNode; bg: string; color: string }) {
+  return <span style={{ fontSize: 12.5, fontWeight: 700, padding: "5px 10px", borderRadius: 99, background: bg, color, flexShrink: 0 }}>{children}</span>;
+}
+
+function EmptyState({ onNew, onJoin }: { onNew: () => void; onJoin: () => void }) {
+  return (
+    <div className="fade-up" style={{ ...cardStyle, textAlign: "center", padding: "36px 24px" }}>
+      <div style={{ fontSize: 56, lineHeight: 1 }}>🧳</div>
+      <h2 style={{ fontFamily: FONT_DISPLAY, fontSize: 24, margin: "16px 0 6px" }}>Wohin geht's als Nächstes?</h2>
+      <p style={{ fontSize: 15, color: STYLE.sub, margin: "0 0 22px", lineHeight: 1.5 }}>
+        Leg deine erste Reise an – oder tritt mit einem Code der Reise von jemand anderem bei.
+      </p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <button onClick={onNew} style={btnPrimary}><Plus size={18} /> Erste Reise anlegen</button>
+        <button onClick={onJoin} style={btnSecondary}><UserPlus size={18} /> Mit Code beitreten</button>
+      </div>
+    </div>
+  );
+}
+
+function NewProjectSheet({ onClose, onCreated, userId }: { onClose: () => void; onCreated: (id: string) => void; userId: string }) {
+  return (
+    <Sheet onClose={onClose} title="Neue Reise">
+      <TripForm
+        initial={{ name: "", emoji: TRIP_EMOJIS[0], startDate: "", endDate: "" }}
+        submitLabel="Reise anlegen"
+        savingLabel="Wird angelegt…"
+        onSubmit={async (v) => {
+          const { data, error } = await supabase
+            .from("projects")
+            .insert({ name: v.name, emoji: v.emoji, created_by: userId, start_date: v.startDate || null, end_date: v.endDate || null })
+            .select("id")
+            .single();
+          if (error) return `Fehler beim Speichern: ${error.message}`;
+          onCreated((data as { id: string }).id);
+          return null;
+        }}
+      />
+    </Sheet>
+  );
+}
+
+function JoinProjectSheet({ onClose, onJoined }: { onClose: () => void; onJoined: (id: string | null) => void }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const handleJoin = async () => {
+  const handleJoin = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!code.trim()) return;
     setSaving(true);
     setError("");
-    const { error } = await supabase.rpc("join_project_by_code", { code: code.trim() });
+    const { data, error } = await supabase.rpc("join_project_by_code", { code: code.trim().toLowerCase() });
     setSaving(false);
     if (error) {
       setError("Code nicht gefunden. Bitte nochmal prüfen.");
       return;
     }
-    onJoined();
     onClose();
+    onJoined((data as string) || null);
   };
 
   return (
-    <ModalShell onClose={onClose} title="Einem Urlaub beitreten">
-      <p style={{ fontSize: 13.5, color: "#6B6558", marginBottom: 14 }}>
-        Gib den Einladungscode ein, den dir jemand aus dem Urlaubsprojekt geschickt hat.
-      </p>
-      <input
-        autoFocus
-        type="text"
-        placeholder="z. B. a1b2c3d4"
-        value={code}
-        onChange={(e) => setCode(e.target.value)}
-        style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid #E0D9C6", fontSize: 14, marginBottom: 10 }}
-      />
-      {error && <div style={{ color: STYLE.danger, fontSize: 13, marginBottom: 10 }}>{error}</div>}
-      <button
-        onClick={handleJoin}
-        disabled={saving || !code.trim()}
-        style={{ width: "100%", padding: "12px 0", borderRadius: 10, border: "none", background: STYLE.ink, color: STYLE.paper, fontSize: 14.5, fontWeight: 600, opacity: saving || !code.trim() ? 0.6 : 1 }}
-      >
-        {saving ? "Trete bei…" : "Beitreten"}
-      </button>
-    </ModalShell>
-  );
-}
-
-function ModalShell({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
-  return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(32,48,43,0.4)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }} onClick={onClose}>
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{ background: STYLE.paper, borderRadius: "20px 20px 0 0", padding: 22, width: "100%", maxWidth: 420, boxSizing: "border-box" }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 18 }}>{title}</span>
-          <button onClick={onClose} style={{ background: "none", border: "none" }}><X size={20} color="#9A9384" /></button>
-        </div>
-        {children}
-      </div>
-    </div>
+    <Sheet onClose={onClose} title="Einer Reise beitreten">
+      <form onSubmit={handleJoin}>
+        <p style={{ fontSize: 15, color: STYLE.sub, margin: "0 0 16px", lineHeight: 1.5 }}>
+          Gib den Einladungscode ein, den dir jemand aus der Reisegruppe geschickt hat.
+        </p>
+        <label htmlFor="join-code" style={labelStyle}>Einladungscode</label>
+        <input
+          id="join-code"
+          autoFocus
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="z. B. a1b2c3d4"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          style={{ ...inputStyle, fontSize: 20, letterSpacing: 3, textAlign: "center", fontWeight: 600, marginBottom: 12 }}
+        />
+        {error && <div role="alert" style={{ color: STYLE.danger, fontSize: 14, marginBottom: 12 }}>{error}</div>}
+        <button type="submit" disabled={saving || !code.trim()} style={{ ...btnPrimary, width: "100%", opacity: saving || !code.trim() ? 0.5 : 1 }}>
+          {saving ? "Trete bei…" : "Beitreten"}
+        </button>
+      </form>
+    </Sheet>
   );
 }

@@ -9,6 +9,7 @@ import { useDisplayName } from "@/lib/profiles";
 import { STYLE, cardStyle } from "@/lib/style";
 import { guessFlag, SECTIONS } from "@/lib/types";
 import { useHeaderColor, headerGradient } from "@/lib/theme";
+import { ON_TINT } from "@/lib/trip";
 import { MapPin, Sparkles, ArrowRight } from "lucide-react";
 
 import { todayISO } from "@/lib/dateUtils";
@@ -78,7 +79,7 @@ export default function HeuteCard({ projectId }: { projectId: string }) {
     : null;
 
   return (
-    <div style={{ background: headerGradient(headerColor), borderRadius: 16, padding: "18px 16px", color: STYLE.headerText }}>
+    <div style={{ background: headerGradient(headerColor), borderRadius: 22, padding: "20px 18px", boxShadow: "var(--shadow)", color: ON_TINT }}>
       <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19 }}>
         {timeGreeting()}{displayName ? `, ${displayName}` : ""}! {timeEmoji()}
       </div>
@@ -105,7 +106,7 @@ export default function HeuteCard({ projectId }: { projectId: string }) {
               <div key={p.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, background: "rgba(255,255,255,0.5)", borderRadius: 8, padding: "7px 9px", minWidth: 58, flexShrink: 0 }}>
                 <span style={{ fontSize: 10, fontWeight: 600, opacity: 0.8 }}>{p.label}</span>
                 <span style={{ fontSize: 17 }}>{info.icon}</span>
-                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: 700 }}>{p.temp}°</span>
+                <span style={{ fontFamily: "inherit", fontSize: 12, fontWeight: 700 }}>{p.temp}°</span>
               </div>
             );
           })}

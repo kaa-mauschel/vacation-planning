@@ -9,7 +9,7 @@ export default function Tagesplanung({ projectId }: { projectId: string }) {
   const { items, loading, addItem, updateItem, deleteItem } = useItems(projectId, "tagesplan");
   const [newDate, setNewDate] = useState("");
 
-  if (loading) return <p style={{ color: "#9A9384", fontSize: 14 }}>Lädt…</p>;
+  if (loading) return <p style={{ color: "var(--muted)", fontSize: 14 }}>Lädt…</p>;
 
   const addDay = () => {
     if (!newDate.trim()) return;
@@ -24,17 +24,17 @@ export default function Tagesplanung({ projectId }: { projectId: string }) {
       {sorted.map((it) => (
         <div key={it.id} style={cardStyle}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: 13 }}>
+            <span style={{ fontFamily: "inherit", fontWeight: 700, fontSize: 13 }}>
               {it.data.date ? new Date(it.data.date).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }) : ""}
             </span>
-            <button onClick={() => deleteItem(it.id)} style={{ background: "none", border: "none", color: "#B8AF9C" }}><X size={15} /></button>
+            <button onClick={() => deleteItem(it.id)} style={{ background: "none", border: "none", color: "var(--faint)" }}><X size={15} /></button>
           </div>
           <textarea
             placeholder="Was steht heute an?"
             defaultValue={it.data.note}
             onBlur={(e) => updateItem(it.id, { ...it.data, note: e.target.value })}
             rows={2}
-            style={{ width: "100%", padding: "8px 10px", borderRadius: 9, border: "1px solid #E0D9C6", fontSize: 13.5, resize: "vertical", fontFamily: "inherit" }}
+            style={{ width: "100%", padding: "8px 10px", borderRadius: 9, border: "1px solid var(--line)", fontSize: 13.5, resize: "vertical", fontFamily: "inherit" }}
           />
         </div>
       ))}
@@ -44,9 +44,9 @@ export default function Tagesplanung({ projectId }: { projectId: string }) {
           type="date"
           value={newDate}
           onChange={(e) => setNewDate(e.target.value)}
-          style={{ flex: 1, padding: "9px 11px", borderRadius: 9, border: "1px solid #E0D9C6", fontSize: 13.5, minWidth: 0 }}
+          style={{ flex: 1, padding: "9px 11px", borderRadius: 9, border: "1px solid var(--line)", fontSize: 13.5, minWidth: 0 }}
         />
-        <button onClick={addDay} style={{ padding: "0 16px", borderRadius: 9, border: "none", background: STYLE.ink, color: "#fff", fontWeight: 600, display: "flex", alignItems: "center", gap: 5 }}>
+        <button onClick={addDay} style={{ padding: "0 16px", borderRadius: 9, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontWeight: 600, display: "flex", alignItems: "center", gap: 5 }}>
           <Plus size={14} /> Tag
         </button>
       </div>

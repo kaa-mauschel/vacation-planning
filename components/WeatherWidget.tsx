@@ -19,7 +19,7 @@ export default function WeatherWidget({ lat, lon, startDate, endDate }: { lat: s
     return () => { cancelled = true; };
   }, [lat, lon, startDate, endDate]);
 
-  if (loading) return <span style={{ fontSize: 11.5, color: "#B0A996" }}>Wetter lädt…</span>;
+  if (loading) return <span style={{ fontSize: 11.5, color: "var(--faint)" }}>Wetter lädt…</span>;
   if (days.length === 0) return null;
 
   const avgMax = Math.round(days.reduce((s, d) => s + d.tempMax, 0) / days.length);
@@ -31,9 +31,9 @@ export default function WeatherWidget({ lat, lon, startDate, endDate }: { lat: s
   const allForecast = days.every((d) => d.isForecast);
 
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11.5, padding: "4px 9px", borderRadius: 20, background: "#EFEADC", color: "#6B6558", fontWeight: 600 }} title={allForecast ? "Wettervorhersage (Durchschnitt) – Details im Wetter-Tab" : "Erfahrungswert (Durchschnitt) – Details im Wetter-Tab"}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11.5, padding: "4px 9px", borderRadius: 20, background: "var(--bg2)", color: "var(--sub)", fontWeight: 600 }} title={allForecast ? "Wettervorhersage (Durchschnitt) – Details im Wetter-Tab" : "Erfahrungswert (Durchschnitt) – Details im Wetter-Tab"}>
       <span>{info.icon}</span>
-      <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{avgMin}°–{avgMax}°</span>
+      <span style={{ fontFamily: "inherit" }}>{avgMin}°–{avgMax}°</span>
       {!allForecast && <span style={{ opacity: 0.7 }}>Ø</span>}
     </span>
   );

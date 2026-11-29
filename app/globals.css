@@ -1,26 +1,140 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
 
-* {
-  box-sizing: border-box;
+/* ------------------------------------------------------------------
+   Design-Tokens
+   Alle Farben der App laufen über diese Variablen. Dadurch funktionieren
+   Themes (Hell / Blush / Nacht) überall, ohne dass Komponenten feste
+   Farbwerte kennen müssen.
+   ------------------------------------------------------------------ */
+:root {
+  --bg: #F5F3EE;        /* Seitenhintergrund */
+  --bg2: #ECE9E1;       /* leicht abgesetzte Flächen in Karten */
+  --card: #FFFFFF;      /* Karten */
+  --field: #FFFFFF;     /* Eingabefelder */
+  --ink: #1C2925;       /* Haupttext */
+  --sub: #4C5A54;       /* Sekundärtext */
+  --muted: #6E7872;     /* Hinweise, Meta-Infos (mind. 4.5:1 Kontrast) */
+  --faint: #B7BDB6;     /* Icons ohne Bedeutung, Platzhalter */
+  --line: #E4E1D8;      /* Rahmen, Trennlinien */
+  --soft: #E2EEE7;      /* sanft hervorgehobene Auswahl */
+  --soft-b: #A9C4B6;
+  --primary: #1C2925; --primary-t: #FFFFFF;
+  --accent: #E0674A;    /* Koralle – Hauptakzent */
+  --accent-soft: #FBE6DF;
+  --gold: #E8B547;
+  --good: #3D7A5E; --good2: #6FA88A;
+  --track: #E9E6DD; --stat: #F1EEE6;
+  --notebg: #FBF8EF; --noteline: #EFE7D2;
+  --h1: #CDE6DB; --h2: #E4F1EA; --h3: #EFF6F1; --deco: #9DC4B2;
+  --rowline: #EFECE4; --land: #DCE7D6; --mapbg1: #E9EFE3; --mapbg2: #DFE9E0;
+  --c1: #3D7A5E; --c2: #E0674A; --c3: #E8B547; --c4: #7E6FB0;
+  --danger: #C8524A; --danger-soft: #FBE9E7;
+  --shadow: 0 1px 2px rgba(28,41,37,0.04), 0 4px 16px rgba(28,41,37,0.06);
+  --shadow-lg: 0 2px 6px rgba(28,41,37,0.06), 0 16px 40px rgba(28,41,37,0.12);
+  --nav-bg: rgba(255,255,255,0.86);
+  color-scheme: light;
 }
+
+[data-theme='blush'] {
+  --bg: #FBF3F6; --bg2: #F6E6EC; --card: #FFFFFF; --field: #FFFFFF;
+  --ink: #44263A; --sub: #6E4760; --muted: #8E6A80; --faint: #D6B9C7;
+  --line: #F1DCE5; --soft: #FADBE7; --soft-b: #E39CB8;
+  --primary: #A83E67; --primary-t: #FFF5F9;
+  --accent: #D45C8A; --accent-soft: #FBE1EB; --gold: #F0B07A;
+  --good: #B8507E; --good2: #E39CB8; --track: #F5E1EA; --stat: #F9EAF0;
+  --notebg: #FDF2F6; --noteline: #F5D9E4;
+  --h1: #F7CEDF; --h2: #FBE6EE; --h3: #FDF4F7; --deco: #E8A0C0;
+  --rowline: #F7E7EE; --land: #F4DBE7; --mapbg1: #F8E9F0; --mapbg2: #F4DEE9;
+  --c1: #C95E8B; --c2: #9C7BC8; --c3: #F2B880; --c4: #E76F8F;
+  --nav-bg: rgba(255,255,255,0.86);
+}
+
+[data-theme='nacht'] {
+  --bg: #111816; --bg2: #1C2522; --card: #18211E; --field: #111816;
+  --ink: #E9EEEA; --sub: #BAC5BF; --muted: #8E9A94; --faint: #4D5A55;
+  --line: #2A3530; --soft: #22392F; --soft-b: #3F6B57;
+  --primary: #E9EEEA; --primary-t: #111816;
+  --accent: #F08164; --accent-soft: #3A2620; --gold: #E8B547;
+  --good: #6FBF97; --good2: #4E9C78; --track: #26312D; --stat: #1F2926;
+  --notebg: #1C2522; --noteline: #2A3530;
+  --h1: #1F3A30; --h2: #1B2B25; --h3: #18211E; --deco: #3F6B57;
+  --rowline: #24302B; --land: #22332B; --mapbg1: #1A2420; --mapbg2: #1C2823;
+  --c1: #6FBF97; --c2: #F08164; --c3: #E8B547; --c4: #A99BDB;
+  --danger: #EF7B72; --danger-soft: #3A2220;
+  --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.25);
+  --shadow-lg: 0 2px 6px rgba(0,0,0,0.35), 0 16px 40px rgba(0,0,0,0.45);
+  --nav-bg: rgba(24,33,30,0.88);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
 
 html, body {
   margin: 0;
   padding: 0;
-  background: #F1EADA;
-  color: #20302B;
-  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
+  transition: background 0.2s ease;
 }
 
-input, textarea, button, select {
-  font-family: 'Inter', system-ui, sans-serif;
+h1, h2, h3, .display { font-family: 'Fraunces', Georgia, serif; letter-spacing: -0.01em; }
+
+input, textarea, button, select { font-family: inherit; color: inherit; }
+input, textarea, select { background: var(--field); color: var(--ink); }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.8; }
+
+button { cursor: pointer; color: inherit; transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease, background 0.15s ease; }
+button:active:not(:disabled) { transform: scale(0.97); }
+button:disabled { cursor: default; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+input:focus, select:focus, textarea:focus {
+  outline: none !important;
+  border-color: var(--good) !important;
+  box-shadow: 0 0 0 3px var(--soft);
+}
+input, select, textarea { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+
+::-webkit-scrollbar { width: 8px; height: 0; }
+::-webkit-scrollbar-thumb { background: var(--soft-b); border-radius: 8px; }
+::selection { background: var(--soft); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.animate-spin { animation: spin 1s linear infinite; }
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.fade-up { animation: fadeUp 0.25s ease both; }
+
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+.sheet { animation: sheetUp 0.25s cubic-bezier(.2,.8,.2,1) both; }
+
+@keyframes shimmer { 0% { background-position: -200px 0; } 100% { background-position: 200px 0; } }
+.skeleton {
+  background: linear-gradient(90deg, var(--bg2) 0px, var(--card) 80px, var(--bg2) 160px);
+  background-size: 400px 100%;
+  animation: shimmer 1.2s linear infinite;
+  border-radius: 14px;
 }
 
-button {
-  cursor: pointer;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-::-webkit-scrollbar {
-  display: none;
+/* Leaflet-Karte an das Theme anpassen */
+[data-theme='nacht'] .leaflet-tile-pane { filter: brightness(0.75) invert(1) hue-rotate(180deg) saturate(0.5); }
+.leaflet-container { font-family: inherit !important; }
+
+/* iOS zoomt bei Eingabefeldern unter 16px automatisch hinein – das verhindern wir
+   hier, statt (wie vorher) das Zoomen für alle komplett zu sperren. */
+@media (max-width: 600px) {
+  input, textarea, select { font-size: 16px !important; }
 }
+
+/* Leaflet nutzt sehr hohe z-index-Werte – ohne eigene Ebene würde die Karte beim
+   Scrollen über der Navigationsleiste liegen. */
+.leaflet-container { isolation: isolate; z-index: 0; }

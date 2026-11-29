@@ -44,7 +44,7 @@ Antworte NUR mit einem JSON-Array, keine Erklärungen, keine Markdown-Codeblöck
         "anthropic-dangerous-direct-browser-access": "true",
       },
       body: JSON.stringify({
-        model: "claude-sonnet-5",
+        model: "claude-sonnet-5-5",
         max_tokens: 1500,
         messages: [{ role: "user", content: prompt }],
       }),
@@ -57,8 +57,11 @@ Antworte NUR mit einem JSON-Array, keine Erklärungen, keine Markdown-Codeblöck
 
     const data = await response.json();
     const text = (data.content || []).map((b: any) => b.text || "").join("");
-    const clean = text.replace(/```json|```/g, "").trim();
-    const parsed = JSON.parse(clean);
+    // Robust: nur den JSON-Array-Teil herausschneiden, falls das Modell doch Text drumherum schreibt
+    const start = text.indexOf("[");
+    const end = text.lastIndexOf("]");
+    if (start < 0 || end <= start) return { suggestions: [], error: "Die KI hat keine verwertbare Liste geliefert. Bitte nochmal versuchen." };
+    const parsed = JSON.parse(text.slice(start, end + 1));
     if (!Array.isArray(parsed)) return { suggestions: [], error: "Unerwartetes Antwortformat." };
     return { suggestions: parsed };
   } catch (e: any) {

@@ -56,7 +56,7 @@ export default function RouteTab({ projectId }: { projectId: string }) {
     await reload();
   };
 
-  if (loading) return <p style={{ color: "#9A9384", fontSize: 14 }}>Lädt…</p>;
+  if (loading) return <p style={{ color: "var(--muted)", fontSize: 14 }}>Lädt…</p>;
 
   const submit = () => {
     if (!form.from.trim() || !form.to.trim()) return;
@@ -165,7 +165,7 @@ export default function RouteTab({ projectId }: { projectId: string }) {
 
   const SymbolPicker = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
     <div>
-      <div style={{ fontSize: 11.5, color: "#9A9384", marginBottom: 5 }}>Charakter des Ortes (optional)</div>
+      <div style={{ fontSize: 11.5, color: "var(--muted)", marginBottom: 5 }}>Charakter des Ortes (optional)</div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         {PLACE_SYMBOLS.map((s) => (
           <button
@@ -175,8 +175,8 @@ export default function RouteTab({ projectId }: { projectId: string }) {
             title={s.label}
             style={{
               width: 34, height: 34, borderRadius: 8, fontSize: 16,
-              border: value === s.emoji ? `2px solid ${STYLE.accent}` : "1px solid #E0D9C6",
-              background: value === s.emoji ? "#E4EFE7" : "#fff",
+              border: value === s.emoji ? `2px solid ${STYLE.accent}` : "1px solid var(--line)",
+              background: value === s.emoji ? "var(--soft)" : "var(--field)",
             }}
           >
             {s.emoji}
@@ -190,7 +190,7 @@ export default function RouteTab({ projectId }: { projectId: string }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={cardStyle}>
         <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17, marginBottom: 10 }}>Route</div>
-        {order.length === 0 && <p style={{ fontSize: 13.5, color: "#9A9384" }}>Noch keine Etappen eingetragen.</p>}
+        {order.length === 0 && <p style={{ fontSize: 13.5, color: "var(--muted)" }}>Noch keine Etappen eingetragen.</p>}
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {order.map((it, index) => {
             const isEditing = editingId === it.id;
@@ -228,7 +228,7 @@ export default function RouteTab({ projectId }: { projectId: string }) {
                   </div>
                   <SymbolPicker value={editForm.symbol} onChange={(v) => setEditForm({ ...editForm, symbol: v })} />
                   <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-                    <button onClick={() => setEditingId(null)} style={{ flex: 1, padding: "8px 0", borderRadius: 8, border: "1px solid #E0D9C6", background: "transparent", fontSize: 13 }}>Abbrechen</button>
+                    <button onClick={() => setEditingId(null)} style={{ flex: 1, padding: "8px 0", borderRadius: 8, border: "1px solid var(--line)", background: "transparent", fontSize: 13 }}>Abbrechen</button>
                     <button onClick={() => saveEdit(it.id)} style={{ flex: 1, padding: "8px 0", borderRadius: 8, border: "none", background: STYLE.accent, color: "#fff", fontSize: 13, fontWeight: 600 }}>Speichern</button>
                   </div>
                 </div>
@@ -245,7 +245,7 @@ export default function RouteTab({ projectId }: { projectId: string }) {
                 onPointerCancel={handlePointerUp}
                 style={{
                   display: "flex", alignItems: "center", gap: 4, padding: "8px 10px",
-                  background: isDragging ? "#EFE6D8" : STYLE.paperDim, borderRadius: 10,
+                  background: isDragging ? "var(--bg2)" : STYLE.paperDim, borderRadius: 10,
                   boxShadow: isDragging ? "0 4px 14px rgba(58,53,48,0.18)" : "none",
                   transform: isDragging ? "scale(1.02)" : "none",
                   transition: isDragging ? "none" : "background 0.15s",
@@ -253,12 +253,12 @@ export default function RouteTab({ projectId }: { projectId: string }) {
                 }}
               >
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", alignSelf: "stretch", flexShrink: 0, width: 14 }}>
-                  <span style={{ width: 11, height: 11, borderRadius: "50%", background: STYLE.accent4, border: "2px solid #fff", boxShadow: "0 0 0 1px var(--line, #E0D9C6)", flexShrink: 0, marginTop: 3 }} />
+                  <span style={{ width: 11, height: 11, borderRadius: "50%", background: STYLE.accent4, border: "2px solid #fff", boxShadow: "0 0 0 1px var(--line, var(--line))", flexShrink: 0, marginTop: 3 }} />
                   {index < order.length - 1 && <span style={{ flex: 1, width: 0, borderLeft: "2px dashed var(--soft-b, #D9C8B8)", marginTop: 4, minHeight: 14 }} />}
                 </div>
                 <div
                   onPointerDown={(e) => handlePointerDown(e, index)}
-                  style={{ cursor: "grab", color: "#B0A996", flexShrink: 0, padding: "6px 2px", touchAction: "none" }}
+                  style={{ cursor: "grab", color: "var(--faint)", flexShrink: 0, padding: "6px 2px", touchAction: "none" }}
                 >
                   <GripVertical size={16} />
                 </div>
@@ -272,19 +272,19 @@ export default function RouteTab({ projectId }: { projectId: string }) {
                     {flagCountry ? guessFlag(flagCountry) : ""} {it.data.symbol || ""} {it.data.from} → {it.data.to} <MapPin size={12} color={STYLE.accent4} />
                   </span>
                   {(it.data.date || it.data.km || it.data.h) && (
-                    <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, color: "#6B6558" }}>
+                    <span style={{ fontFamily: "inherit", fontSize: 11.5, color: "var(--sub)" }}>
                       {it.data.date ? `${new Date(it.data.date).toLocaleDateString("de-DE")} · ` : ""}{it.data.km} {it.data.h && `· ${it.data.h}`}
                     </span>
                   )}
                 </a>
-                <button onClick={() => startEdit(it)} style={{ background: "none", border: "none", color: "#9A9384", flexShrink: 0 }}><Pencil size={14} /></button>
-                <button onClick={() => deleteItem(it.id)} style={{ background: "none", border: "none", color: "#B8AF9C", flexShrink: 0 }}><X size={15} /></button>
+                <button onClick={() => startEdit(it)} style={{ background: "none", border: "none", color: "var(--muted)", flexShrink: 0 }}><Pencil size={14} /></button>
+                <button onClick={() => deleteItem(it.id)} style={{ background: "none", border: "none", color: "var(--faint)", flexShrink: 0 }}><X size={15} /></button>
               </div>
             );
           })}
         </div>
         {order.length > 1 && (
-          <p style={{ fontSize: 11.5, color: "#9A9384", marginTop: 10 }}>
+          <p style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 10 }}>
             Am Griff-Symbol (⋮⋮) links ziehen, um die Reihenfolge zu ändern.
           </p>
         )}
@@ -323,12 +323,12 @@ export default function RouteTab({ projectId }: { projectId: string }) {
             <input placeholder="Längengrad (lon)" value={form.lon} onChange={(e) => setForm({ ...form, lon: e.target.value })} style={inputStyle} />
           </div>
           <SymbolPicker value={form.symbol} onChange={(v) => setForm({ ...form, symbol: v })} />
-          <p style={{ fontSize: 11.5, color: "#9A9384", margin: 0 }}>
+          <p style={{ fontSize: 11.5, color: "var(--muted)", margin: 0 }}>
             "Von"/"Nach" ist der Name, der überall angezeigt wird (kurz halten). Die Adressfelder sind nur für die
             genaue Berechnung & den Google-Maps-Link. Beim Berechnen wird auch das Land automatisch erkannt
             (wichtig für die richtige Flagge). Mit Datum wird die Etappe automatisch an der richtigen Stelle einsortiert.
           </p>
-          <button onClick={submit} style={{ padding: "10px 0", borderRadius: 9, border: "none", background: STYLE.ink, color: "#fff", fontSize: 13.5, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+          <button onClick={submit} style={{ padding: "10px 0", borderRadius: 9, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontSize: 13.5, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
             <Plus size={14} /> Etappe speichern
           </button>
         </div>
@@ -340,7 +340,7 @@ export default function RouteTab({ projectId }: { projectId: string }) {
 const inputStyle: React.CSSProperties = {
   padding: "9px 11px",
   borderRadius: 9,
-  border: "1px solid #E0D9C6",
+  border: "1px solid var(--line)",
   fontSize: 13.5,
   width: "100%",
   fontFamily: "inherit",

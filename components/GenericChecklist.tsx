@@ -27,7 +27,7 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
   const [newCatIcon, setNewCatIcon] = useState("");
   const [iconPickerFor, setIconPickerFor] = useState<string | null>(null);
 
-  if (loading) return <p style={{ color: "#9A9384", fontSize: 14 }}>Lädt…</p>;
+  if (loading) return <p style={{ color: "var(--muted)", fontSize: 14 }}>Lädt…</p>;
 
   const owners = Array.from(new Set(items.map((it) => it.data.owner || ALLGEMEIN)));
   if (!owners.includes(ALLGEMEIN)) owners.unshift(ALLGEMEIN);
@@ -97,32 +97,32 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
   const PersonPicker = ({ name }: { name: string }) => {
     const current = personStyle(name);
     return (
-      <div style={{ background: STYLE.paper, borderRadius: 10, padding: 12, marginTop: 10, border: "1px solid #E0D9C6" }}>
-        <div style={{ fontSize: 11.5, color: "#9A9384", marginBottom: 6 }}>Farbe</div>
+      <div style={{ background: STYLE.paper, borderRadius: 10, padding: 12, marginTop: 10, border: "1px solid var(--line)" }}>
+        <div style={{ fontSize: 11.5, color: "var(--muted)", marginBottom: 6 }}>Farbe</div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
           {PERSON_COLORS.map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => savePersonStyle(name, c, current.emoji)}
-              style={{ width: 30, height: 30, borderRadius: "50%", background: c, border: current.color === c ? "3px solid #3A3530" : "1px solid rgba(0,0,0,0.1)" }}
+              style={{ width: 30, height: 30, borderRadius: "50%", background: c, border: current.color === c ? "3px solid var(--ink)" : "1px solid rgba(0,0,0,0.1)" }}
             />
           ))}
         </div>
-        <div style={{ fontSize: 11.5, color: "#9A9384", marginBottom: 6 }}>Emoji</div>
+        <div style={{ fontSize: 11.5, color: "var(--muted)", marginBottom: 6 }}>Emoji</div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
           {PERSON_EMOJIS.map((e) => (
             <button
               key={e}
               type="button"
               onClick={() => savePersonStyle(name, current.color, e)}
-              style={{ width: 32, height: 32, borderRadius: 8, fontSize: 16, background: current.emoji === e ? "#E4EFE7" : "#fff", border: current.emoji === e ? `2px solid ${STYLE.accent}` : "1px solid #E0D9C6" }}
+              style={{ width: 32, height: 32, borderRadius: 8, fontSize: 16, background: current.emoji === e ? "var(--soft)" : "var(--field)", border: current.emoji === e ? `2px solid ${STYLE.accent}` : "1px solid var(--line)" }}
             >
               {e}
             </button>
           ))}
         </div>
-        <button onClick={() => setPickerFor(null)} style={{ padding: "6px 14px", borderRadius: 8, border: "1px solid #E0D9C6", background: "transparent", fontSize: 12.5 }}>Fertig</button>
+        <button onClick={() => setPickerFor(null)} style={{ padding: "6px 14px", borderRadius: 8, border: "1px solid var(--line)", background: "transparent", fontSize: 12.5 }}>Fertig</button>
       </div>
     );
   };
@@ -132,14 +132,18 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
       {section === "packliste" && <WeatherPackingHint projectId={projectId} />}
       <div style={cardStyle}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17 }}>🎒 Eure Packliste</span>
-          <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: 600, color: STYLE.accent }}>{done}/{total}</span>
+          <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19 }}>{section === "packliste" ? "Eure Packliste" : "Vor der Abreise"}</span>
+          <span style={{ fontFamily: "inherit", fontSize: 13, fontWeight: 600, color: STYLE.accent }}>{done}/{total}</span>
         </div>
-        <p style={{ fontSize: 13, color: "#6B6558", margin: "8px 0 0" }}>
-          {total === 0 ? "Noch nichts eingetragen." : done === total ? "Alles gepackt – bereit für die Reise! 🎉" : <>Ihr habt schon <b style={{ color: STYLE.ink }}>{done} von {total} Dingen</b> gepackt – weiter so!</>}
+        <p style={{ fontSize: 13, color: "var(--sub)", margin: "8px 0 0" }}>
+          {total === 0
+            ? "Noch nichts eingetragen – leg unten eine Kategorie an."
+            : done === total
+              ? (section === "packliste" ? "Alles gepackt – bereit für die Reise! 🎉" : "Alles erledigt – es kann losgehen! 🎉")
+              : <>Schon <b style={{ color: STYLE.ink }}>{done} von {total}</b> {section === "packliste" ? "Dingen gepackt" : "Aufgaben erledigt"}.</>}
         </p>
-        <div style={{ height: 12, background: "var(--track, #EFE8D5)", borderRadius: 99, marginTop: 12, overflow: "hidden" }}>
-          <div style={{ height: "100%", width: `${total ? (done / total) * 100 : 0}%`, background: `linear-gradient(90deg, ${STYLE.accent}, var(--good2, #7FA98F))`, borderRadius: 99, transition: "width 0.3s" }} />
+        <div style={{ height: 12, background: "var(--track, var(--track))", borderRadius: 99, marginTop: 12, overflow: "hidden" }}>
+          <div style={{ height: "100%", width: `${total ? (done / total) * 100 : 0}%`, background: `linear-gradient(90deg, ${STYLE.accent}, var(--good2, var(--good2)))`, borderRadius: 99, transition: "width 0.3s" }} />
         </div>
       </div>
 
@@ -152,7 +156,7 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
         const style = personStyle(owner);
 
         return (
-          <div key={owner} style={{ ...cardStyle, background: owner === ALLGEMEIN ? STYLE.paper : "#F3F0E5", borderLeft: owner !== ALLGEMEIN ? `4px solid ${style.color}` : "none" }}>
+          <div key={owner} style={{ ...cardStyle, background: owner === ALLGEMEIN ? STYLE.paper : "var(--bg2)", borderLeft: owner !== ALLGEMEIN ? `4px solid ${style.color}` : "none" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <button
                 onClick={() => toggleOwner(owner)}
@@ -161,13 +165,13 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
                 <span style={{ display: "flex", alignItems: "center", gap: 7, fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 16.5, color: owner !== ALLGEMEIN ? style.color : STYLE.ink }}>
                   <span>{style.emoji}</span> {owner}
                 </span>
-                <span style={{ display: "flex", alignItems: "center", gap: 8, color: "#9A9384", marginLeft: 10 }}>
-                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12 }}>{ownerDone}/{ownerItems.length}</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--muted)", marginLeft: 10 }}>
+                  <span style={{ fontFamily: "inherit", fontSize: 12 }}>{ownerDone}/{ownerItems.length}</span>
                   {ownerCollapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
                 </span>
               </button>
               {owner !== ALLGEMEIN && (
-                <button onClick={() => setPickerFor(pickerFor === owner ? null : owner)} style={{ background: "none", border: "none", color: "#9A9384", marginLeft: 8 }}>
+                <button onClick={() => setPickerFor(pickerFor === owner ? null : owner)} style={{ background: "none", border: "none", color: "var(--muted)", marginLeft: 8 }}>
                   <Palette size={15} />
                 </button>
               )}
@@ -206,13 +210,13 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
                         ) : (
                           <div style={{ fontWeight: 700, fontSize: 14, flex: 1 }}>{cat}</div>
                         )}
-                        <button onClick={() => { setEditingCat(`${owner}|${cat}`); setEditingCatText(cat); }} style={{ background: "none", border: "none", color: "#9A9384" }}>
+                        <button onClick={() => { setEditingCat(`${owner}|${cat}`); setEditingCatText(cat); }} style={{ background: "none", border: "none", color: "var(--muted)" }}>
                           <Pencil size={13} />
                         </button>
                         {!isEditingCat && catItems.length > 0 && (
-                          <span style={{ fontSize: 11.5, color: "#9A9384", flexShrink: 0 }}>{catDone} von {catItems.length}</span>
+                          <span style={{ fontSize: 11.5, color: "var(--muted)", flexShrink: 0 }}>{catDone} von {catItems.length}</span>
                         )}
-                        <button onClick={() => deleteCategory(owner, cat)} style={{ background: "none", border: "none", color: "#B8AF9C" }}>
+                        <button aria-label="Kategorie löschen" onClick={() => { if (window.confirm(`Kategorie „${cat}“ mit ${catItems.length} ${catItems.length === 1 ? "Eintrag" : "Einträgen"} löschen?`)) deleteCategory(owner, cat); }} style={{ background: "none", border: "none", color: "var(--faint)" }}>
                           <X size={15} />
                         </button>
                       </div>
@@ -223,7 +227,7 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
                               key={ic}
                               type="button"
                               onClick={() => setCategoryIcon(owner, cat, ic)}
-                              style={{ width: 30, height: 30, borderRadius: 8, fontSize: 15, background: catIcon === ic ? "#E4EFE7" : "#fff", border: catIcon === ic ? `2px solid ${STYLE.accent}` : "1px solid #E0D9C6" }}
+                              style={{ width: 30, height: 30, borderRadius: 8, fontSize: 15, background: catIcon === ic ? "var(--soft)" : "var(--field)", border: catIcon === ic ? `2px solid ${STYLE.accent}` : "1px solid var(--line)" }}
                             >
                               {ic}
                             </button>
@@ -240,7 +244,7 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
                                 onClick={() => updateItem(it.id, { ...it.data, checked: !checked })}
                                 style={{
                                   width: 20, height: 20, borderRadius: 6, flexShrink: 0, cursor: "pointer",
-                                  border: `2px solid ${checked ? STYLE.accent : "#C9C2B0"}`,
+                                  border: `2px solid ${checked ? STYLE.accent : "var(--faint)"}`,
                                   background: checked ? STYLE.accent : "transparent",
                                   display: "flex", alignItems: "center", justifyContent: "center",
                                 }}
@@ -259,12 +263,12 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
                               ) : (
                                 <span
                                   onClick={() => { setEditingId(it.id); setEditingText(it.data.text); }}
-                                  style={{ flex: 1, minWidth: 0, fontSize: 14, cursor: "text", color: checked ? "#9A9384" : STYLE.ink, textDecoration: checked ? "line-through" : "none" }}
+                                  style={{ flex: 1, minWidth: 0, fontSize: 14, cursor: "text", color: checked ? "var(--muted)" : STYLE.ink, textDecoration: checked ? "line-through" : "none" }}
                                 >
                                   {it.data.text}
                                 </span>
                               )}
-                              <button onClick={() => deleteItem(it.id)} style={{ width: 22, height: 22, borderRadius: "50%", border: "none", background: "transparent", color: "#B8AF9C", fontSize: 15, fontWeight: 700 }}>×</button>
+                              <button onClick={() => deleteItem(it.id)} style={{ width: 22, height: 22, borderRadius: "50%", border: "none", background: "transparent", color: "var(--faint)", fontSize: 15, fontWeight: 700 }}>×</button>
                             </div>
                           );
                         })}
@@ -276,7 +280,7 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
                           value={drafts[draftKey] || ""}
                           onChange={(e) => setDrafts({ ...drafts, [draftKey]: e.target.value })}
                           onKeyDown={(e) => { if (e.key === "Enter") submitDraft(owner, cat); }}
-                          style={{ flex: 1, padding: "7px 10px", borderRadius: 8, border: "1px solid #E0D9C6", fontSize: 13, minWidth: 0, background: "#fff" }}
+                          style={{ flex: 1, padding: "7px 10px", borderRadius: 8, border: "1px solid var(--line)", fontSize: 13, minWidth: 0, background: "var(--field)" }}
                         />
                         <button onClick={() => submitDraft(owner, cat)} style={{ padding: "7px 12px", borderRadius: 8, border: "none", background: STYLE.accent, color: "#fff", fontSize: 13, fontWeight: 600 }}>+</button>
                       </div>
@@ -293,12 +297,12 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
         <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 10 }}>Neue Kategorie</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <div>
-            <div style={{ fontSize: 11.5, color: "#9A9384", marginBottom: 5 }}>Für wen?</div>
+            <div style={{ fontSize: 11.5, color: "var(--muted)", marginBottom: 5 }}>Für wen?</div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               <button
                 type="button"
                 onClick={() => setNewOwner(ALLGEMEIN)}
-                style={{ padding: "6px 12px", borderRadius: 20, fontSize: 12.5, fontWeight: 600, border: newOwner === ALLGEMEIN ? `1.5px solid ${STYLE.accent}` : "1px solid #E0D9C6", background: newOwner === ALLGEMEIN ? "#E4EFE7" : "#fff" }}
+                style={{ padding: "6px 12px", borderRadius: 20, fontSize: 12.5, fontWeight: 600, border: newOwner === ALLGEMEIN ? `1.5px solid ${STYLE.accent}` : "1px solid var(--line)", background: newOwner === ALLGEMEIN ? "var(--soft)" : "var(--field)" }}
               >
                 Allgemein
               </button>
@@ -307,7 +311,7 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
                   key={o}
                   type="button"
                   onClick={() => setNewOwner(o)}
-                  style={{ padding: "6px 12px", borderRadius: 20, fontSize: 12.5, fontWeight: 600, border: newOwner === o ? `1.5px solid ${personStyle(o).color}` : "1px solid #E0D9C6", background: newOwner === o ? "#E4EFE7" : "#fff" }}
+                  style={{ padding: "6px 12px", borderRadius: 20, fontSize: 12.5, fontWeight: 600, border: newOwner === o ? `1.5px solid ${personStyle(o).color}` : "1px solid var(--line)", background: newOwner === o ? "var(--soft)" : "var(--field)" }}
                 >
                   {personStyle(o).emoji} {o}
                 </button>
@@ -315,7 +319,7 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
               <button
                 type="button"
                 onClick={() => setNewOwner("__custom__")}
-                style={{ padding: "6px 12px", borderRadius: 20, fontSize: 12.5, fontWeight: 600, border: newOwner === "__custom__" ? `1.5px solid ${STYLE.accent}` : "1px solid #E0D9C6", background: newOwner === "__custom__" ? "#E4EFE7" : "#fff" }}
+                style={{ padding: "6px 12px", borderRadius: 20, fontSize: 12.5, fontWeight: 600, border: newOwner === "__custom__" ? `1.5px solid ${STYLE.accent}` : "1px solid var(--line)", background: newOwner === "__custom__" ? "var(--soft)" : "var(--field)" }}
               >
                 + Neue Person
               </button>
@@ -325,7 +329,7 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
                 placeholder="Name eingeben"
                 value={customOwner}
                 onChange={(e) => setCustomOwner(e.target.value)}
-                style={{ marginTop: 8, padding: "8px 11px", borderRadius: 9, border: "1px solid #E0D9C6", fontSize: 13.5, width: "100%" }}
+                style={{ marginTop: 8, padding: "8px 11px", borderRadius: 9, border: "1px solid var(--line)", fontSize: 13.5, width: "100%" }}
               />
             )}
           </div>
@@ -335,24 +339,24 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
             value={newCategory}
             onChange={(e) => setNewCategory(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") addCategory(); }}
-            style={{ padding: "8px 11px", borderRadius: 9, border: "1px solid #E0D9C6", fontSize: 13.5 }}
+            style={{ padding: "8px 11px", borderRadius: 9, border: "1px solid var(--line)", fontSize: 13.5 }}
           />
           <div>
-            <div style={{ fontSize: 11.5, color: "#9A9384", marginBottom: 5 }}>Icon (optional, sonst automatisch)</div>
+            <div style={{ fontSize: 11.5, color: "var(--muted)", marginBottom: 5 }}>Icon (optional, sonst automatisch)</div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {CATEGORY_ICONS.map((ic) => (
                 <button
                   key={ic}
                   type="button"
                   onClick={() => setNewCatIcon(newCatIcon === ic ? "" : ic)}
-                  style={{ width: 32, height: 32, borderRadius: 8, fontSize: 16, background: newCatIcon === ic ? "#E4EFE7" : "#fff", border: newCatIcon === ic ? `2px solid ${STYLE.accent}` : "1px solid #E0D9C6" }}
+                  style={{ width: 32, height: 32, borderRadius: 8, fontSize: 16, background: newCatIcon === ic ? "var(--soft)" : "var(--field)", border: newCatIcon === ic ? `2px solid ${STYLE.accent}` : "1px solid var(--line)" }}
                 >
                   {ic}
                 </button>
               ))}
             </div>
           </div>
-          <button onClick={addCategory} style={{ padding: "10px 0", borderRadius: 9, border: "none", background: STYLE.ink, color: "#fff", fontSize: 13.5, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+          <button onClick={addCategory} style={{ padding: "10px 0", borderRadius: 9, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontSize: 13.5, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
             <Plus size={14} /> Kategorie anlegen
           </button>
         </div>

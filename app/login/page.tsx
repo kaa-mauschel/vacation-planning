@@ -4,8 +4,8 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { useUser } from "@/lib/useUser";
-import { STYLE, FONTS_IMPORT } from "@/lib/style";
-import { Luggage, Mail, Lock } from "lucide-react";
+import { STYLE } from "@/lib/style";
+import { Mail, Lock } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -80,19 +80,14 @@ export default function LoginPage() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, background: STYLE.paperDim }}>
-      <style>{FONTS_IMPORT}</style>
-      <div style={{ width: "100%", maxWidth: 380, background: STYLE.paper, borderRadius: 20, padding: 28, boxShadow: "0 4px 20px rgba(32,48,43,0.1)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 12, background: STYLE.headerBg2, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Luggage size={20} color={STYLE.ink} />
-          </div>
-          <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 22 }}>Urlaubsplaner</span>
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, background: "radial-gradient(120% 60% at 50% 0%, var(--h1) 0%, var(--bg) 60%)" }}>
+      <div style={{ width: "100%", maxWidth: 400 }}>
+        <div style={{ textAlign: "center", marginBottom: 24 }}>
+          <div aria-hidden style={{ fontSize: 64, lineHeight: 1 }}>🧳</div>
+          <h1 style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 34, margin: "14px 0 6px" }}>Urlaubsplaner</h1>
+          <p style={{ fontSize: 16, color: "var(--sub)", margin: 0 }}>Gemeinsam planen – mit allen, die mitkommen.</p>
         </div>
-        <p style={{ fontSize: 14, color: "#6B6558", margin: "10px 0 20px" }}>
-          Gemeinsam Urlaube planen – mit allen, die mitkommen.
-        </p>
-
+      <div style={{ background: STYLE.paper, borderRadius: 24, padding: 24, boxShadow: "var(--shadow-lg)", border: "1px solid var(--line)" }}>
         <div style={{ display: "flex", gap: 6, marginBottom: 18, background: STYLE.paperDim, borderRadius: 10, padding: 4 }}>
           <button
             type="button"
@@ -112,8 +107,8 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit}>
           <label style={{ fontSize: 13, fontWeight: 600, color: STYLE.ink }}>E-Mail-Adresse</label>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, marginBottom: 12, border: "1px solid #E0D9C6", borderRadius: 10, padding: "10px 12px" }}>
-            <Mail size={16} color="#9A9384" />
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, marginBottom: 12, border: "1px solid var(--line)", borderRadius: 10, padding: "10px 12px" }}>
+            <Mail size={16} color="var(--muted)" />
             <input
               type="email"
               required
@@ -128,8 +123,8 @@ export default function LoginPage() {
           {mode !== "forgot" && (
             <>
               <label style={{ fontSize: 13, fontWeight: 600, color: STYLE.ink }}>Passwort</label>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, marginBottom: 8, border: "1px solid #E0D9C6", borderRadius: 10, padding: "10px 12px" }}>
-                <Lock size={16} color="#9A9384" />
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, marginBottom: 8, border: "1px solid var(--line)", borderRadius: 10, padding: "10px 12px" }}>
+                <Lock size={16} color="var(--muted)" />
                 <input
                   type="password"
                   required
@@ -154,7 +149,7 @@ export default function LoginPage() {
             </button>
           )}
           {mode === "forgot" && (
-            <p style={{ fontSize: 12.5, color: "#6B6558", margin: "0 0 14px" }}>
+            <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "0 0 14px" }}>
               Wir schicken dir einen Link, mit dem du ein (neues) Passwort für diese E-Mail-Adresse festlegen kannst.
             </p>
           )}
@@ -165,7 +160,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={sending}
-            style={{ width: "100%", padding: "12px 0", borderRadius: 10, border: "none", background: STYLE.ink, color: STYLE.paper, fontSize: 14.5, fontWeight: 600, opacity: sending ? 0.7 : 1 }}
+            style={{ width: "100%", padding: "12px 0", borderRadius: 10, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontSize: 14.5, fontWeight: 600, opacity: sending ? 0.7 : 1 }}
           >
             {sending ? "Einen Moment…" : mode === "signin" ? "Anmelden" : mode === "signup" ? "Konto erstellen" : "Link schicken"}
           </button>
@@ -181,6 +176,7 @@ export default function LoginPage() {
           )}
         </form>
 
+      </div>
       </div>
     </div>
   );

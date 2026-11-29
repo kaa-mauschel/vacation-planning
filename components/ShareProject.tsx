@@ -43,20 +43,20 @@ export default function ShareProject({ inviteCode, projectId, onClose }: { invit
       <div onClick={(e) => e.stopPropagation()} style={{ background: STYLE.paper, borderRadius: "20px 20px 0 0", padding: 22, width: "100%", maxWidth: 420, boxSizing: "border-box" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
           <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 18 }}>Mitreisende einladen</span>
-          <button onClick={onClose} style={{ background: "none", border: "none" }}><X size={20} color="#9A9384" /></button>
+          <button onClick={onClose} style={{ background: "none", border: "none" }}><X size={20} color="var(--muted)" /></button>
         </div>
 
         {memberCount !== null && (
           <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
             <div style={{ flex: 1, background: STYLE.paperDim, borderRadius: 12, padding: "12px 14px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#6B6558" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--sub)" }}>
                 <Users size={14} />
                 <span style={{ fontSize: 11.5, fontWeight: 600 }}>Beigetreten</span>
               </div>
               <div style={{ fontFamily: "'Fraunces', serif", fontSize: 24, fontWeight: 600, marginTop: 4 }}>{memberCount}</div>
             </div>
             <div style={{ flex: 1, background: STYLE.paperDim, borderRadius: 12, padding: "12px 14px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#6B6558" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--sub)" }}>
                 <PenLine size={14} />
                 <span style={{ fontSize: 11.5, fontWeight: 600 }}>Haben eingetragen</span>
               </div>
@@ -73,7 +73,7 @@ export default function ShareProject({ inviteCode, projectId, onClose }: { invit
                   <img src={m.avatar_url} alt="" style={{ width: 32, height: 32, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
                 ) : (
                   <div style={{ width: 32, height: 32, borderRadius: "50%", background: STYLE.paperDim, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                    <UserIcon size={15} color="#B0A996" />
+                    <UserIcon size={15} color="var(--faint)" />
                   </div>
                 )}
                 <span style={{ fontSize: 13.5, fontWeight: 600 }}>{m.display_name || "Noch kein Name hinterlegt"}</span>
@@ -82,13 +82,13 @@ export default function ShareProject({ inviteCode, projectId, onClose }: { invit
           </div>
         )}
 
-        <p style={{ fontSize: 13.5, color: "#6B6558", marginBottom: 14 }}>
+        <p style={{ fontSize: 13.5, color: "var(--sub)", marginBottom: 14 }}>
           Teile diesen Code – jede Person meldet sich in der App an, tippt auf "Beitreten" und gibt ihn ein.
           Alle sehen dann dieselben Inhalte und können sie gemeinsam bearbeiten.
         </p>
         <div style={{ display: "flex", alignItems: "center", gap: 10, background: STYLE.paperDim, borderRadius: 12, padding: "14px 16px" }}>
-          <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 20, fontWeight: 700, flex: 1, letterSpacing: 1 }}>{inviteCode}</span>
-          <button onClick={handleCopy} style={{ background: STYLE.ink, border: "none", color: "#fff", borderRadius: 8, padding: "8px 12px", display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600 }}>
+          <span style={{ fontFamily: "inherit", fontSize: 20, fontWeight: 700, flex: 1, letterSpacing: 1 }}>{inviteCode}</span>
+          <button onClick={handleCopy} style={{ background: "var(--primary)", border: "none", color: "var(--primary-t)", borderRadius: 8, padding: "8px 12px", display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600 }}>
             {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Kopiert" : "Kopieren"}
           </button>
         </div>

@@ -20,18 +20,18 @@ export default function KostenChart({ items, orte, kategorien }: { items: any[];
   const usedKategorien = kategorien.filter((kat) => data.some((row) => row[kat] > 0));
 
   if (data.length === 0) {
-    return <p style={{ fontSize: 13, color: "#9A9384" }}>Trag bei ein paar Ausgaben einen Ort ein, um hier ein Diagramm zu sehen.</p>;
+    return <p style={{ fontSize: 13, color: "var(--muted)" }}>Trag bei ein paar Ausgaben einen Ort ein, um hier ein Diagramm zu sehen.</p>;
   }
 
   return (
     <div style={{ width: "100%", height: 260 }}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 4, right: 4, left: -18, bottom: 4 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#E0D9C6" />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
           <XAxis dataKey="ort" tick={{ fontSize: 11, fill: STYLE.ink }} />
           <YAxis tick={{ fontSize: 11, fill: STYLE.ink }} unit=" €" />
           <Tooltip
-            contentStyle={{ borderRadius: 10, border: `1px solid #E0D9C6`, fontSize: 12.5 }}
+            contentStyle={{ borderRadius: 10, border: `1px solid var(--line)`, fontSize: 12.5 }}
             formatter={(value: number) => `${value.toLocaleString("de-DE")} €`}
           />
           <Legend wrapperStyle={{ fontSize: 11.5 }} />

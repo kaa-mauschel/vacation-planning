@@ -160,3 +160,58 @@ begin
   return pid;
 end;
 $$ language plpgsql security definer;
+
+-- ============================================================
+-- ERGÄNZUNGEN (später hinzugekommen)
+-- Diese Spalten/Tabellen nutzt die App inzwischen, sie fehlten aber in dieser Datei.
+-- Alles ist so geschrieben, dass es gefahrlos mehrfach ausgeführt werden kann.
+-- ============================================================
+
+-- Reisezeitraum für Countdown & Übersicht
+alter table projects add column if not exists start_date date;
+alter table projects add column if not exists end_date date;
+
+-- Profile (Anzeigename + Profilbild, für Mitreisende sichtbar)
+create table if not exists profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  display_name text,
+  avatar_url text,
+  updated_at timestamptz default now()
+);
+alter table profiles enable row level security;
+
+drop policy if exists "profiles_select" on profiles;
+create policy "profiles_select" on profiles
+  for select using (auth.role() = 'authenticated');
+
+drop policy if exists "profiles_upsert" on profiles;
+create policy "profiles_upsert" on profiles
+  for insert with check (id = auth.uid());
+
+drop policy if exists "profiles_update" on profiles;
+create policy "profiles_update" on profiles
+  for update using (id = auth.uid());
+
+-- Speicher für Profilbilder (öffentlich lesbar, jede Person schreibt nur in ihren Ordner)
+insert into storage.buckets (id, name, public)
+values ('avatars', 'avatars', true)
+on conflict (id) do nothing;
+
+drop policy if exists "avatars_write_own" on storage.objects;
+create policy "avatars_write_own" on storage.objects
+  for all using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Live-Synchronisierung zwischen Mitreisenden aktivieren
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'items'
+  ) then
+    alter publication supabase_realtime add table items;
+  end if;
+end $$;
+
+-- Schneller sortieren (Liste wird nach position + created_at geladen)
+create index if not exists items_project_section_pos_idx on items (project_id, section, position);

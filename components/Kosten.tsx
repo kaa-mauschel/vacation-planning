@@ -42,7 +42,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
     key in collapsed ? collapsed[key] : defaultCollapsed;
   const [budgetInput, setBudgetInput] = useState("");
 
-  if (loading) return <p style={{ color: "#9A9384", fontSize: 14 }}>Lädt…</p>;
+  if (loading) return <p style={{ color: "var(--muted)", fontSize: 14 }}>Lädt…</p>;
 
   const budgetItem = budgetItems[0];
   const budget = Number(budgetItem?.data?.betrag) || 0;
@@ -95,8 +95,8 @@ export default function Kosten({ projectId }: { projectId: string }) {
           style={{
             display: "flex", alignItems: "center", gap: 5,
             padding: "6px 11px", borderRadius: 20, fontSize: 12.5, fontWeight: 600,
-            border: value === k.name ? `1.5px solid ${STYLE.accent}` : "1px solid #E0D9C6",
-            background: value === k.name ? "#E4EFE7" : "#fff", color: value === k.name ? STYLE.accent : STYLE.ink,
+            border: value === k.name ? `1.5px solid ${STYLE.accent}` : "1px solid var(--line)",
+            background: value === k.name ? "var(--soft)" : "var(--field)", color: value === k.name ? STYLE.accent : STYLE.ink,
           }}
         >
           <span>{k.icon}</span> {k.name}
@@ -125,7 +125,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
               {total.toLocaleString("de-DE")} €
             </div>
             {budget > 0 && !filterOrt && (
-              <p style={{ fontSize: 13, color: "#6B6558", margin: "2px 0 0" }}>
+              <p style={{ fontSize: 13, color: "var(--sub)", margin: "2px 0 0" }}>
                 habt ihr bisher ausgegeben – {budgetPct >= 100 ? "euer Budget ist aufgebraucht" : `rund ${Math.round(budgetPct)}% von eurem Budget (${budget.toLocaleString("de-DE")} €)`}.
               </p>
             )}
@@ -133,20 +133,20 @@ export default function Kosten({ projectId }: { projectId: string }) {
         </div>
 
         {budget > 0 && !filterOrt && (
-          <div style={{ height: 12, background: "var(--track, #EFE8D5)", borderRadius: 99, marginTop: 14, overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${budgetPct}%`, background: `linear-gradient(90deg, ${STYLE.accent}, var(--good2, #7FA98F))`, borderRadius: 99, transition: "width 0.3s" }} />
+          <div style={{ height: 12, background: "var(--track, var(--track))", borderRadius: 99, marginTop: 14, overflow: "hidden" }}>
+            <div style={{ height: "100%", width: `${budgetPct}%`, background: `linear-gradient(90deg, ${STYLE.accent}, var(--good2, var(--good2)))`, borderRadius: 99, transition: "width 0.3s" }} />
           </div>
         )}
 
         {editingBudget ? (
           <div style={{ display: "flex", gap: 6, marginTop: 12 }}>
             <input placeholder="Budget in €" type="number" value={budgetInput} onChange={(e) => setBudgetInput(e.target.value)} style={{ ...inputStyle, flex: 1 }} autoFocus />
-            <button onClick={saveBudget} style={{ padding: "0 16px", borderRadius: 9, border: "none", background: STYLE.ink, color: "#fff", fontSize: 12.5, fontWeight: 600 }}>OK</button>
+            <button onClick={saveBudget} style={{ padding: "0 16px", borderRadius: 9, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontSize: 12.5, fontWeight: 600 }}>OK</button>
           </div>
         ) : (
           <button
             onClick={() => { setBudgetInput(budget ? String(budget) : ""); setEditingBudget(true); }}
-            style={{ display: "flex", alignItems: "center", gap: 5, background: "none", border: "none", color: "#9A9384", fontSize: 12, marginTop: 10, padding: 0 }}
+            style={{ display: "flex", alignItems: "center", gap: 5, background: "none", border: "none", color: "var(--muted)", fontSize: 12, marginTop: 10, padding: 0 }}
           >
             <Target size={12} /> {budget > 0 ? "Budget ändern" : "Budget festlegen (optional)"}
           </button>
@@ -174,7 +174,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
             style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", background: "none", border: "none", padding: 0, cursor: "pointer" }}
           >
             <span style={{ fontWeight: 700, fontSize: 14.5 }}>🧾 Letzte Ausgaben</span>
-            {isCollapsed("recent", true) ? <ChevronDown size={16} color="#9A9384" /> : <ChevronUp size={16} color="#9A9384" />}
+            {isCollapsed("recent", true) ? <ChevronDown size={16} color="var(--muted)" /> : <ChevronUp size={16} color="var(--muted)" />}
           </button>
           {!isCollapsed("recent", true) && (
           <div style={{ marginTop: 4 }}>
@@ -186,7 +186,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 600 }}>{it.data.beschreibung || it.data.kategorie}</div>
                   {(it.data.wer || it.data.datum) && (
-                    <div style={{ fontSize: 12, color: "#9A9384" }}>
+                    <div style={{ fontSize: 12, color: "var(--muted)" }}>
                       {it.data.wer}{it.data.wer && it.data.datum ? " · " : ""}{fmtKurz(it.data.datum)}
                     </div>
                   )}
@@ -210,8 +210,8 @@ export default function Kosten({ projectId }: { projectId: string }) {
             >
               <span style={{ fontWeight: 700, fontSize: 14.5 }}>{iconFor(kat)} {kat}</span>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, color: "#6B6558" }}>{katTotal.toLocaleString("de-DE")} €</span>
-                {isCollapsed(`kat-${kat}`) ? <ChevronDown size={15} color="#9A9384" /> : <ChevronUp size={15} color="#9A9384" />}
+                <span style={{ fontFamily: "inherit", fontSize: 13, color: "var(--sub)" }}>{katTotal.toLocaleString("de-DE")} €</span>
+                {isCollapsed(`kat-${kat}`) ? <ChevronDown size={15} color="var(--muted)" /> : <ChevronUp size={15} color="var(--muted)" />}
               </span>
             </button>
             {!isCollapsed(`kat-${kat}`) && (
@@ -234,7 +234,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
                         <input placeholder="Ort eingeben" value="" onChange={(e) => setEditForm({ ...editForm, ort: e.target.value })} style={inputStyle} />
                       )}
                       <div style={{ display: "flex", gap: 6 }}>
-                        <button onClick={() => setEditingId(null)} style={{ flex: 1, padding: "7px 0", borderRadius: 8, border: "1px solid #E0D9C6", background: "transparent", fontSize: 12.5 }}>Abbrechen</button>
+                        <button onClick={() => setEditingId(null)} style={{ flex: 1, padding: "7px 0", borderRadius: 8, border: "1px solid var(--line)", background: "transparent", fontSize: 12.5 }}>Abbrechen</button>
                         <button onClick={() => saveEdit(it.id)} style={{ flex: 1, padding: "7px 0", borderRadius: 8, border: "none", background: STYLE.accent, color: "#fff", fontSize: 12.5, fontWeight: 600 }}>Speichern</button>
                       </div>
                     </div>
@@ -243,12 +243,12 @@ export default function Kosten({ projectId }: { projectId: string }) {
                 return (
                   <div key={it.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <span style={{ fontSize: 13, flex: 1 }}>
-                      {it.data.beschreibung || it.data.ort || <span style={{ color: "#C9C2B0" }}>—</span>}
-                      {it.data.wer && <span style={{ color: "#9A9384" }}> · {it.data.wer}</span>}
+                      {it.data.beschreibung || it.data.ort || <span style={{ color: "var(--faint)" }}>—</span>}
+                      {it.data.wer && <span style={{ color: "var(--muted)" }}> · {it.data.wer}</span>}
                     </span>
-                    <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13.5, fontWeight: 600 }}>{Number(it.data.betrag).toLocaleString("de-DE")} €</span>
-                    <button onClick={() => startEdit(it)} style={{ background: "none", border: "none", color: "#9A9384" }}><Pencil size={14} /></button>
-                    <button onClick={() => deleteItem(it.id)} style={{ background: "none", border: "none", color: "#B8AF9C" }}><X size={15} /></button>
+                    <span style={{ fontFamily: "inherit", fontSize: 13.5, fontWeight: 600 }}>{Number(it.data.betrag).toLocaleString("de-DE")} €</span>
+                    <button onClick={() => startEdit(it)} style={{ background: "none", border: "none", color: "var(--muted)" }}><Pencil size={14} /></button>
+                    <button onClick={() => deleteItem(it.id)} style={{ background: "none", border: "none", color: "var(--faint)" }}><X size={15} /></button>
                   </div>
                 );
               })}
@@ -260,7 +260,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
 
       <div style={cardStyle}>
         <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 4 }}>➕ Ausgabe eintragen</div>
-        <p style={{ fontSize: 12.5, color: "#9A9384", margin: "0 0 10px" }}>Wofür habt ihr Geld ausgegeben?</p>
+        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 10px" }}>Wofür habt ihr Geld ausgegeben?</p>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <CategoryPicker value={form.kategorie} onChange={(v) => setForm({ ...form, kategorie: v })} />
           <input placeholder="Beschreibung (z. B. Fähre nach Irland)" value={form.beschreibung} onChange={(e) => setForm({ ...form, beschreibung: e.target.value })} style={inputStyle} />
@@ -275,7 +275,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
           {form.ort === "__custom__" && (
             <input placeholder="Ort eingeben" value="" onChange={(e) => setForm({ ...form, ort: e.target.value })} style={inputStyle} />
           )}
-          <button onClick={submit} style={{ padding: "10px 0", borderRadius: 9, border: "none", background: STYLE.ink, color: "#fff", fontSize: 13.5, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+          <button onClick={submit} style={{ padding: "10px 0", borderRadius: 9, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontSize: 13.5, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
             <Plus size={14} /> Speichern
           </button>
         </div>
@@ -287,7 +287,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
 const inputStyle: React.CSSProperties = {
   padding: "9px 11px",
   borderRadius: 9,
-  border: "1px solid #E0D9C6",
+  border: "1px solid var(--line)",
   fontSize: 13.5,
   fontFamily: "inherit",
   minWidth: 0,

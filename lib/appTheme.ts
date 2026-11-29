@@ -4,14 +4,20 @@ import { useEffect, useState } from "react";
 
 const STORAGE_KEY = "urlaubsplaner-app-theme";
 export const APP_THEMES = [
-  { id: "hell", label: "Hell (Salbei)" },
+  { id: "auto", label: "Automatisch (wie Gerät)" },
+  { id: "hell", label: "Hell" },
+  { id: "nacht", label: "Nacht (dunkel)" },
   { id: "blush", label: "Blush (Rosé)" },
 ] as const;
 export type AppTheme = (typeof APP_THEMES)[number]["id"];
 
 export function getStoredAppTheme(): AppTheme {
-  if (typeof window === "undefined") return "hell";
-  return (window.localStorage.getItem(STORAGE_KEY) as AppTheme) || "hell";
+  if (typeof window === "undefined") return "auto";
+  try {
+    return (window.localStorage.getItem(STORAGE_KEY) as AppTheme) || "auto";
+  } catch {
+    return "auto";
+  }
 }
 
 export function setStoredAppTheme(theme: AppTheme) {
@@ -21,15 +27,25 @@ export function setStoredAppTheme(theme: AppTheme) {
   window.dispatchEvent(new Event("apptheme-changed"));
 }
 
+function resolveTheme(theme: AppTheme): string {
+  if (theme === "auto") {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "nacht" : "hell";
+  }
+  return theme;
+}
+
 function applyTheme(theme: AppTheme) {
-  if (theme === "blush") document.documentElement.setAttribute("data-theme", "blush");
-  else document.documentElement.removeAttribute("data-theme");
+  const resolved = resolveTheme(theme);
+  if (resolved === "hell") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", resolved);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
 }
 
 // Wendet das gespeicherte Theme an (einmalig beim App-Start aufrufen) und hält es
 // synchron, falls es sich (z. B. in den Einstellungen) ändert.
 export function useAppTheme(): [AppTheme, (t: AppTheme) => void] {
-  const [theme, setThemeState] = useState<AppTheme>("hell");
+  const [theme, setThemeState] = useState<AppTheme>("auto");
 
   useEffect(() => {
     const stored = getStoredAppTheme();
@@ -42,7 +58,10 @@ export function useAppTheme(): [AppTheme, (t: AppTheme) => void] {
     };
     window.addEventListener("apptheme-changed", handler);
     window.addEventListener("storage", handler);
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    mq.addEventListener?.("change", handler);
     return () => {
+      mq.removeEventListener?.("change", handler);
       window.removeEventListener("apptheme-changed", handler);
       window.removeEventListener("storage", handler);
     };

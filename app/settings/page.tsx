@@ -3,11 +3,12 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/lib/useUser";
-import { STYLE, FONTS_IMPORT, cardStyle } from "@/lib/style";
+import { STYLE, cardStyle } from "@/lib/style";
 import { PASTEL_COLORS, getStoredHeaderColor, setStoredHeaderColor, getStoredApiKey, setStoredApiKey, useHeaderColor, getStoredTabOrder, setStoredTabOrder, DEFAULT_TAB_ORDER } from "@/lib/theme";
 import { getCachedName, getCachedAvatar, saveMyName, uploadAvatar, loadMyProfile } from "@/lib/profiles";
 import { useAppTheme, APP_THEMES } from "@/lib/appTheme";
-import { ArrowLeft, Check, Key, ExternalLink, GripVertical, ListOrdered, User, Palette } from "lucide-react";
+import { supabase } from "@/lib/supabaseClient";
+import { ArrowLeft, LogOut, Check, Key, ExternalLink, GripVertical, ListOrdered, User, Palette } from "lucide-react";
 
 const TAB_LABELS: Record<string, string> = {
   uebersicht: "Übersicht",
@@ -114,33 +115,34 @@ export default function SettingsPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: 40 }}>
-      <style>{FONTS_IMPORT}</style>
 
-      <div style={{ background: headerColor, color: STYLE.headerText, padding: "20px 16px" }}>
-        <button onClick={() => router.push("/projects")} style={{ background: "none", border: "none", color: STYLE.headerText, display: "flex", alignItems: "center", gap: 6, fontSize: 13, opacity: 0.75 }}>
-          <ArrowLeft size={16} /> Zurück
+      <div style={{ padding: "calc(12px + env(safe-area-inset-top)) 16px 0", maxWidth: 680, margin: "0 auto" }}>
+        <button onClick={() => router.push("/projects")} aria-label="Zurück" style={{ width: 40, height: 40, borderRadius: "50%", border: "1px solid var(--line)", background: "var(--card)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <ArrowLeft size={18} />
         </button>
-        <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 24, marginTop: 10 }}>Einstellungen</div>
+        <h1 style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 32, margin: "16px 0 0" }}>Einstellungen</h1>
+        <p style={{ fontSize: 14, color: "var(--muted)", margin: "4px 0 0" }}>{user.email}</p>
       </div>
 
       <div style={{ padding: "20px 16px", maxWidth: 680, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
         <div style={cardStyle}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <Palette size={17} color={STYLE.ink} />
-            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17 }}>Darstellung</div>
+            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19 }}>Darstellung</div>
           </div>
-          <p style={{ fontSize: 13, color: "#6B6558", margin: "6px 0 12px" }}>
+          <p style={{ fontSize: 13, color: "var(--sub)", margin: "6px 0 12px" }}>
             Wähle das Farbthema der ganzen App.
           </p>
-          <div style={{ display: "inline-flex", background: "rgba(0,0,0,0.04)", border: "1px solid #E0D9C6", borderRadius: 999, padding: 3, gap: 2 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", background: "var(--bg2)", borderRadius: 14, padding: 4, gap: 4 }}>
             {APP_THEMES.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setAppTheme(t.id)}
                 style={{
-                  border: "none", borderRadius: 999, padding: "7px 16px", fontSize: 13, fontWeight: 600,
-                  background: appTheme === t.id ? STYLE.ink : "transparent",
-                  color: appTheme === t.id ? STYLE.paper : STYLE.ink,
+                  border: "none", borderRadius: 10, padding: "10px 8px", fontSize: 14, fontWeight: 600,
+                  background: appTheme === t.id ? "var(--card)" : "transparent",
+                  boxShadow: appTheme === t.id ? "var(--shadow)" : "none",
+                  color: STYLE.ink,
                 }}
               >
                 {t.label}
@@ -152,19 +154,19 @@ export default function SettingsPage() {
         <div style={cardStyle}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <User size={17} color={STYLE.ink} />
-            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17 }}>Dein Profil</div>
+            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19 }}>Dein Profil</div>
           </div>
-          <p style={{ fontSize: 13, color: "#6B6558", margin: "6px 0 14px" }}>
+          <p style={{ fontSize: 13, color: "var(--sub)", margin: "6px 0 14px" }}>
             Damit dich die App persönlich begrüßen kann und deine Mitreisenden sehen, wer mitplant – inklusive Profilbild.
           </p>
 
           <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
             <div style={{ position: "relative", flexShrink: 0 }}>
               {avatarUrl ? (
-                <img src={avatarUrl} alt="Profilbild" style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover", border: "1px solid #E0D9C6" }} />
+                <img src={avatarUrl} alt="Profilbild" style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover", border: "1px solid var(--line)" }} />
               ) : (
                 <div style={{ width: 64, height: 64, borderRadius: "50%", background: STYLE.paperDim, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <User size={26} color="#B0A996" />
+                  <User size={26} color="var(--faint)" />
                 </div>
               )}
               {avatarUploading && (
@@ -173,7 +175,7 @@ export default function SettingsPage() {
                 </div>
               )}
             </div>
-            <label style={{ padding: "9px 16px", borderRadius: 9, border: "1px solid #E0D9C6", fontSize: 13, fontWeight: 600, cursor: "pointer", color: STYLE.ink }}>
+            <label style={{ padding: "9px 16px", borderRadius: 9, border: "1px solid var(--line)", fontSize: 13, fontWeight: 600, cursor: "pointer", color: STYLE.ink }}>
               Bild wählen
               <input
                 type="file"
@@ -202,7 +204,7 @@ export default function SettingsPage() {
             placeholder="Dein Name"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid #E0D9C6", fontSize: 14, marginBottom: 10 }}
+            style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid var(--line)", fontSize: 14, marginBottom: 10 }}
           />
           <button
             onClick={async () => {
@@ -211,7 +213,7 @@ export default function SettingsPage() {
               setNameSavedHint(true);
               setTimeout(() => setNameSavedHint(false), 1800);
             }}
-            style={{ padding: "10px 20px", borderRadius: 9, border: "none", background: STYLE.ink, color: "#fff", fontSize: 13.5, fontWeight: 600 }}
+            style={{ padding: "10px 20px", borderRadius: 9, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontSize: 13.5, fontWeight: 600 }}
           >
             {nameSavedHint ? "Gespeichert ✓" : "Speichern"}
           </button>
@@ -220,10 +222,10 @@ export default function SettingsPage() {
         <div style={cardStyle}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <ListOrdered size={17} color={STYLE.ink} />
-            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17 }}>Reihenfolge der Reiter</div>
+            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19 }}>Reihenfolge der Reiter</div>
           </div>
-          <p style={{ fontSize: 13, color: "#6B6558", margin: "6px 0 12px" }}>
-            Am Griff-Symbol ziehen, um die Reihenfolge zu ändern – gilt für alle deine Urlaube auf diesem Gerät.
+          <p style={{ fontSize: 13, color: "var(--sub)", margin: "6px 0 12px" }}>
+            Am Griff-Symbol ziehen, um die Reihenfolge der Unterseiten innerhalb eines Bereichs (z. B. „Entdecken“) zu ändern – gilt auf diesem Gerät.
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {tabOrder.map((id, index) => (
@@ -235,12 +237,12 @@ export default function SettingsPage() {
                 onPointerCancel={handlePointerUp}
                 style={{
                   display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 10,
-                  background: draggingId === id ? "#EFE6D8" : STYLE.paperDim,
+                  background: draggingId === id ? "var(--bg2)" : STYLE.paperDim,
                   boxShadow: draggingId === id ? "0 4px 14px rgba(58,53,48,0.18)" : "none",
                   touchAction: "none",
                 }}
               >
-                <div onPointerDown={(e) => handlePointerDown(e, index)} style={{ cursor: "grab", color: "#B0A996", touchAction: "none" }}>
+                <div onPointerDown={(e) => handlePointerDown(e, index)} style={{ cursor: "grab", color: "var(--faint)", touchAction: "none" }}>
                   <GripVertical size={16} />
                 </div>
                 <span style={{ fontSize: 13.5, fontWeight: 600 }}>{index + 1}. {TAB_LABELS[id] || id}</span>
@@ -250,9 +252,9 @@ export default function SettingsPage() {
         </div>
 
         <div style={cardStyle}>
-          <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17, marginBottom: 4 }}>Farbe der Kopfzeile</div>
-          <p style={{ fontSize: 13, color: "#6B6558", marginBottom: 14 }}>
-            Gilt auf diesem Gerät für alle deine Urlaube. Jede Person kann sich ihre eigene Farbe einstellen.
+          <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19, marginBottom: 4 }}>Farbe der Heute-Karte</div>
+          <p style={{ fontSize: 13, color: "var(--sub)", marginBottom: 14 }}>
+            Die Karte, die dich während der Reise jeden Morgen begrüßt. Gilt nur auf diesem Gerät.
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
             {PASTEL_COLORS.map((c) => (
@@ -274,9 +276,9 @@ export default function SettingsPage() {
         <div style={cardStyle}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <Key size={17} color={STYLE.ink} />
-            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17 }}>KI-Vorschläge (optional)</div>
+            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19 }}>KI-Vorschläge (optional)</div>
           </div>
-          <p style={{ fontSize: 13, color: "#6B6558", margin: "6px 0 12px", lineHeight: 1.6 }}>
+          <p style={{ fontSize: 13, color: "var(--sub)", margin: "6px 0 12px", lineHeight: 1.6 }}>
             Trag hier deinen eigenen Anthropic-API-Key ein, um bei Essen & Trinken, Aktivitäten und Must-Dos
             automatisch Vorschläge für dein Reiseziel generieren zu lassen. Der Key wird nur auf deinem Gerät
             gespeichert (nicht auf unserem Server) und nur für diese Anfragen verwendet. Kosten für die
@@ -295,15 +297,22 @@ export default function SettingsPage() {
             placeholder="sk-ant-..."
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
-            style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid #E0D9C6", fontSize: 14, marginBottom: 10, fontFamily: "monospace" }}
+            style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid var(--line)", fontSize: 14, marginBottom: 10, fontFamily: "monospace" }}
           />
           <button
             onClick={saveApiKey}
-            style={{ padding: "10px 20px", borderRadius: 9, border: "none", background: STYLE.ink, color: "#fff", fontSize: 13.5, fontWeight: 600 }}
+            style={{ padding: "10px 20px", borderRadius: 9, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontSize: 13.5, fontWeight: 600 }}
           >
             {savedHint ? "Gespeichert ✓" : "Speichern"}
           </button>
         </div>
+
+        <button
+          onClick={async () => { await supabase.auth.signOut(); router.replace("/login"); }}
+          style={{ ...cardStyle, padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: STYLE.danger, fontSize: 15, fontWeight: 600 }}
+        >
+          <LogOut size={18} /> Abmelden
+        </button>
       </div>
     </div>
   );

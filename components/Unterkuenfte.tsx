@@ -35,7 +35,7 @@ export default function Unterkuenfte({ projectId }: { projectId: string }) {
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState("");
 
-  if (loading) return <p style={{ color: "#9A9384", fontSize: 14 }}>Lädt…</p>;
+  if (loading) return <p style={{ color: "var(--muted)", fontSize: 14 }}>Lädt…</p>;
 
   // Chronologisch nach Anreisedatum sortiert (ohne Datum ans Ende)
   const sorted = [...items].sort((a, b) => {
@@ -82,7 +82,7 @@ export default function Unterkuenfte({ projectId }: { projectId: string }) {
 
   const SymbolPicker = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
     <div>
-      <div style={{ fontSize: 11.5, color: "#9A9384", marginBottom: 5 }}>Charakter des Ortes (optional)</div>
+      <div style={{ fontSize: 11.5, color: "var(--muted)", marginBottom: 5 }}>Charakter des Ortes (optional)</div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         {PLACE_SYMBOLS.map((s) => (
           <button
@@ -90,7 +90,7 @@ export default function Unterkuenfte({ projectId }: { projectId: string }) {
             type="button"
             onClick={() => onChange(value === s.emoji ? "" : s.emoji)}
             title={s.label}
-            style={{ width: 34, height: 34, borderRadius: 8, fontSize: 16, border: value === s.emoji ? `2px solid ${STYLE.accent}` : "1px solid #E0D9C6", background: value === s.emoji ? "#E4EFE7" : "#fff" }}
+            style={{ width: 34, height: 34, borderRadius: 8, fontSize: 16, border: value === s.emoji ? `2px solid ${STYLE.accent}` : "1px solid var(--line)", background: value === s.emoji ? "var(--soft)" : "var(--field)" }}
           >
             {s.emoji}
           </button>
@@ -129,7 +129,7 @@ export default function Unterkuenfte({ projectId }: { projectId: string }) {
               <input placeholder="Extras, kommagetrennt (Pool, WLAN, …)" value={editForm.extras} onChange={(e) => setEditForm({ ...editForm, extras: e.target.value })} style={inputStyle} />
               <SymbolPicker value={editForm.symbol} onChange={(v) => setEditForm({ ...editForm, symbol: v })} />
               <div style={{ display: "flex", gap: 8 }}>
-                <button onClick={() => setEditingId(null)} style={{ flex: 1, padding: "9px 0", borderRadius: 9, border: "1px solid #E0D9C6", background: "transparent", fontSize: 13.5 }}>Abbrechen</button>
+                <button onClick={() => setEditingId(null)} style={{ flex: 1, padding: "9px 0", borderRadius: 9, border: "1px solid var(--line)", background: "transparent", fontSize: 13.5 }}>Abbrechen</button>
                 <button onClick={() => saveEdit(it.id)} style={{ flex: 1, padding: "9px 0", borderRadius: 9, border: "none", background: STYLE.accent, color: "#fff", fontSize: 13.5, fontWeight: 600 }}>Speichern</button>
               </div>
             </div>
@@ -143,15 +143,15 @@ export default function Unterkuenfte({ projectId }: { projectId: string }) {
                   {it.data.country ? guessFlag(it.data.country) : ""} {it.data.symbol || ""} {it.data.station}
                 </div>
                 {(it.data.von || it.data.bis) && (
-                  <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "#6B6558", marginTop: 2 }}>
+                  <div style={{ fontFamily: "inherit", fontSize: 12, color: "var(--sub)", marginTop: 2 }}>
                     {fmtDate(it.data.von)}{it.data.von && it.data.bis ? " – " : ""}{fmtDate(it.data.bis)}
                     {n ? ` · ${n} ${n === 1 ? "Nacht" : "Nächte"}` : ""}
                   </div>
                 )}
               </div>
               <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                <button onClick={() => startEdit(it)} style={{ background: "none", border: "none", color: "#9A9384" }}><Pencil size={15} /></button>
-                <button onClick={() => deleteItem(it.id)} style={{ background: "none", border: "none", color: "#C9C2B0" }}><X size={16} /></button>
+                <button onClick={() => startEdit(it)} style={{ background: "none", border: "none", color: "var(--muted)" }}><Pencil size={15} /></button>
+                <button onClick={() => deleteItem(it.id)} style={{ background: "none", border: "none", color: "var(--faint)" }}><X size={16} /></button>
               </div>
             </div>
             {it.data.name && <div style={{ fontSize: 14, fontWeight: 600, marginTop: 8 }}>{it.data.name}</div>}
@@ -163,7 +163,7 @@ export default function Unterkuenfte({ projectId }: { projectId: string }) {
             {it.data.extras && (
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
                 {String(it.data.extras).split(",").map((ex: string) => ex.trim()).filter(Boolean).map((ex: string) => (
-                  <span key={ex} style={{ fontSize: 11.5, padding: "4px 9px", borderRadius: 20, background: "#EFEADC", color: "#6B6558", fontWeight: 600 }}>{ex}</span>
+                  <span key={ex} style={{ fontSize: 11.5, padding: "4px 9px", borderRadius: 20, background: "var(--bg2)", color: "var(--sub)", fontWeight: 600 }}>{ex}</span>
                 ))}
               </div>
             )}
@@ -213,14 +213,14 @@ export default function Unterkuenfte({ projectId }: { projectId: string }) {
           <input placeholder="Extras, kommagetrennt (Pool, WLAN, …)" value={form.extras} onChange={(e) => setForm({ ...form, extras: e.target.value })} style={inputStyle} />
           <SymbolPicker value={form.symbol} onChange={(v) => setForm({ ...form, symbol: v })} />
           <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={() => setShowForm(false)} style={{ flex: 1, padding: "9px 0", borderRadius: 9, border: "1px solid #E0D9C6", background: "transparent", fontSize: 13.5 }}>Abbrechen</button>
-            <button onClick={submit} style={{ flex: 1, padding: "9px 0", borderRadius: 9, border: "none", background: STYLE.ink, color: "#fff", fontSize: 13.5, fontWeight: 600 }}>Speichern</button>
+            <button onClick={() => setShowForm(false)} style={{ flex: 1, padding: "9px 0", borderRadius: 9, border: "1px solid var(--line)", background: "transparent", fontSize: 13.5 }}>Abbrechen</button>
+            <button onClick={submit} style={{ flex: 1, padding: "9px 0", borderRadius: 9, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontSize: 13.5, fontWeight: 600 }}>Speichern</button>
           </div>
         </div>
       ) : (
         <button
           onClick={() => setShowForm(true)}
-          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "12px 0", borderRadius: 12, border: `1px dashed #C9C2B0`, background: "transparent", color: STYLE.ink, fontSize: 14, fontWeight: 600 }}
+          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "12px 0", borderRadius: 12, border: `1px dashed var(--faint)`, background: "transparent", color: STYLE.ink, fontSize: 14, fontWeight: 600 }}
         >
           <Plus size={16} /> Unterkunft hinzufügen
         </button>
@@ -232,7 +232,7 @@ export default function Unterkuenfte({ projectId }: { projectId: string }) {
 const inputStyle: React.CSSProperties = {
   padding: "9px 11px",
   borderRadius: 9,
-  border: "1px solid #E0D9C6",
+  border: "1px solid var(--line)",
   fontSize: 13.5,
   width: "100%",
   fontFamily: "inherit",

@@ -36,7 +36,7 @@ export default function GenericCardList({
   projectName?: string;
   routeContext?: string;
 }) {
-  const { items, loading, addItem, updateItem, deleteItem } = useItems(projectId, section);
+  const { items, loading, addItem, addItems, updateItem, deleteItem } = useItems(projectId, section);
   const { items: unterkuenfte } = useItems(projectId, SECTIONS.UNTERKUNFT);
   const { items: routeItems } = useItems(projectId, SECTIONS.ROUTE);
   const [showForm, setShowForm] = useState(false);
@@ -46,7 +46,7 @@ export default function GenericCardList({
   const [aiError, setAiError] = useState("");
   const { collapsed, toggle: toggleGroup } = useCollapsed(`collapsed-${section}-${projectId}`);
 
-  if (loading) return <p style={{ color: "#9A9384", fontSize: 14 }}>Lädt…</p>;
+  if (loading) return <p style={{ color: "var(--muted)", fontSize: 14 }}>Lädt…</p>;
 
   // Gruppierung: Einträge mit verknüpfter Unterkunft oder Route-Etappe werden nach
   // Land + Ort gruppiert und chronologisch sortiert. Einträge ohne Verknüpfung
@@ -123,9 +123,8 @@ export default function GenericCardList({
       setAiError(error);
       return;
     }
-    for (const s of suggestions) {
-      await addItem({ name: s.name, type: s.type, group: s.group, context: s.context, note: s.note, rating: s.rating || "" });
-    }
+    // Alle Vorschläge in einem einzigen Datenbank-Aufruf speichern (statt einzeln)
+    await addItems(suggestions.map((s) => ({ name: s.name, type: s.type, group: s.group, context: s.context, note: s.note, rating: s.rating || "" })));
   };
 
   return (
@@ -133,7 +132,7 @@ export default function GenericCardList({
       <div style={{ display: "flex", gap: 8 }}>
         <button
           onClick={() => setShowForm(true)}
-          style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "12px 0", borderRadius: 12, border: `1px dashed #C9C2B0`, background: "transparent", color: STYLE.ink, fontSize: 14, fontWeight: 600 }}
+          style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "12px 0", borderRadius: 12, border: `1px dashed var(--faint)`, background: "transparent", color: STYLE.ink, fontSize: 14, fontWeight: 600 }}
         >
           <Plus size={16} /> Eintrag hinzufügen
         </button>
@@ -150,7 +149,7 @@ export default function GenericCardList({
       </div>
 
       {aiError && (
-        <div style={{ fontSize: 12.5, color: STYLE.danger, background: "#FBEAEA", borderRadius: 8, padding: "8px 10px" }}>
+        <div style={{ fontSize: 12.5, color: STYLE.danger, background: "var(--danger-soft)", borderRadius: 8, padding: "8px 10px" }}>
           {aiError} {aiError.includes("Einstellungen") && <Link href="/settings" style={{ color: STYLE.accent4, fontWeight: 600 }}>Zu den Einstellungen</Link>}
         </div>
       )}
@@ -168,7 +167,7 @@ export default function GenericCardList({
       )}
 
       {groups.length === 0 && !showForm && (
-        <div style={{ textAlign: "center", padding: "28px 20px", color: "#B0A996" }}>
+        <div style={{ textAlign: "center", padding: "28px 20px", color: "var(--faint)" }}>
           <Compass size={30} style={{ opacity: 0.6, marginBottom: 8 }} />
           <p style={{ fontSize: 14, margin: 0 }}>Noch nichts hier – füg den ersten Eintrag hinzu!</p>
         </div>
@@ -188,8 +187,8 @@ export default function GenericCardList({
                 {groupLabel2.country && <FlagIcon country={groupLabel2.country} size={18} />}
                 {groupLabel2.text}
               </span>
-              <span style={{ display: "flex", alignItems: "center", gap: 6, color: "#9A9384" }}>
-                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12 }}>{groupItems.length}</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--muted)" }}>
+                <span style={{ fontFamily: "inherit", fontSize: 12 }}>{groupItems.length}</span>
                 {isCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
               </span>
             </button>
@@ -220,7 +219,7 @@ export default function GenericCardList({
                           title={it.data.done ? "Als nicht gemacht markieren" : "Als gemacht markieren"}
                           style={{
                             width: 21, height: 21, borderRadius: 6, flexShrink: 0, marginTop: 2, cursor: "pointer",
-                            border: `2px solid ${it.data.done ? STYLE.accent : "#C9C2B0"}`,
+                            border: `2px solid ${it.data.done ? STYLE.accent : "var(--faint)"}`,
                             background: it.data.done ? STYLE.accent : "transparent",
                             display: "flex", alignItems: "center", justifyContent: "center",
                           }}
@@ -229,23 +228,23 @@ export default function GenericCardList({
                         </button>
                         <div>
                           <div style={{ fontWeight: 700, fontSize: 14.5, textDecoration: it.data.done ? "line-through" : "none" }}>{it.data.name}</div>
-                          {it.data.type && <div style={{ fontSize: 12, color: "#9A9384", marginTop: 1 }}>{it.data.type}</div>}
+                          {it.data.type && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 1 }}>{it.data.type}</div>}
                         </div>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
                         {it.data.rating ? (
                           <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
                             <Star size={13} fill={STYLE.accent} color={STYLE.accent} />
-                            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: 600 }}>{it.data.rating}</span>
+                            <span style={{ fontFamily: "inherit", fontSize: 13, fontWeight: 600 }}>{it.data.rating}</span>
                           </div>
                         ) : null}
                         <button onClick={() => updateItem(it.id, { ...it.data, favorite: !it.data.favorite })} style={{ background: "none", border: "none" }}>
-                          <Heart size={17} fill={it.data.favorite ? STYLE.danger : "none"} color={it.data.favorite ? STYLE.danger : "#C9C2B0"} />
+                          <Heart size={17} fill={it.data.favorite ? STYLE.danger : "none"} color={it.data.favorite ? STYLE.danger : "var(--faint)"} />
                         </button>
-                        <button onClick={() => startEdit(it)} style={{ background: "none", border: "none", color: "#9A9384" }}>
+                        <button onClick={() => startEdit(it)} style={{ background: "none", border: "none", color: "var(--muted)" }}>
                           <Pencil size={15} />
                         </button>
-                        <button onClick={() => deleteItem(it.id)} style={{ background: "none", border: "none", color: "#C9C2B0" }}>
+                        <button aria-label="Eintrag löschen" onClick={() => { if (window.confirm(`„${it.data.name}“ löschen?`)) deleteItem(it.id); }} style={{ background: "none", border: "none", color: "var(--faint)" }}>
                           <X size={16} />
                         </button>
                       </div>
@@ -258,27 +257,27 @@ export default function GenericCardList({
                           style={{ background: "none", border: "none", padding: 1 }}
                           title={`${n} von 5 Sternen`}
                         >
-                          <Star size={16} fill={(it.data.myRating || 0) >= n ? STYLE.accent2 : "none"} color={(it.data.myRating || 0) >= n ? STYLE.accent2 : "#D8D2C4"} />
+                          <Star size={16} fill={(it.data.myRating || 0) >= n ? STYLE.accent2 : "none"} color={(it.data.myRating || 0) >= n ? STYLE.accent2 : "var(--faint)"} />
                         </button>
                       ))}
-                      {it.data.myRating > 0 && <span style={{ fontSize: 11, color: "#9A9384", marginLeft: 4 }}>deine Bewertung</span>}
+                      {it.data.myRating > 0 && <span style={{ fontSize: 11, color: "var(--muted)", marginLeft: 4 }}>deine Bewertung</span>}
                     </div>
                     <VoteRow item={it} updateItem={updateItem} />
-                    {it.data.note && <p style={{ fontSize: 13.5, color: "#4A453C", lineHeight: 1.55, margin: "8px 0 0" }}>{it.data.note}</p>}
+                    {it.data.note && <p style={{ fontSize: 13.5, color: "var(--sub)", lineHeight: 1.55, margin: "8px 0 0" }}>{it.data.note}</p>}
                     {(it.data.unterkunftName || it.data.routeName || it.data.distance) && (
                       <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
                         {it.data.unterkunftName && (
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5, padding: "4px 9px", borderRadius: 20, background: "#EFEADC", color: "#6B6558", fontWeight: 600 }}>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5, padding: "4px 9px", borderRadius: 20, background: "var(--bg2)", color: "var(--sub)", fontWeight: 600 }}>
                             <Home size={11} /> {it.data.unterkunftName}
                           </span>
                         )}
                         {it.data.routeName && (
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5, padding: "4px 9px", borderRadius: 20, background: "#EFEADC", color: "#6B6558", fontWeight: 600 }}>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5, padding: "4px 9px", borderRadius: 20, background: "var(--bg2)", color: "var(--sub)", fontWeight: 600 }}>
                             <MapPin size={11} /> {it.data.routeName}
                           </span>
                         )}
                         {it.data.distance && (
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5, padding: "4px 9px", borderRadius: 20, background: "#EFEADC", color: "#6B6558", fontWeight: 600 }}>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5, padding: "4px 9px", borderRadius: 20, background: "var(--bg2)", color: "var(--sub)", fontWeight: 600 }}>
                             <Ruler size={11} /> {it.data.distance}
                           </span>
                         )}
@@ -415,10 +414,10 @@ function CardForm({
         )}
 
         <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-          <button onClick={onCancel} style={{ flex: 1, padding: "9px 0", borderRadius: 9, border: "1px solid #E0D9C6", background: "transparent", fontSize: 13.5 }}>Abbrechen</button>
+          <button onClick={onCancel} style={{ flex: 1, padding: "9px 0", borderRadius: 9, border: "1px solid var(--line)", background: "transparent", fontSize: 13.5 }}>Abbrechen</button>
           <button
             onClick={() => local.name.trim() && onSave(local)}
-            style={{ flex: 1, padding: "9px 0", borderRadius: 9, border: "none", background: STYLE.ink, color: "#fff", fontSize: 13.5, fontWeight: 600 }}
+            style={{ flex: 1, padding: "9px 0", borderRadius: 9, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontSize: 13.5, fontWeight: 600 }}
           >
             Speichern
           </button>
@@ -431,7 +430,7 @@ function CardForm({
 const inputStyle: React.CSSProperties = {
   padding: "9px 11px",
   borderRadius: 9,
-  border: "1px solid #E0D9C6",
+  border: "1px solid var(--line)",
   fontSize: 13.5,
   width: "100%",
   fontFamily: "inherit",
@@ -461,8 +460,8 @@ function VoteRow({ item, updateItem }: { item: any; updateItem: (id: string, dat
         title={upNames.join(", ") || "Dafür"}
         style={{
           display: "flex", alignItems: "center", gap: 4, padding: "4px 9px", borderRadius: 20, fontSize: 12, fontWeight: 600,
-          border: myVote === "up" ? `1.5px solid ${STYLE.accent}` : "1px solid #E0D9C6",
-          background: myVote === "up" ? "#E4EFE7" : "transparent", color: myVote === "up" ? STYLE.accent : "#9A9384",
+          border: myVote === "up" ? `1.5px solid ${STYLE.accent}` : "1px solid var(--line)",
+          background: myVote === "up" ? "var(--soft)" : "transparent", color: myVote === "up" ? STYLE.accent : "var(--muted)",
         }}
       >
         <ThumbsUp size={13} /> {upNames.length > 0 && upNames.length}
@@ -472,13 +471,13 @@ function VoteRow({ item, updateItem }: { item: any; updateItem: (id: string, dat
         title={downNames.join(", ") || "Dagegen"}
         style={{
           display: "flex", alignItems: "center", gap: 4, padding: "4px 9px", borderRadius: 20, fontSize: 12, fontWeight: 600,
-          border: myVote === "down" ? `1.5px solid ${STYLE.danger}` : "1px solid #E0D9C6",
-          background: myVote === "down" ? "#FBEAEA" : "transparent", color: myVote === "down" ? STYLE.danger : "#9A9384",
+          border: myVote === "down" ? `1.5px solid ${STYLE.danger}` : "1px solid var(--line)",
+          background: myVote === "down" ? "var(--danger-soft)" : "transparent", color: myVote === "down" ? STYLE.danger : "var(--muted)",
         }}
       >
         <ThumbsDown size={13} /> {downNames.length > 0 && downNames.length}
       </button>
-      {!myName && <span style={{ fontSize: 10.5, color: "#B0A996" }}>Trag in den Einstellungen deinen Namen ein, um abzustimmen</span>}
+      {!myName && <span style={{ fontSize: 10.5, color: "var(--faint)" }}>Trag in den Einstellungen deinen Namen ein, um abzustimmen</span>}
     </div>
   );
 }

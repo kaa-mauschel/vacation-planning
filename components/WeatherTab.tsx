@@ -15,7 +15,7 @@ function fmtDay(d: string) {
 function DayRow({ detail }: { detail: DayDetail }) {
   if (detail.error || detail.periods.length === 0) {
     return (
-      <div style={{ padding: "8px 10px", background: STYLE.paperDim, borderRadius: 9, fontSize: 12, color: "#B0A996" }}>
+      <div style={{ padding: "8px 10px", background: STYLE.paperDim, borderRadius: 9, fontSize: 12, color: "var(--faint)" }}>
         {fmtDay(detail.date)}: keine Daten
       </div>
     );
@@ -25,7 +25,7 @@ function DayRow({ detail }: { detail: DayDetail }) {
       <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
         <span style={{ fontSize: 12.5, fontWeight: 700 }}>{fmtDay(detail.date)}</span>
         {!detail.isForecast && (
-          <span style={{ fontSize: 10, color: "#B0A996", fontWeight: 600 }} title="Erfahrungswert der letzten 3 Jahre, echte Vorhersage gibt's erst ~2 Wochen vorher">
+          <span style={{ fontSize: 10, color: "var(--faint)", fontWeight: 600 }} title="Erfahrungswert der letzten 3 Jahre, echte Vorhersage gibt's erst ~2 Wochen vorher">
             Ø Erfahrungswert
           </span>
         )}
@@ -34,10 +34,10 @@ function DayRow({ detail }: { detail: DayDetail }) {
         {detail.periods.map((p) => {
           const info = weatherInfo(p.code);
           return (
-            <div key={p.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, background: "#fff", borderRadius: 8, padding: "7px 9px", minWidth: 62, flexShrink: 0 }}>
-              <span style={{ fontSize: 10, color: "#9A9384", fontWeight: 600 }}>{p.label}</span>
+            <div key={p.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, background: "var(--field)", borderRadius: 8, padding: "7px 9px", minWidth: 62, flexShrink: 0 }}>
+              <span style={{ fontSize: 10, color: "var(--muted)", fontWeight: 600 }}>{p.label}</span>
               <span style={{ fontSize: 18 }}>{info.icon}</span>
-              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12.5, fontWeight: 700 }}>{p.temp}°</span>
+              <span style={{ fontFamily: "inherit", fontSize: 12.5, fontWeight: 700 }}>{p.temp}°</span>
             </div>
           );
         })}
@@ -76,7 +76,7 @@ function StopWeather({ stop }: { stop: any }) {
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
         <span style={{
           width: 24, height: 24, borderRadius: "50%", background: STYLE.accent, color: "#fff", fontSize: 12, fontWeight: 700,
-          display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontFamily: "'JetBrains Mono', monospace",
+          display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontFamily: "inherit",
         }}>
           {stop.listNumber}
         </span>
@@ -86,7 +86,7 @@ function StopWeather({ stop }: { stop: any }) {
       </div>
 
       {details === null ? (
-        <p style={{ fontSize: 13, color: "#9A9384", margin: 0 }}>Lädt…</p>
+        <p style={{ fontSize: 13, color: "var(--muted)", margin: 0 }}>Lädt…</p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {details.map((d) => <DayRow key={d.date} detail={d} />)}
@@ -100,11 +100,11 @@ export default function WeatherTab({ projectId }: { projectId: string }) {
   const { stops, loading } = useTripStops(projectId);
   const geoStops = stops.filter((s) => s.lat && s.lon);
 
-  if (loading) return <p style={{ color: "#9A9384", fontSize: 14 }}>Lädt…</p>;
+  if (loading) return <p style={{ color: "var(--muted)", fontSize: 14 }}>Lädt…</p>;
 
   if (geoStops.length === 0) {
     return (
-      <div style={{ ...cardStyle, textAlign: "center", padding: "28px 20px", color: "#B0A996" }}>
+      <div style={{ ...cardStyle, textAlign: "center", padding: "28px 20px", color: "var(--faint)" }}>
         <CloudSun size={30} style={{ opacity: 0.6, marginBottom: 8 }} />
         <p style={{ fontSize: 14, margin: 0, color: STYLE.ink }}>
           Noch keine Orte mit Koordinaten – trag bei Unterkünften oder Route-Etappen Koordinaten ein
@@ -116,7 +116,7 @@ export default function WeatherTab({ projectId }: { projectId: string }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <p style={{ fontSize: 12.5, color: "#9A9384", margin: 0 }}>
+      <p style={{ fontSize: 12.5, color: "var(--muted)", margin: 0 }}>
         Morgens · Mittags · Nachmittags · Abends · Nachts. Für Tage in den nächsten ~2 Wochen: echte
         Vorhersage. Für weiter entfernte Tage: Ø-Erfahrungswert der letzten 3 Jahre.
       </p>
