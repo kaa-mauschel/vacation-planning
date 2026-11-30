@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { useUser } from "@/lib/useUser";
 import { STYLE, FONT_DISPLAY, FONT_SCRIPT, cardStyle, inputStyle, labelStyle, btnPrimary, btnSecondary, photoScrimBottom } from "@/lib/style";
 import type { Project } from "@/lib/types";
-import { Plus, UserPlus, ChevronRight, Search, X, CalendarDays } from "lucide-react";
+import { Plus, UserPlus, ChevronRight, Search, X, CalendarDays, Home, Compass, Map as MapIcon, Bookmark, Menu } from "lucide-react";
 import NamePrompt from "@/components/NamePrompt";
 import Sheet from "@/components/Sheet";
 import TripForm from "@/components/TripForm";
@@ -27,6 +27,13 @@ const IDEA_SECTIONS: Record<string, { tab: string; spot: SpotName; label: string
   umgebung: { tab: "umgebung", spot: "umgebung", label: "Umgebung" },
 };
 
+const CATEGORY_TILES: { id: SpotName; label: string }[] = [
+  { id: "natur", label: "Natur" },
+  { id: "stadt", label: "Städte" },
+  { id: "strand", label: "Strände" },
+  { id: "roadtrip", label: "Abenteuer" },
+];
+
 type FavIdea = { id: string; project_id: string; section: string; data: any };
 
 export default function ProjectsPage() {
@@ -44,6 +51,7 @@ export default function ProjectsPage() {
   const [favIdeas, setFavIdeas] = useState<FavIdea[]>([]);
   const [prep, setPrep] = useState<{ done: number; total: number } | null>(null);
   const { favs, toggle: toggleFav } = useFavoriteTrips();
+  const [view, setView] = useState<"home" | "saved">("home");
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
@@ -123,26 +131,23 @@ export default function ProjectsPage() {
   const heroImage = hero ? coverOf(hero) : "/covers/bucht.jpg";
 
   return (
-    <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: 48 }}>
+    <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: "calc(110px + env(safe-area-inset-bottom))" }}>
       <NamePrompt />
 
-      {/* ---------- Emotionale Begrüßung über einem großen Foto ---------- */}
-      <section style={{ position: "relative", minHeight: 430, overflow: "hidden" }}>
+      {/* ---------- "Explore the World": großes Foto mit Headline, Suche und Kategorien ---------- */}
+      <section style={{ position: "relative", overflow: "hidden", color: "#FFFFFF" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={heroImage} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 45%" }} />
-        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(6,16,26,0.55) 0%, rgba(6,16,26,0.25) 40%, rgba(6,16,26,0.55) 75%, var(--bg) 100%)" }} />
-        <div style={{ position: "relative", maxWidth: 720, margin: "0 auto", padding: "calc(16px + env(safe-area-inset-top)) 20px 0", color: "#FFFFFF" }}>
+        <img src={heroImage} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 40%" }} />
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(6,16,26,0.45) 0%, rgba(6,16,26,0.15) 28%, rgba(6,16,26,0.45) 55%, rgba(10,21,32,0.9) 86%, var(--bg) 100%)" }} />
+        <div style={{ position: "relative", maxWidth: 720, margin: "0 auto", padding: "calc(16px + env(safe-area-inset-top)) 20px 34px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" /></svg>
-              <span style={{ fontFamily: FONT_SCRIPT, fontSize: 22 }}>Good Trips</span>
-            </span>
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="#FFFFFF" role="img" aria-label="Good Trips" style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.35))", transform: "rotate(-12deg)" }}><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" /></svg>
             <span style={{ display: "flex", gap: 8 }}>
               <ThemeToggle onPhoto />
               <button
                 onClick={() => router.push("/settings")}
                 aria-label="Profil und Einstellungen"
-                style={{ width: 44, height: 44, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.85)", background: "var(--accent-soft)", padding: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)", fontWeight: 800, fontSize: 16 }}
+                style={{ width: 48, height: 48, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.9)", background: "#F2C9A8", padding: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", color: "#13212F", fontWeight: 800, fontSize: 17, boxShadow: "0 4px 14px rgba(0,0,0,0.3)" }}
               >
                 {avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -152,42 +157,45 @@ export default function ProjectsPage() {
             </span>
           </div>
 
-          <div className="fade-up" style={{ marginTop: 54 }}>
-            <div style={{ fontFamily: FONT_SCRIPT, fontSize: 24, color: "#8BEFE4", textShadow: "0 1px 12px rgba(0,0,0,0.45)" }}>
-              {timeGreeting()}{displayName ? `, ${displayName}` : ""}
-            </div>
-            <h1 style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 44, lineHeight: 1, letterSpacing: "-0.03em", margin: "6px 0 0", textShadow: "0 2px 18px rgba(0,0,0,0.3)" }}>
-              Entdecke<br />die Welt
+          <div className="fade-up" style={{ marginTop: 70 }}>
+            {displayName && (
+              <div style={{ fontFamily: FONT_SCRIPT, fontSize: 22, color: "#8BEFE4", textShadow: "0 1px 12px rgba(0,0,0,0.45)", marginBottom: 2 }}>
+                {timeGreeting()}, {displayName}
+              </div>
+            )}
+            <h1 style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 50, lineHeight: 0.98, letterSpacing: "-0.035em", margin: 0, textShadow: "0 2px 22px rgba(0,0,0,0.35)" }}>
+              Explore<br />the World
             </h1>
-            <p style={{ fontSize: 15.5, fontWeight: 500, margin: "10px 0 0", opacity: 0.92 }}>Deine nächste Reise beginnt hier.</p>
+            <p style={{ fontSize: 16, fontWeight: 500, margin: "12px 0 0", opacity: 0.92, textShadow: "0 1px 10px rgba(0,0,0,0.35)" }}>Deine nächste Reise beginnt hier.</p>
           </div>
 
-          {/* Suche */}
-          <div style={{ position: "relative", marginTop: 22 }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 10, height: 54, borderRadius: 27, padding: "0 8px 0 18px", background: "var(--glass)", border: "1px solid var(--glass-line)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", boxShadow: "var(--shadow-lg)" }}>
-              <Search size={19} color="var(--ink)" />
+          {/* Suche (Glas) */}
+          <div style={{ position: "relative", marginTop: 26 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 12, height: 58, borderRadius: 29, padding: "0 8px 0 20px", background: "rgba(255,255,255,0.16)", border: "1px solid rgba(255,255,255,0.22)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)", boxShadow: "0 10px 30px rgba(0,0,0,0.25)" }}>
+              <Search size={20} color="#FFFFFF" />
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Reise, Ort, Erlebnis…"
+                placeholder="Wohin möchtest du reisen?"
                 aria-label="Reisen und gemerkte Orte durchsuchen"
-                style={{ flex: 1, minWidth: 0, border: "none", background: "transparent", outline: "none", boxShadow: "none", fontSize: 15, color: "var(--ink)" }}
+                className="on-photo-input"
+                style={{ flex: 1, minWidth: 0, border: "none", background: "transparent", outline: "none", boxShadow: "none", fontSize: 15.5, color: "#FFFFFF" }}
               />
               {query ? (
-                <button onClick={() => setQuery("")} aria-label="Suche leeren" style={{ width: 38, height: 38, borderRadius: "50%", border: "none", background: "var(--chip)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)" }}><X size={17} /></button>
+                <button onClick={() => setQuery("")} aria-label="Suche leeren" style={{ width: 42, height: 42, borderRadius: "50%", border: "none", background: "rgba(255,255,255,0.2)", display: "flex", alignItems: "center", justifyContent: "center", color: "#FFFFFF" }}><X size={18} /></button>
               ) : (
-                <span style={{ width: 38, height: 38, borderRadius: "50%", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--primary-t)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z" /></svg>
+                <span style={{ width: 42, height: 42, borderRadius: "50%", background: "rgba(255,255,255,0.88)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="#13212F" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z" /></svg>
                 </span>
               )}
             </label>
             {searchHits && (
-              <div className="fade-up" style={{ position: "absolute", left: 0, right: 0, top: 62, zIndex: 20, ...cardStyle, padding: 6, color: "var(--ink)" }}>
+              <div className="fade-up" style={{ position: "absolute", left: 0, right: 0, top: 66, zIndex: 20, ...cardStyle, padding: 6, color: "var(--ink)" }}>
                 {searchHits.length === 0 ? (
                   <div style={{ padding: 14, fontSize: 14, color: "var(--muted)" }}>Nichts gefunden – probier einen anderen Begriff.</div>
                 ) : searchHits.map((h) => (
-                  <button key={h.key} onClick={() => router.push(h.href)} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: 10, border: "none", background: "none", borderRadius: 12, textAlign: "left" }}>
+                  <button key={h.key} onClick={() => router.push(h.href)} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: 10, border: "none", background: "none", borderRadius: 12, textAlign: "left", color: "var(--ink)" }}>
                     <Spot name={h.spot} size={38} />
                     <span style={{ minWidth: 0, flex: 1 }}>
                       <span style={{ display: "block", fontWeight: 700, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.title}</span>
@@ -199,18 +207,43 @@ export default function ProjectsPage() {
               </div>
             )}
           </div>
+
+          {/* Kategorien als Glas-Kacheln (filtern "Meine Reisen") */}
+          <div className="stagger" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10, marginTop: 22 }}>
+            {CATEGORY_TILES.map((c) => {
+              const active = category === c.id;
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => setCategory(active ? "alle" : c.id)}
+                  aria-pressed={active}
+                  className="lift"
+                  style={{
+                    display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "14px 4px 12px", borderRadius: 22,
+                    background: active ? "rgba(95,214,203,0.22)" : "rgba(255,255,255,0.1)",
+                    border: active ? "1.5px solid #5FD6CB" : "1px solid rgba(255,255,255,0.16)",
+                    boxShadow: active ? "0 0 22px rgba(95,214,203,0.35)" : "none",
+                    backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)",
+                    color: "#FFFFFF", fontSize: 13, fontWeight: 700,
+                  }}
+                >
+                  <Spot name={c.id} size={40} />
+                  {c.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 
       <main style={{ maxWidth: 720, margin: "0 auto", padding: "0 20px" }}>
         {loadingProjects ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 20 }}>
-            <div className="skeleton" style={{ height: 70 }} />
-            <div className="skeleton" style={{ height: 240, borderRadius: 26 }} />
+          <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 10 }}>
+            <div className="skeleton" style={{ height: 250, borderRadius: 26 }} />
             <div className="skeleton" style={{ height: 80 }} />
           </div>
         ) : loadError ? (
-          <div style={{ ...cardStyle, textAlign: "center", marginTop: 20 }}>
+          <div style={{ ...cardStyle, textAlign: "center", marginTop: 10 }}>
             <p style={{ fontSize: 15, color: STYLE.sub, margin: "0 0 14px" }}>{loadError}</p>
             <button onClick={() => { setLoadingProjects(true); loadProjects(); }} style={{ ...btnSecondary, margin: "0 auto" }}>Nochmal versuchen</button>
           </div>
@@ -218,22 +251,33 @@ export default function ProjectsPage() {
           <EmptyState onNew={() => setShowNew(true)} onJoin={() => setShowJoin(true)} />
         ) : (
           <>
-            {/* ---------- Reise-Highlights (Filter mit kleinen Illustrationen) ---------- */}
-            <section style={{ marginTop: 18 }}>
-              <SectionHead title="Reise-Highlights" />
-              <div className="hscroll stagger" style={{ gap: 6, margin: "0 -20px", padding: "4px 20px 6px" }}>
-                <HighlightChip active={category === "alle"} label="Alle" spot="koffer" onClick={() => setCategory("alle")} />
-                {TRIP_CATEGORIES.map((c) => (
-                  <HighlightChip key={c.id} active={category === c.id} label={c.label} spot={c.id} onClick={() => setCategory(category === c.id ? "alle" : c.id)} />
-                ))}
-              </div>
-            </section>
-
-            {/* ---------- Nächste Reise ---------- */}
-            {hero && (category === "alle" || categoryOf(hero.emoji) === category) && (
-              <section style={{ marginTop: 22 }}>
-                <SectionHead title={tripPhase(hero.start_date, hero.end_date) === "ongoing" ? "Gerade unterwegs" : "Deine nächste Reise"} />
+            {/* ---------- Für dich entdeckt: die nächste Reise ---------- */}
+            {view === "home" && hero && (category === "alle" || categoryOf(hero.emoji) === category) && (
+              <section style={{ marginTop: 6 }}>
+                <SectionHead
+                  title={tripPhase(hero.start_date, hero.end_date) === "ongoing" ? "Gerade unterwegs" : "Für dich entdeckt"}
+                  action={<a href="#meine-reisen" style={{ fontSize: 13.5, fontWeight: 600, color: "var(--sub)", textDecoration: "none", display: "flex", alignItems: "center", gap: 4 }}>Alle anzeigen <ChevronRight size={15} /></a>}
+                />
                 <NextTripCard project={hero} image={coverOf(hero)} prep={prep} fav={favs.includes(hero.id)} onFav={() => toggleFav(hero.id)} onClick={() => open(hero)} />
+              </section>
+            )}
+
+            {view === "saved" && (
+              <section style={{ marginTop: 6 }}>
+                <SectionHead title="Gespeichert" icon={<Spot name="favorit" size={28} />} />
+                {favIdeas.length === 0 && favs.length === 0 && (
+                  <div style={{ ...cardStyle, display: "flex", alignItems: "center", gap: 14, padding: 16 }}>
+                    <Spot name="favorit" size={46} />
+                    <span style={{ fontSize: 14.5, color: "var(--sub)", lineHeight: 1.45 }}>Tippe auf ein Herz – bei einer Reise oder einer Idee –, dann findest du sie hier wieder.</span>
+                  </div>
+                )}
+                {projects.filter((p) => favs.includes(p.id)).length > 0 && (
+                  <div className="stagger" style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 6 }}>
+                    {projects.filter((p) => favs.includes(p.id)).map((p) => (
+                      <TripRow key={p.id} project={p} image={coverOf(p)} fav onFav={() => toggleFav(p.id)} onClick={() => open(p)} />
+                    ))}
+                  </div>
+                )}
               </section>
             )}
 
@@ -263,7 +307,8 @@ export default function ProjectsPage() {
             )}
 
             {/* ---------- Meine Reisen ---------- */}
-            <section style={{ marginTop: 26 }}>
+            {view === "home" && (
+            <section id="meine-reisen" style={{ marginTop: 26, scrollMarginTop: 20 }}>
               <SectionHead
                 title="Meine Reisen"
                 action={
@@ -288,9 +333,10 @@ export default function ProjectsPage() {
                 </div>
               )}
             </section>
+            )}
 
             {/* ---------- Erinnerungen ---------- */}
-            {past.length > 0 && category === "alle" && (
+            {view === "home" && past.length > 0 && category === "alle" && (
               <section style={{ marginTop: 26 }}>
                 <SectionHead title="Erinnerungen" icon={<Spot name="erinnerung" size={26} />} />
                 <div className="hscroll" style={{ margin: "0 -20px", padding: "2px 20px 8px" }}>
@@ -313,6 +359,31 @@ export default function ProjectsPage() {
           </>
         )}
       </main>
+
+      {/* ---------- Untere Navigation ---------- */}
+      <nav aria-label="Hauptnavigation" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 30, background: "var(--nav-bg)", backdropFilter: "saturate(1.8) blur(18px)", WebkitBackdropFilter: "saturate(1.8) blur(18px)", borderTop: "1px solid var(--line)", borderRadius: "26px 26px 0 0", boxShadow: "0 -8px 24px rgba(0,0,0,0.12)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <div style={{ maxWidth: 560, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", padding: "8px 4px 6px" }}>
+          {([
+            { id: "home", label: "Home", icon: Home, onClick: () => { setView("home"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
+            { id: "entdecken", label: "Entdecken", icon: Compass, onClick: () => (hero ? router.push(`/projects/${hero.id}?tab=mustdo`) : setShowNew(true)) },
+            { id: "karte", label: "Karte", icon: MapIcon, onClick: () => (hero ? router.push(`/projects/${hero.id}?tab=route`) : setShowNew(true)) },
+            { id: "saved", label: "Gespeichert", icon: Bookmark, onClick: () => { setView("saved"); setCategory("alle"); window.scrollTo({ top: 380, behavior: "smooth" }); } },
+            { id: "mehr", label: "Mehr", icon: Menu, onClick: () => router.push("/settings") },
+          ] as const).map((n) => {
+            const Icon = n.icon;
+            const active = n.id === view;
+            return (
+              <button key={n.id} onClick={n.onClick} aria-current={active ? "page" : undefined}
+                style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "4px 0", border: "none", background: "none", color: active ? "var(--aqua)" : "var(--muted)", fontSize: 11.5, fontWeight: active ? 800 : 500 }}>
+                <span style={{ width: 46, height: 46, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: active ? "color-mix(in srgb, var(--aqua) 18%, transparent)" : "transparent", boxShadow: active ? "0 0 20px color-mix(in srgb, var(--aqua) 45%, transparent)" : "none", transition: "all 0.25s ease" }}>
+                  <Icon size={22} strokeWidth={active ? 2.4 : 1.8} fill={active && n.id === "home" ? "currentColor" : "none"} />
+                </span>
+                {n.label}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       {showNew && <NewProjectSheet onClose={() => setShowNew(false)} onCreated={(id) => router.push(`/projects/${id}`)} userId={user.id} />}
       {showJoin && <JoinProjectSheet onClose={() => setShowJoin(false)} onJoined={(id) => (id ? router.push(`/projects/${id}`) : loadProjects())} />}
@@ -347,51 +418,35 @@ function HighlightChip({ label, spot, active, onClick }: { label: string; spot: 
 function NextTripCard({ project: p, image, prep, fav, onFav, onClick }: { project: Project; image: string; prep: { done: number; total: number } | null; fav: boolean; onFav: () => void; onClick: () => void }) {
   const phase = tripPhase(p.start_date, p.end_date);
   const total = p.start_date && p.end_date ? daysBetween(p.start_date, p.end_date) + 1 : null;
-  let big = "";
-  let bigLabel = "";
-  if (phase === "ongoing" && p.start_date) {
-    big = String(daysBetween(p.start_date, todayISO()) + 1);
-    bigLabel = total ? `Tag von ${total}` : "Reisetag";
-  } else if (p.start_date) {
+  let chip = "Nächste Reise";
+  if (phase === "ongoing" && p.start_date) chip = `Tag ${daysBetween(p.start_date, todayISO()) + 1}${total ? ` von ${total}` : ""}`;
+  else if (p.start_date) {
     const d = daysUntil(p.start_date);
-    big = d === 0 ? "0" : String(d);
-    bigLabel = d === 0 ? "Heute geht's los" : d === 1 ? "Tag noch" : "Tage noch";
+    chip = d === 0 ? "Heute geht's los!" : d === 1 ? "Morgen geht's los!" : `Noch ${d} Tage`;
   }
   const pct = prep && prep.total ? Math.round((prep.done / prep.total) * 100) : null;
+  const catLabel = CATEGORY_TILES.find((c) => c.id === categoryOf(p.emoji))?.label;
 
   return (
     <div className="lift fade-up" role="link" tabIndex={0} onClick={onClick} onKeyDown={(e) => { if (e.key === "Enter") onClick(); }}
-      style={{ position: "relative", height: 270, borderRadius: 28, overflow: "hidden", cursor: "pointer", boxShadow: "var(--shadow-lg)", background: "var(--bg2)" }}>
+      style={{ position: "relative", height: 250, borderRadius: 26, overflow: "hidden", cursor: "pointer", boxShadow: "var(--shadow-lg)", background: "var(--bg2)" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
       <div style={{ position: "absolute", inset: 0, background: photoScrimBottom }} />
       <div style={{ position: "absolute", top: 14, left: 14, right: 14, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(255,255,255,0.92)", color: "#13212F", fontSize: 12, fontWeight: 800, padding: "6px 11px", borderRadius: 99 }}>
-          <span aria-hidden>{p.emoji}</span> {phase === "ongoing" ? "Läuft gerade" : "Top geplant"}
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#FFD8B0", color: "#3A2412", fontSize: 13, fontWeight: 800, padding: "7px 12px", borderRadius: 99 }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="#3A2412" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.2 22 12 18l-6.2 4 1.5-7.7L2 9.6 9 9z" /></svg>
+          {chip}
         </span>
-        <HeartButton active={fav} onToggle={onFav} label={fav ? "Nicht mehr merken" : "Reise merken"} onPhoto />
+        <HeartButton active={fav} onToggle={onFav} label={fav ? "Nicht mehr merken" : "Reise merken"} onPhoto size={44} />
       </div>
-      <div style={{ position: "absolute", left: 18, right: 18, bottom: 16, color: "#FFFFFF", display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontFamily: FONT_DISPLAY, fontSize: 25, fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.02em" }}>{p.name}</div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, opacity: 0.9, marginTop: 6 }}>
-            <CalendarDays size={14} /> {fmtRange(p.start_date, p.end_date)}{total ? ` · ${total} Tage` : ""}
-          </div>
-          {pct !== null && (
-            <div style={{ marginTop: 10, maxWidth: 210 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700, opacity: 0.92 }}><span>Vorbereitung</span><span>{pct}%</span></div>
-              <div style={{ height: 6, borderRadius: 6, background: "rgba(255,255,255,0.25)", marginTop: 5, overflow: "hidden" }}>
-                <div style={{ width: `${pct}%`, height: "100%", borderRadius: 6, background: "var(--aqua)", transition: "width 0.8s ease" }} />
-              </div>
-            </div>
-          )}
+      <div style={{ position: "absolute", left: 18, right: 18, bottom: 16, color: "#FFFFFF" }}>
+        <div style={{ fontFamily: FONT_DISPLAY, fontSize: 26, fontWeight: 800, lineHeight: 1.08, letterSpacing: "-0.02em", maxWidth: "85%" }}>{p.name}</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13.5, fontWeight: 600, opacity: 0.92, marginTop: 8, flexWrap: "wrap" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><CalendarDays size={15} /> {total ? `${total} Tage` : fmtRange(p.start_date, p.end_date)}</span>
+          {catLabel && <><span aria-hidden>·</span><span>{catLabel}</span></>}
+          {pct !== null && <><span aria-hidden>·</span><span>{pct} % vorbereitet</span></>}
         </div>
-        {big && (
-          <div style={{ flexShrink: 0, textAlign: "center", background: "rgba(10,21,32,0.45)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 20, padding: "10px 14px", minWidth: 78 }}>
-            <div style={{ fontFamily: FONT_DISPLAY, fontSize: 30, fontWeight: 800, lineHeight: 1, color: "var(--accent)" }}>{big}</div>
-            <div style={{ fontSize: 11.5, fontWeight: 700, marginTop: 4, opacity: 0.9 }}>{bigLabel}</div>
-          </div>
-        )}
       </div>
     </div>
   );

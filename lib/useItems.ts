@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { supabase } from "./supabaseClient";
+import { supabase, DB_SCHEMA } from "./supabaseClient";
 import type { Item } from "./types";
 
 // Lädt alle Items einer Section eines Projekts und hält sie live synchron:
@@ -37,7 +37,7 @@ export function useItems(projectId: string, section: string) {
       .channel(`items-${projectId}-${section}-${instanceId.current}`)
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "items", filter: `project_id=eq.${projectId}` },
+        { event: "*", schema: DB_SCHEMA, table: "items", filter: `project_id=eq.${projectId}` },
         (payload) => {
           const row = (payload.new && (payload.new as Item).id ? payload.new : payload.old) as Item;
           // Bei DELETE liefert Supabase ohne "replica identity full" nur die id –

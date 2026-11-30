@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "./supabaseClient";
+import { supabase, STORAGE_BUCKET } from "./supabaseClient";
 
 const NAME_CACHE_KEY = "urlaubsplaner-display-name";
 const AVATAR_CACHE_KEY = "urlaubsplaner-avatar-url";
@@ -46,12 +46,12 @@ export async function saveMyName(userId: string, name: string) {
 export async function uploadAvatar(userId: string, file: File): Promise<string> {
   const resized = await resizeImage(file, 256);
   const path = `${userId}/avatar.jpg`;
-  const { error: uploadError } = await supabase.storage.from("avatars").upload(path, resized, {
+  const { error: uploadError } = await supabase.storage.from(STORAGE_BUCKET).upload(path, resized, {
     upsert: true,
     contentType: "image/jpeg",
   });
   if (uploadError) throw uploadError;
-  const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+  const { data } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
   const url = `${data.publicUrl}?t=${Date.now()}`; // Cache-Buster, falls dasselbe Bild ersetzt wird
   await supabase.from("profiles").upsert({ id: userId, avatar_url: url, updated_at: new Date().toISOString() });
   setCache(getCachedName(), url);

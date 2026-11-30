@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "./supabaseClient";
+import { supabase, STORAGE_BUCKET } from "./supabaseClient";
 import { useItems } from "./useItems";
 import { resizeImage } from "./profiles";
 import { categoryOf } from "@/components/Illustrations";
@@ -48,9 +48,9 @@ export function useCover(projectId: string, emoji: string) {
     if (!userId) throw new Error("Nicht angemeldet");
     const blob = await resizeImage(file, 1600);
     const path = `${userId}/cover-${projectId}-${Date.now()}.jpg`;
-    const { error } = await supabase.storage.from("avatars").upload(path, blob, { upsert: true, contentType: "image/jpeg" });
+    const { error } = await supabase.storage.from(STORAGE_BUCKET).upload(path, blob, { upsert: true, contentType: "image/jpeg" });
     if (error) throw error;
-    const { data: pub } = supabase.storage.from("avatars").getPublicUrl(path);
+    const { data: pub } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
     await setCover(pub.publicUrl);
   };
 

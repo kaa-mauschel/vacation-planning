@@ -184,3 +184,6 @@ input, select, textarea { transition: border-color 0.15s ease, box-shadow 0.15s 
 .hscroll { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .hscroll > * { scroll-snap-align: start; flex-shrink: 0; }
 .hscroll::-webkit-scrollbar { display: none; }
+
+/* Eingabefeld auf Fotos: heller Platzhalter */
+.on-photo-input::placeholder { color: rgba(255,255,255,0.8); opacity: 1; }
