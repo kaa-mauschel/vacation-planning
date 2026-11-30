@@ -134,7 +134,8 @@ export default function ProjectsPage() {
   }
 
   const open = (p: Project) => router.push(`/projects/${p.id}`);
-  const heroImage = hero ? coverOf(hero) : "/covers/wasserfall-see.jpg";
+  // Festes, großes Urlaubsfoto für "Explore the World" (das Titelbild der nächsten Reise erscheint darunter in der Reisekarte)
+  const heroImage = "/covers/wasserfall-see.jpg";
 
   return (
     <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: "calc(120px + env(safe-area-inset-bottom))" }}>
@@ -143,7 +144,7 @@ export default function ProjectsPage() {
       {/* ---------- "Explore the World": großes Urlaubsfoto mit Headline ---------- */}
       <section style={{ position: "relative", overflow: "hidden", color: "#FFFFFF", minHeight: 470 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={heroImage} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 40%" }} />
+        <img src={heroImage} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 35%" }} />
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, rgba(6,16,26,0.55) 0%, rgba(6,16,26,0.1) 70%), linear-gradient(180deg, rgba(6,16,26,0.35) 0%, rgba(6,16,26,0) 30%, rgba(6,16,26,0.2) 70%, var(--bg) 100%)" }} />
         <div style={{ position: "relative", maxWidth: 720, margin: "0 auto", padding: "calc(14px + env(safe-area-inset-top)) 20px 70px" }}>
           {/* Flugzeug mit gestrichelter Route + Profil */}
