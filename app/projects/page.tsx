@@ -14,8 +14,11 @@ import DreamSheet from "@/components/DreamSheet";
 import MerkSheet from "@/components/MerkSheet";
 import { useMerkliste, MERK_ARTEN, type Merk } from "@/lib/merkliste";
 
-// Vorbelegung für "Neue Reise" (z. B. aus einem Traumziel)
-type TripPreset = { title: string; emoji: string; image?: string; dreamId?: string };
+import { DESTINATIONS, searchDestinations, type Destination } from "@/lib/destinations";
+import DestinationSheet, { DEST_TINTS, Flag } from "@/components/DestinationSheet";
+
+// Vorbelegung für "Neue Reise" (z. B. aus einem Traumziel oder dem Reiseführer)
+type TripPreset = { title: string; emoji: string; image?: string; dreamId?: string; destination?: Destination };
 import NamePrompt from "@/components/NamePrompt";
 import Sheet from "@/components/Sheet";
 import TripForm from "@/components/TripForm";
@@ -69,6 +72,7 @@ export default function ProjectsPage() {
   const [dreamEdit, setDreamEdit] = useState<Dream | "new" | null>(null);
   const [dreamPrefill, setDreamPrefill] = useState("");
   const merk = useMerkliste();
+  const [destOpen, setDestOpen] = useState<Destination | null>(null);
   const [merkEdit, setMerkEdit] = useState<Merk | "new" | null>(null);
 
   useEffect(() => {
@@ -145,6 +149,8 @@ export default function ProjectsPage() {
     if (!q) return null;
     const has = (v: unknown) => typeof v === "string" && v.toLowerCase().includes(q);
     const hits: Hit[] = [];
+    // Aus dem eingebauten Reiseführer (z. B. "Portugal" -> Lissabon, Algarve)
+    searchDestinations(q).slice(0, 3).forEach((d) => hits.push({ key: "r" + d.id, title: d.name, sub: `Reiseführer · ${d.land}`, spot: d.kategorie, onSelect: () => { setQuery(""); setDestOpen(d); } }));
     projects.filter((p) => has(p.name)).forEach((p) => hits.push({ key: "p" + p.id, title: p.name, sub: p.start_date ? `Reise · ${fmtRange(p.start_date, p.end_date)}` : "Reise", spot: categoryOf(p.emoji), onSelect: () => router.push(`/projects/${p.id}`) }));
     // Orte in deinen Reisen (z. B. "Hyères" in "Sommer in Südfrankreich")
     const seen = new Set<string>();
@@ -162,7 +168,7 @@ export default function ProjectsPage() {
     merk.items.filter((m) => has(m.name) || has(m.ort)).forEach((m) => hits.push({ key: "m" + m.id, title: m.name, sub: `Merkliste${m.ort ? " · " + m.ort : ""}`, spot: MERK_ARTEN.find((a) => a.id === m.art)?.spot || "ideen", onSelect: () => { setQuery(""); setMerkEdit(m); } }));
     dreams.dreams.filter((d) => has(d.name) || has(d.note)).forEach((d) => hits.push({ key: "d" + d.id, title: d.name, sub: "Traumziel", spot: d.category, onSelect: () => { setQuery(""); setDreamEdit(d); } }));
     favIdeas.filter((it) => has(it.data?.name)).forEach((it) => hits.push({ key: "i" + it.id, title: it.data.name, sub: `Favorit in „${projects.find((p) => p.id === it.project_id)?.name || ""}“`, spot: IDEA_SECTIONS[it.section]?.spot || "ideen", onSelect: () => router.push(`/projects/${it.project_id}?tab=${IDEA_SECTIONS[it.section]?.tab || "uebersicht"}`) }));
-    return hits.slice(0, 6);
+    return hits.slice(0, 7);
   }, [query, projects, favIdeas, places, dreams.dreams, merk.items]);
   const searchTerm = query.trim();
   const searchTermNice = searchTerm.charAt(0).toUpperCase() + searchTerm.slice(1);
@@ -252,7 +258,7 @@ export default function ProjectsPage() {
           {searchHits && (
             <div className="fade-up" style={{ position: "absolute", left: 0, right: 0, top: 70, zIndex: 20, ...cardStyle, padding: 6, color: "var(--ink)" }}>
               {searchHits.length > 0 && (
-                <div style={{ padding: "6px 10px 2px", fontSize: 12, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", color: "var(--muted)" }}>Bei dir gefunden</div>
+                <div style={{ padding: "6px 10px 2px", fontSize: 12, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", color: "var(--muted)" }}>Gefunden</div>
               )}
               {searchHits.map((h) => (
                 <button key={h.key} onClick={h.onSelect} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: 10, border: "none", background: "none", borderRadius: 12, textAlign: "left", color: "var(--ink)" }}>
@@ -352,6 +358,14 @@ export default function ProjectsPage() {
                   onEdit={(d) => setDreamEdit(d)}
                   onPlan={(d) => setPreset({ title: d.name, emoji: DREAM_CATEGORIES.find((c) => c.id === d.category)?.emoji || "🧳", image: d.image, dreamId: d.id })}
                 />
+              </section>
+            )}
+
+            {/* ---------- Beliebte Reiseziele (eingebauter Reiseführer) ---------- */}
+            {view === "home" && (
+              <section style={{ marginTop: 26 }}>
+                <SectionHead title={category === "alle" ? "Beliebte Reiseziele" : `${CATEGORY_TILES.find((c) => c.id === category)?.label} entdecken`} />
+                <DestinationRow items={category === "alle" ? DESTINATIONS : DESTINATIONS.filter((d) => d.kategorie === category)} onOpen={setDestOpen} />
               </section>
             )}
 
@@ -471,6 +485,19 @@ export default function ProjectsPage() {
             router.push(`/projects/${id}`);
           }}
           userId={user.id}
+        />
+      )}
+      {destOpen && (
+        <DestinationSheet
+          d={destOpen}
+          onClose={() => setDestOpen(null)}
+          onPlan={() => { setPreset({ title: destOpen.name, emoji: destOpen.emoji, destination: destOpen }); setDestOpen(null); }}
+          onDream={async () => {
+            const d = destOpen;
+            setDestOpen(null);
+            if (!dreams.dreams.some((x) => x.name === d.name)) { try { await dreams.add({ name: d.name, category: d.kategorie, note: d.land }); } catch {} }
+            window.scrollTo({ top: 520, behavior: "smooth" });
+          }}
         />
       )}
       {merkEdit && (
@@ -696,6 +723,32 @@ function DreamCarousel({ dreams, loaded, onAdd, onEdit, onPlan }: { dreams: Drea
   );
 }
 
+// Reiseziele aus dem Reiseführer: illustrierte Karten zum Wischen
+function DestinationRow({ items, onOpen }: { items: Destination[]; onOpen: (d: Destination) => void }) {
+  if (items.length === 0) return <p style={{ fontSize: 14, color: "var(--muted)", margin: 0 }}>Noch keine Ziele in dieser Kategorie.</p>;
+  return (
+    <div className="hscroll" style={{ margin: "0 -20px", padding: "2px 20px 8px" }}>
+      {items.map((d) => (
+        <button key={d.id} onClick={() => onOpen(d)} className="lift"
+          style={{ position: "relative", width: 168, height: 214, borderRadius: 24, overflow: "hidden", border: "none", padding: 0, textAlign: "left", color: "#FFFFFF", background: DEST_TINTS[d.kategorie] || DEST_TINTS.strand, boxShadow: "var(--shadow)" }}>
+          <svg aria-hidden width="168" height="214" viewBox="0 0 168 214" style={{ position: "absolute", inset: 0, opacity: 0.25 }}>
+            <path d="M-10 170C40 120 90 160 180 80" stroke="#FFFFFF" strokeWidth="2" strokeDasharray="5 8" fill="none" />
+          </svg>
+          <span style={{ position: "absolute", top: 12, left: 12 }}><Flag iso2={d.iso2} size={24} /></span>
+          <span aria-hidden style={{ position: "absolute", right: 10, top: 34, display: "flex" }}><Spot name={d.kategorie} size={78} /></span>
+          <span style={{ position: "absolute", left: 14, right: 12, bottom: 14 }}>
+            <span style={{ display: "block", fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 17, lineHeight: 1.15 }}>{d.name}</span>
+            <span style={{ display: "block", fontSize: 12.5, opacity: 0.88, marginTop: 3 }}>{d.land}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, marginTop: 8, fontSize: 11.5, fontWeight: 700, background: "rgba(255,255,255,0.18)", padding: "4px 8px", borderRadius: 99, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <CalendarDays size={12} style={{ flexShrink: 0 }} /> {d.reisezeit}
+            </span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // Merkliste: kompakte Karten zum Wischen
 function MerkRow({ items, loaded, onAdd, onOpen }: { items: Merk[]; loaded: boolean; onAdd: () => void; onOpen: (m: Merk) => void }) {
   if (!loaded) return <div className="skeleton" style={{ height: 120 }} />;
@@ -758,6 +811,14 @@ function EmptyState({ onNew, onJoin }: { onNew: () => void; onJoin: () => void }
 function NewProjectSheet({ onClose, onCreated, userId, preset }: { onClose: () => void; onCreated: (id: string) => void | Promise<void>; userId: string; preset?: TripPreset | null }) {
   return (
     <Sheet onClose={onClose} title={preset ? "Traumziel planen" : "Neue Reise"}>
+      {preset?.destination && (
+        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, background: "var(--bg2)", marginBottom: 16 }}>
+          <Spot name={preset.destination.kategorie} size={44} />
+          <span style={{ fontSize: 13.5, color: "var(--sub)", lineHeight: 1.4 }}>
+            {preset.destination.highlights.length} Highlights, {preset.destination.essen.length} typische Gerichte und ein Tipp aus dem Reiseführer werden in die Reise übernommen.
+          </span>
+        </div>
+      )}
       {preset?.image && (
         <div style={{ position: "relative", height: 120, borderRadius: 18, overflow: "hidden", marginBottom: 16 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -778,6 +839,15 @@ function NewProjectSheet({ onClose, onCreated, userId, preset }: { onClose: () =
             .single();
           if (error) return `Fehler beim Speichern: ${error.message}`;
           const id = (data as { id: string }).id;
+          if (preset?.destination) {
+            const d = preset.destination;
+            const base = { project_id: id, position: 0, created_by: userId };
+            await supabase.from("items").insert([
+              ...d.highlights.map((h) => ({ ...base, section: h.art, data: { name: h.name, type: "", group: d.name, context: `${d.name}, ${d.land}`, note: h.info, rating: "" } })),
+              ...d.essen.map((e) => ({ ...base, section: "essen", data: { name: e, type: "Typisch probieren", group: d.name, context: d.land, note: "", rating: "" } })),
+              { ...base, section: "tipp", data: { title: `Tipp für ${d.name}`, text: d.tipp } },
+            ]);
+          }
           if (preset?.image) {
             // Foto des Traumziels als Titelbild übernehmen (gleicher Mechanismus wie "Titelbild wählen")
             await supabase.from("items").insert({ project_id: id, section: "cover", data: { url: preset.image }, position: 0, created_by: userId });
