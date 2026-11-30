@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A1520"/><stop offset="1" stop-color="#103A44"/></linearGradient>
+    <linearGradient id="pin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7BEAE0"/><stop offset="1" stop-color="#2FA399"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#FF8A5B"/></linearGradient>
+    <clipPath id="win"><circle cx="512" cy="430" r="150"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <path d="M512 170c-150 0-262 112-262 258 0 190 262 430 262 430s262-240 262-430c0-146-112-258-262-258z" fill="url(#pin)"/>
+  <g clip-path="url(#win)">
+    <rect x="300" y="260" width="424" height="340" fill="url(#sky)"/>
+    <circle cx="512" cy="470" r="70" fill="#FFF3DA"/>
+    <rect x="300" y="470" width="424" height="200" fill="#0E3A47"/>
+    <path d="M340 505h344M380 545h264" stroke="#5FD6CB" stroke-width="16" stroke-linecap="round"/>
+  </g>
+</svg>
