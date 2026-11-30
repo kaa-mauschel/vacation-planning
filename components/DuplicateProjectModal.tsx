@@ -90,7 +90,7 @@ export default function DuplicateProjectModal({ sourceProject, onClose }: { sour
     <div style={{ position: "fixed", inset: 0, background: "rgba(58,53,48,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 60 }} onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: STYLE.paper, borderRadius: "20px 20px 0 0", padding: 22, width: "100%", maxWidth: 420, boxSizing: "border-box", maxHeight: "85vh", overflowY: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 18 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 18 }}>
             <Copy size={17} /> Als Vorlage nutzen
           </span>
           <button onClick={onClose} style={{ background: "none", border: "none" }}><X size={20} color="var(--muted)" /></button>

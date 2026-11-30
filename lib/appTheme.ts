@@ -4,40 +4,43 @@ import { useEffect, useState } from "react";
 
 const STORAGE_KEY = "urlaubsplaner-app-theme";
 export const APP_THEMES = [
-  { id: "auto", label: "Automatisch (wie Gerät)" },
+  { id: "dunkel", label: "Dunkel" },
   { id: "hell", label: "Hell" },
-  { id: "nacht", label: "Nacht (dunkel)" },
-  { id: "blush", label: "Blush (Rosé)" },
+  { id: "auto", label: "Wie Gerät" },
 ] as const;
 export type AppTheme = (typeof APP_THEMES)[number]["id"];
 
 export function getStoredAppTheme(): AppTheme {
-  if (typeof window === "undefined") return "auto";
+  if (typeof window === "undefined") return "dunkel";
   try {
-    return (window.localStorage.getItem(STORAGE_KEY) as AppTheme) || "auto";
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    // Ältere Werte aus früheren Versionen übernehmen
+    if (raw === "nacht") return "dunkel";
+    if (raw === "blush") return "hell";
+    if (raw === "dunkel" || raw === "hell" || raw === "auto") return raw;
+    return "dunkel"; // Dunkel ist die Standardansicht
   } catch {
-    return "auto";
+    return "dunkel";
   }
 }
 
 export function setStoredAppTheme(theme: AppTheme) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, theme);
+  try { window.localStorage.setItem(STORAGE_KEY, theme); } catch {}
   applyTheme(theme);
   window.dispatchEvent(new Event("apptheme-changed"));
 }
 
 function resolveTheme(theme: AppTheme): string {
   if (theme === "auto") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "nacht" : "hell";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dunkel" : "hell";
   }
   return theme;
 }
 
 function applyTheme(theme: AppTheme) {
   const resolved = resolveTheme(theme);
-  if (resolved === "hell") document.documentElement.removeAttribute("data-theme");
-  else document.documentElement.setAttribute("data-theme", resolved);
+  document.documentElement.setAttribute("data-theme", resolved);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
 }
@@ -45,7 +48,7 @@ function applyTheme(theme: AppTheme) {
 // Wendet das gespeicherte Theme an (einmalig beim App-Start aufrufen) und hält es
 // synchron, falls es sich (z. B. in den Einstellungen) ändert.
 export function useAppTheme(): [AppTheme, (t: AppTheme) => void] {
-  const [theme, setThemeState] = useState<AppTheme>("auto");
+  const [theme, setThemeState] = useState<AppTheme>("dunkel");
 
   useEffect(() => {
     const stored = getStoredAppTheme();
@@ -70,4 +73,10 @@ export function useAppTheme(): [AppTheme, (t: AppTheme) => void] {
   const setTheme = (t: AppTheme) => setStoredAppTheme(t);
 
   return [theme, setTheme];
+}
+
+// Aktuell sichtbarer Modus ("dunkel" | "hell"), z. B. für den Umschalt-Knopf
+export function resolvedTheme(theme: AppTheme): "dunkel" | "hell" {
+  if (typeof window === "undefined") return "dunkel";
+  return resolveTheme(theme) as "dunkel" | "hell";
 }

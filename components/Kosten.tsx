@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Spot from "./Illustrations";
 import dynamic from "next/dynamic";
 import { useItems } from "@/lib/useItems";
 import { STYLE, cardStyle } from "@/lib/style";
@@ -118,10 +119,11 @@ export default function Kosten({ projectId }: { projectId: string }) {
       <div style={cardStyle}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <div>
-            <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17 }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 17 }}>
+              <Spot name="kosten" size={38} />
               {filterOrt ? `Kosten – ${filterOrt}` : "Gesamtkosten"}
             </span>
-            <div style={{ fontFamily: "'Fraunces', serif", fontSize: 32, fontWeight: 600, marginTop: 8 }}>
+            <div style={{ fontFamily: "var(--font-display)", fontSize: 32, fontWeight: 800, marginTop: 8 }}>
               {total.toLocaleString("de-DE")} €
             </div>
             {budget > 0 && !filterOrt && (
@@ -191,7 +193,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
                     </div>
                   )}
                 </div>
-                <b style={{ fontFamily: "'Fraunces', serif", fontSize: 15 }}>{Number(it.data.betrag).toLocaleString("de-DE")} €</b>
+                <b style={{ fontFamily: "var(--font-display)", fontSize: 15 }}>{Number(it.data.betrag).toLocaleString("de-DE")} €</b>
               </div>
             ))}
           </div>

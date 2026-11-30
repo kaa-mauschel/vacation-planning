@@ -80,7 +80,7 @@ export default function HeuteCard({ projectId }: { projectId: string }) {
 
   return (
     <div style={{ background: headerGradient(headerColor), borderRadius: 22, padding: "20px 18px", boxShadow: "var(--shadow)", color: ON_TINT }}>
-      <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19 }}>
+      <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>
         {timeGreeting()}{displayName ? `, ${displayName}` : ""}! {timeEmoji()}
       </div>
       <div style={{ fontSize: 12.5, opacity: 0.75, marginTop: 2, textTransform: "capitalize" }}>{fmtDate(today)}</div>

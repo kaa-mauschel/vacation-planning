@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Spot from "./Illustrations";
 import { useItems } from "@/lib/useItems";
 import { STYLE, cardStyle } from "@/lib/style";
 import { guessFlag, PLACE_SYMBOLS } from "@/lib/types";
@@ -189,7 +190,7 @@ export default function RouteTab({ projectId }: { projectId: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={cardStyle}>
-        <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17, marginBottom: 10 }}>Route</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 18, marginBottom: 12 }}><Spot name="route" size={38} />Eure Route</div>
         {order.length === 0 && <p style={{ fontSize: 13.5, color: "var(--muted)" }}>Noch keine Etappen eingetragen.</p>}
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {order.map((it, index) => {

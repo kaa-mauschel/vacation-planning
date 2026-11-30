@@ -19,8 +19,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F5F3EE" },
-    { media: "(prefers-color-scheme: dark)", color: "#111816" },
+    { media: "(prefers-color-scheme: light)", color: "#0A1520" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A1520" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -29,15 +29,19 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="de" suppressHydrationWarning>
+    <html lang="de" data-theme="dunkel" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                var t = localStorage.getItem('urlaubsplaner-app-theme') || 'auto';
-                if (t === 'auto') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'nacht' : 'hell';
-                if (t !== 'hell') document.documentElement.setAttribute('data-theme', t);
+                var t = 'dunkel';
+                try { t = localStorage.getItem('urlaubsplaner-app-theme') || 'dunkel'; } catch (e) {}
+                if (t === 'nacht') t = 'dunkel';
+                if (t === 'blush') t = 'hell';
+                if (t === 'auto') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dunkel' : 'hell';
+                if (t !== 'hell' && t !== 'dunkel') t = 'dunkel';
+                document.documentElement.setAttribute('data-theme', t);
               } catch (e) {}
             `,
           }}

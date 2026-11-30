@@ -120,7 +120,7 @@ export default function SettingsPage() {
         <button onClick={() => router.push("/projects")} aria-label="Zurück" style={{ width: 40, height: 40, borderRadius: "50%", border: "1px solid var(--line)", background: "var(--card)", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <ArrowLeft size={18} />
         </button>
-        <h1 style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 32, margin: "16px 0 0" }}>Einstellungen</h1>
+        <h1 style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 32, margin: "16px 0 0" }}>Einstellungen</h1>
         <p style={{ fontSize: 14, color: "var(--muted)", margin: "4px 0 0" }}>{user.email}</p>
       </div>
 
@@ -128,33 +128,46 @@ export default function SettingsPage() {
         <div style={cardStyle}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <Palette size={17} color={STYLE.ink} />
-            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19 }}>Darstellung</div>
+            <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>Darstellung</div>
           </div>
           <p style={{ fontSize: 13, color: "var(--sub)", margin: "6px 0 12px" }}>
-            Wähle das Farbthema der ganzen App.
+            Deine Wahl wird gespeichert und gilt in der ganzen App.
           </p>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", background: "var(--bg2)", borderRadius: 14, padding: 4, gap: 4 }}>
-            {APP_THEMES.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setAppTheme(t.id)}
-                style={{
-                  border: "none", borderRadius: 10, padding: "10px 8px", fontSize: 14, fontWeight: 600,
-                  background: appTheme === t.id ? "var(--card)" : "transparent",
-                  boxShadow: appTheme === t.id ? "var(--shadow)" : "none",
-                  color: STYLE.ink,
-                }}
-              >
-                {t.label}
-              </button>
-            ))}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            {([
+              { id: "dunkel", label: "Dunkel", bg: "#0A1520", card: "#12222F", ink: "#EEF4F6", accent: "#5FD6CB" },
+              { id: "hell", label: "Hell", bg: "#F7F3EC", card: "#FFFDF9", ink: "#13212F", accent: "#0F5E66" },
+            ] as const).map((t) => {
+              const active = appTheme === t.id;
+              return (
+                <button key={t.id} onClick={() => setAppTheme(t.id)} aria-pressed={active} className="lift"
+                  style={{ padding: 0, borderRadius: 18, overflow: "hidden", border: active ? "2px solid var(--aqua)" : "1px solid var(--line)", background: "var(--card)", textAlign: "left" }}>
+                  <span aria-hidden style={{ display: "block", height: 96, background: t.bg, padding: 10, position: "relative" }}>
+                    <span style={{ display: "block", height: 34, borderRadius: 10, background: "linear-gradient(135deg, #1B8C8C, #134B5F)" }} />
+                    <span style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                      <span style={{ flex: 1, height: 28, borderRadius: 8, background: t.card }} />
+                      <span style={{ flex: 1, height: 28, borderRadius: 8, background: t.card }} />
+                    </span>
+                    <span style={{ position: "absolute", right: 14, top: 18, width: 14, height: 14, borderRadius: "50%", background: t.accent }} />
+                  </span>
+                  <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 12px", fontSize: 14.5, fontWeight: 800, color: "var(--ink)" }}>
+                    {t.label}
+                    <span style={{ width: 20, height: 20, borderRadius: "50%", border: active ? "6px solid var(--aqua)" : "2px solid var(--faint)", boxSizing: "border-box" }} />
+                  </span>
+                </button>
+              );
+            })}
           </div>
+          <label style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14, fontSize: 14, fontWeight: 600, color: "var(--sub)", cursor: "pointer" }}>
+            <input type="checkbox" checked={appTheme === "auto"} onChange={(e) => setAppTheme(e.target.checked ? "auto" : "dunkel")} style={{ width: 20, height: 20, accentColor: "var(--aqua)" }} />
+            Automatisch wie das Gerät (abends dunkel)
+          </label>
         </div>
 
         <div style={cardStyle}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <User size={17} color={STYLE.ink} />
-            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19 }}>Dein Profil</div>
+            <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>Dein Profil</div>
           </div>
           <p style={{ fontSize: 13, color: "var(--sub)", margin: "6px 0 14px" }}>
             Damit dich die App persönlich begrüßen kann und deine Mitreisenden sehen, wer mitplant – inklusive Profilbild.
@@ -222,7 +235,7 @@ export default function SettingsPage() {
         <div style={cardStyle}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <ListOrdered size={17} color={STYLE.ink} />
-            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19 }}>Reihenfolge der Reiter</div>
+            <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>Reihenfolge der Reiter</div>
           </div>
           <p style={{ fontSize: 13, color: "var(--sub)", margin: "6px 0 12px" }}>
             Am Griff-Symbol ziehen, um die Reihenfolge der Unterseiten innerhalb eines Bereichs (z. B. „Entdecken“) zu ändern – gilt auf diesem Gerät.
@@ -252,7 +265,7 @@ export default function SettingsPage() {
         </div>
 
         <div style={cardStyle}>
-          <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19, marginBottom: 4 }}>Farbe der Heute-Karte</div>
+          <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19, marginBottom: 4 }}>Farbe der Heute-Karte</div>
           <p style={{ fontSize: 13, color: "var(--sub)", marginBottom: 14 }}>
             Die Karte, die dich während der Reise jeden Morgen begrüßt. Gilt nur auf diesem Gerät.
           </p>
@@ -276,7 +289,7 @@ export default function SettingsPage() {
         <div style={cardStyle}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <Key size={17} color={STYLE.ink} />
-            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19 }}>KI-Vorschläge (optional)</div>
+            <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>KI-Vorschläge (optional)</div>
           </div>
           <p style={{ fontSize: 13, color: "var(--sub)", margin: "6px 0 12px", lineHeight: 1.6 }}>
             Trag hier deinen eigenen Anthropic-API-Key ein, um bei Essen & Trinken, Aktivitäten und Must-Dos

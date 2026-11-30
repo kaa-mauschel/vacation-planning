@@ -4,7 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { useUser } from "@/lib/useUser";
-import { STYLE, FONT_DISPLAY, iconBtn } from "@/lib/style";
+import { STYLE, FONT_DISPLAY, glassBtn } from "@/lib/style";
+import { useCover } from "@/lib/covers";
+import CoverPicker from "@/components/CoverPicker";
+import ThemeToggle from "@/components/ThemeToggle";
+import Spot, { type SpotName } from "@/components/Illustrations";
 import { useTabOrder } from "@/lib/theme";
 import { SECTIONS } from "@/lib/types";
 import { useItems } from "@/lib/useItems";
@@ -24,7 +28,7 @@ import ShareProject from "@/components/ShareProject";
 import Sheet from "@/components/Sheet";
 import TripForm from "@/components/TripForm";
 import {
-  ChevronLeft, LayoutGrid, Map as MapIcon, Backpack, Compass, Wallet, UserPlus, MoreHorizontal, Pencil, Copy, Users,
+  Camera, Image as ImageIcon, ChevronLeft, LayoutGrid, Map as MapIcon, Backpack, Compass, Wallet, UserPlus, MoreHorizontal, Pencil, Copy, Users,
 } from "lucide-react";
 
 // Alle Unterseiten eines Urlaubs …
@@ -41,6 +45,13 @@ const TABS: Record<string, string> = {
   umgebung: "Umgebung",
   tipps: "Tipps",
   kosten: "Kosten",
+};
+
+// Kleine Illustration je Unterseite
+const TAB_SPOTS: Record<string, SpotName> = {
+  uebersicht: "koffer", route: "route", unterkuenfte: "unterkunft", wetter: "wetter",
+  packliste: "packen", vorabreise: "vorabreise", mustdo: "mustdo", aktivitaeten: "ideen",
+  essen: "essen", umgebung: "umgebung", tipps: "tipps", kosten: "kosten",
 };
 
 // … gebündelt in fünf Bereiche für die untere Navigationsleiste (statt 12 Reiter
@@ -101,6 +112,8 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
   const [showEdit, setShowEdit] = useState(false);
   const [showDuplicate, setShowDuplicate] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [showCover, setShowCover] = useState(false);
+  const cover = useCover(project.id, project.emoji);
   const [memberCount, setMemberCount] = useState<number | null>(null);
   const { items: routeItems } = useItems(project.id, SECTIONS.ROUTE);
 
@@ -152,25 +165,29 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
 
   return (
     <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: "calc(96px + env(safe-area-inset-bottom))" }}>
-      {/* Kopfbereich mit der Farbe der Reise */}
-      <header style={{ background: `linear-gradient(160deg, ${tint.bg}, ${tint.strong})`, color: ON_TINT, padding: `calc(10px + env(safe-area-inset-top)) 12px ${compact ? 14 : 22}px`, position: "relative", overflow: "hidden" }}>
-        <span aria-hidden style={{ position: "absolute", right: -14, bottom: compact ? -18 : -26, fontSize: compact ? 76 : 120, opacity: 0.85, lineHeight: 1 }}>{project.emoji}</span>
-        <div style={{ maxWidth: 720, margin: "0 auto", position: "relative" }}>
+      {/* Kopfbereich: Titelbild der Reise */}
+      <header style={{ position: "relative", overflow: "hidden", color: "#FFFFFF", minHeight: compact ? 190 : 330, transition: "min-height 0.35s ease", background: "var(--bg2)" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={cover.url} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 50%" }} />
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(6,16,26,0.55) 0%, rgba(6,16,26,0.1) 35%, rgba(6,16,26,0.35) 65%, rgba(6,16,26,0.75) 100%)" }} />
+        <div style={{ maxWidth: 720, margin: "0 auto", position: "relative", padding: `calc(12px + env(safe-area-inset-top)) 16px ${compact ? 40 : 50}px` }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <button onClick={() => router.push("/projects")} aria-label="Zurück zu deinen Reisen" style={{ ...iconBtn, color: ON_TINT, background: "rgba(255,255,255,0.55)", borderRadius: "50%" }}>
+            <button onClick={() => router.push("/projects")} aria-label="Zurück zu deinen Reisen" style={glassBtn}>
               <ChevronLeft size={22} />
             </button>
             <div style={{ display: "flex", gap: 8, position: "relative" }}>
-              <button onClick={() => setShowShare(true)} style={{ height: 40, padding: "0 14px", borderRadius: 99, border: "none", background: "rgba(255,255,255,0.55)", color: ON_TINT, display: "flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 600 }}>
+              <button onClick={() => setShowShare(true)} style={{ ...glassBtn, width: "auto", borderRadius: 99, padding: "0 14px", gap: 6, fontSize: 14, fontWeight: 700 }}>
                 {memberCount !== null && memberCount > 1 ? <><Users size={16} /> {memberCount}</> : <><UserPlus size={16} /> Einladen</>}
               </button>
-              <button onClick={() => setShowMenu(!showMenu)} aria-label="Weitere Aktionen" aria-expanded={showMenu} style={{ ...iconBtn, color: ON_TINT, background: "rgba(255,255,255,0.55)", borderRadius: "50%" }}>
+              <ThemeToggle onPhoto />
+              <button onClick={() => setShowMenu(!showMenu)} aria-label="Weitere Aktionen" aria-expanded={showMenu} style={glassBtn}>
                 <MoreHorizontal size={20} />
               </button>
               {showMenu && (
                 <>
                   <div onClick={() => setShowMenu(false)} style={{ position: "fixed", inset: 0, zIndex: 40 }} />
-                  <div className="fade-up" style={{ position: "absolute", right: 0, top: 48, zIndex: 41, background: "var(--card)", color: "var(--ink)", borderRadius: 16, boxShadow: "var(--shadow-lg)", border: "1px solid var(--line)", minWidth: 230, overflow: "hidden" }}>
+                  <div className="fade-up" style={{ position: "absolute", right: 0, top: 52, zIndex: 41, background: "var(--card)", color: "var(--ink)", borderRadius: 18, boxShadow: "var(--shadow-lg)", border: "1px solid var(--line)", minWidth: 240, overflow: "hidden" }}>
+                    <MenuItem icon={ImageIcon} label="Titelbild ändern" onClick={() => { setShowMenu(false); setShowCover(true); }} />
                     <MenuItem icon={Pencil} label="Reise bearbeiten" onClick={() => { setShowMenu(false); setShowEdit(true); }} />
                     <MenuItem icon={UserPlus} label="Mitreisende einladen" onClick={() => { setShowMenu(false); setShowShare(true); }} />
                     <MenuItem icon={Copy} label="Als Vorlage kopieren" onClick={() => { setShowMenu(false); setShowDuplicate(true); }} />
@@ -179,21 +196,30 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
               )}
             </div>
           </div>
-          <div style={{ padding: compact ? "10px 6px 0" : "18px 6px 0", maxWidth: "78%" }}>
-            <h1 style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: compact ? 22 : 30, margin: 0, lineHeight: 1.1 }}>{project.name}</h1>
-            <div style={{ fontSize: compact ? 13.5 : 14.5, fontWeight: 500, opacity: 0.8, marginTop: compact ? 3 : 6 }}>
+          <div style={{ paddingTop: compact ? 30 : 92, transition: "padding 0.35s ease" }}>
+            {statusText && !compact && (
+              <span className="fade-up" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 800, background: "rgba(255,255,255,0.92)", color: "#13212F", padding: "6px 11px", borderRadius: 99, marginBottom: 10 }}>
+                <span aria-hidden>{project.emoji}</span> {statusText}
+              </span>
+            )}
+            <h1 style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: compact ? 24 : 34, margin: 0, lineHeight: 1.05, letterSpacing: "-0.03em", textShadow: "0 2px 16px rgba(0,0,0,0.35)", color: "#FFFFFF" }}>{project.name}</h1>
+            <div style={{ fontSize: 14, fontWeight: 600, marginTop: 6, color: "rgba(255,255,255,0.92)" }}>
               {project.start_date ? fmtRange(project.start_date, project.end_date) : "Noch kein Termin"}
             </div>
-            {statusText && !compact && (
-              <span style={{ display: "inline-block", marginTop: 10, fontSize: 13, fontWeight: 700, background: ON_TINT, color: "#fff", padding: "5px 11px", borderRadius: 99 }}>{statusText}</span>
-            )}
           </div>
+          {!compact && (
+            <button onClick={() => setShowCover(true)} aria-label="Titelbild ändern" style={{ ...glassBtn, position: "absolute", right: 16, bottom: 50, width: 40, height: 40 }}>
+              <Camera size={18} />
+            </button>
+          )}
         </div>
       </header>
 
+      {/* Inhaltsfläche schiebt sich mit runden Ecken über das Titelbild */}
+      <div style={{ position: "relative", marginTop: -26, borderRadius: "26px 26px 0 0", background: "var(--bg)", paddingTop: 6 }}>
       {/* Unter-Reiter des aktuellen Bereichs */}
       {subTabs.length > 1 && (
-        <nav aria-label={`${group.label} – Unterseiten`} style={{ position: "sticky", top: 0, zIndex: 20, background: "var(--nav-bg)", backdropFilter: "saturate(1.8) blur(14px)", WebkitBackdropFilter: "saturate(1.8) blur(14px)", borderBottom: `1px solid ${STYLE.hairline}` }}>
+        <nav aria-label={`${group.label} – Unterseiten`} style={{ position: "sticky", top: 0, zIndex: 20, borderRadius: "26px 26px 0 0", background: "var(--nav-bg)", backdropFilter: "saturate(1.8) blur(14px)", WebkitBackdropFilter: "saturate(1.8) blur(14px)" }}>
           <div style={{ maxWidth: 720, margin: "0 auto", display: "flex", gap: 6, overflowX: "auto", padding: "10px 16px" }}>
             {subTabs.map((t) => {
               const active = tab === t;
@@ -202,8 +228,9 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
                   key={t}
                   onClick={() => setTab(t)}
                   aria-current={active ? "page" : undefined}
-                  style={{ flexShrink: 0, padding: "8px 14px", borderRadius: 99, border: active ? "1px solid transparent" : `1px solid ${STYLE.hairline}`, background: active ? "var(--primary)" : "var(--card)", color: active ? "var(--primary-t)" : STYLE.ink, fontSize: 14, fontWeight: 600 }}
+                  style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 7, padding: "5px 14px 5px 5px", borderRadius: 99, border: active ? "1px solid transparent" : `1px solid ${STYLE.hairline}`, background: active ? "var(--primary)" : "var(--card)", color: active ? "var(--primary-t)" : STYLE.ink, fontSize: 14, fontWeight: 700, transition: "background 0.2s ease, color 0.2s ease" }}
                 >
+                  <Spot name={TAB_SPOTS[t]} size={28} />
                   {TABS[t]}
                 </button>
               );
@@ -212,7 +239,7 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
         </nav>
       )}
 
-      <main key={tab} className="fade-up" style={{ padding: "20px 16px", maxWidth: 720, margin: "0 auto" }}>
+      <main key={tab} className="fade-up" style={{ padding: subTabs.length > 1 ? "12px 16px 20px" : "16px 16px 20px", maxWidth: 720, margin: "0 auto" }}>
         {tab === "uebersicht" && <Uebersicht projectId={project.id} startDate={project.start_date} endDate={project.end_date} setTab={setTab} />}
         {tab === "packliste" && <GenericChecklist projectId={project.id} section={SECTIONS.PACKLISTE} />}
         {tab === "vorabreise" && <GenericChecklist projectId={project.id} section={SECTIONS.VORABREISE} />}
@@ -234,9 +261,10 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
         )}
         {tab === "tipps" && <Tipps projectId={project.id} />}
       </main>
+      </div>
 
       {/* Untere Navigationsleiste – mit dem Daumen erreichbar, wie in nativen Apps */}
-      <nav aria-label="Bereiche" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 30, background: "var(--nav-bg)", backdropFilter: "saturate(1.8) blur(16px)", WebkitBackdropFilter: "saturate(1.8) blur(16px)", borderTop: `1px solid ${STYLE.hairline}`, paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <nav aria-label="Bereiche" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 30, background: "var(--nav-bg)", backdropFilter: "saturate(1.8) blur(16px)", WebkitBackdropFilter: "saturate(1.8) blur(16px)", borderTop: `1px solid ${STYLE.hairline}`, borderRadius: "24px 24px 0 0", boxShadow: "0 -8px 24px rgba(0,0,0,0.08)", paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div style={{ maxWidth: 560, margin: "0 auto", display: "grid", gridTemplateColumns: `repeat(${GROUPS.length}, 1fr)` }}>
           {GROUPS.map((g) => {
             const Icon = g.icon;
@@ -246,10 +274,10 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
                 key={g.id}
                 onClick={() => setTab(active ? tab : firstTabOf(g))}
                 aria-current={active ? "page" : undefined}
-                style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "9px 0 8px", border: "none", background: "none", color: active ? "var(--ink)" : "var(--muted)", fontSize: 11.5, fontWeight: active ? 700 : 500 }}
+                style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "9px 0 8px", border: "none", background: "none", color: active ? "var(--aqua)" : "var(--muted)", fontSize: 11.5, fontWeight: active ? 800 : 500 }}
               >
                 <span style={{ width: 54, height: 30, borderRadius: 99, display: "flex", alignItems: "center", justifyContent: "center", background: active ? "var(--soft)" : "transparent", transition: "background 0.2s" }}>
-                  <Icon size={21} strokeWidth={active ? 2.3 : 1.8} color={active ? "var(--good)" : "currentColor"} />
+                  <Icon size={21} strokeWidth={active ? 2.4 : 1.8} color="currentColor" />
                 </span>
                 {g.label}
               </button>
@@ -278,6 +306,7 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
           />
         </Sheet>
       )}
+      {showCover && <CoverPicker current={cover.url} onPick={cover.setCover} onUpload={cover.uploadCover} onClose={() => setShowCover(false)} />}
       {showDuplicate && <DuplicateProjectModal sourceProject={project} onClose={() => setShowDuplicate(false)} />}
     </div>
   );
@@ -285,7 +314,7 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
 
 function MenuItem({ icon: Icon, label, onClick }: { icon: any; label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "14px 16px", border: "none", background: "none", fontSize: 15, fontWeight: 500, textAlign: "left", borderBottom: "1px solid var(--rowline)" }}>
+    <button onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "14px 16px", border: "none", background: "none", fontSize: 15, fontWeight: 600, textAlign: "left", borderBottom: "1px solid var(--rowline)", color: "var(--ink)" }}>
       <Icon size={18} color="var(--sub)" /> {label}
     </button>
   );

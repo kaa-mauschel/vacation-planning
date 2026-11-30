@@ -19,10 +19,11 @@ export const STYLE = {
   headerBg2: "var(--accent-soft)",
   headerText: "var(--ink)",
   hairline: "var(--line)",
-  radius: 18,
+  radius: 22,
 };
 
-export const FONT_DISPLAY = "'Fraunces', Georgia, serif";
+export const FONT_DISPLAY = "var(--font-display)";
+export const FONT_SCRIPT = "var(--font-script)";
 
 // Früher wurden Fonts & Theme-Variablen in jeder Seite per <style> nachgeladen.
 // Das liegt jetzt zentral in globals.css (kein Flackern, kein doppeltes Laden).
@@ -34,6 +35,22 @@ export const cardStyle: CSSProperties = {
   padding: 20,
   border: `1px solid ${STYLE.hairline}`,
   boxShadow: "var(--shadow)",
+};
+
+// Abdunkelung über Fotos, damit weiße Schrift immer lesbar bleibt
+export const photoScrim = "linear-gradient(180deg, rgba(6,16,26,0.35) 0%, rgba(6,16,26,0) 30%, rgba(6,16,26,0) 50%, rgba(6,16,26,0.78) 100%)";
+export const photoScrimBottom = "linear-gradient(180deg, rgba(6,16,26,0) 40%, rgba(6,16,26,0.8) 100%)";
+
+// Glas-Fläche (z. B. Buttons auf Fotos)
+export const glassBtn: CSSProperties = {
+  width: 44, height: 44, borderRadius: "50%", border: "1px solid rgba(255,255,255,0.25)",
+  background: "rgba(10,21,32,0.35)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)",
+  color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, flexShrink: 0,
+};
+
+export const pill: CSSProperties = {
+  display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700,
+  padding: "6px 11px", borderRadius: 99,
 };
 
 // ---- Wiederverwendbare Bausteine -------------------------------------------------
@@ -63,7 +80,7 @@ export const btnPrimary: CSSProperties = {
   justifyContent: "center",
   gap: 8,
   padding: "14px 18px",
-  borderRadius: 14,
+  borderRadius: 16,
   border: "none",
   background: "var(--primary)",
   color: "var(--primary-t)",
@@ -93,8 +110,8 @@ export const iconBtn: CSSProperties = {
 
 export const sectionTitle: CSSProperties = {
   fontFamily: FONT_DISPLAY,
-  fontWeight: 600,
-  fontSize: 19,
+  fontWeight: 800,
+  fontSize: 18,
   margin: 0,
 };
 

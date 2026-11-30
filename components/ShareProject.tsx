@@ -42,7 +42,7 @@ export default function ShareProject({ inviteCode, projectId, onClose }: { invit
     <div style={{ position: "fixed", inset: 0, background: "rgba(32,48,43,0.4)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }} onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: STYLE.paper, borderRadius: "20px 20px 0 0", padding: 22, width: "100%", maxWidth: 420, boxSizing: "border-box" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-          <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 18 }}>Mitreisende einladen</span>
+          <span style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 18 }}>Mitreisende einladen</span>
           <button onClick={onClose} style={{ background: "none", border: "none" }}><X size={20} color="var(--muted)" /></button>
         </div>
 
@@ -53,14 +53,14 @@ export default function ShareProject({ inviteCode, projectId, onClose }: { invit
                 <Users size={14} />
                 <span style={{ fontSize: 11.5, fontWeight: 600 }}>Beigetreten</span>
               </div>
-              <div style={{ fontFamily: "'Fraunces', serif", fontSize: 24, fontWeight: 600, marginTop: 4 }}>{memberCount}</div>
+              <div style={{ fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 800, marginTop: 4 }}>{memberCount}</div>
             </div>
             <div style={{ flex: 1, background: STYLE.paperDim, borderRadius: 12, padding: "12px 14px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--sub)" }}>
                 <PenLine size={14} />
                 <span style={{ fontSize: 11.5, fontWeight: 600 }}>Haben eingetragen</span>
               </div>
-              <div style={{ fontFamily: "'Fraunces', serif", fontSize: 24, fontWeight: 600, marginTop: 4 }}>{activeCount ?? "…"}</div>
+              <div style={{ fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 800, marginTop: 4 }}>{activeCount ?? "…"}</div>
             </div>
           </div>
         )}

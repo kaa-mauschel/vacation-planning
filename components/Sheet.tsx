@@ -37,7 +37,7 @@ export default function Sheet({ title, children, onClose }: { title: string; chi
       >
         <div style={{ width: 36, height: 4, borderRadius: 4, background: "var(--line)", margin: "0 auto 14px" }} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
-          <h2 style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: 21, margin: 0 }}>{title}</h2>
+          <h2 style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 21, margin: 0 }}>{title}</h2>
           <button onClick={onClose} aria-label="Schließen" style={{ width: 34, height: 34, borderRadius: "50%", border: "none", background: "var(--bg2)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <X size={18} color="var(--sub)" />
           </button>

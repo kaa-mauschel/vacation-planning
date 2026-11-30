@@ -80,7 +80,7 @@ function StopWeather({ stop }: { stop: any }) {
         }}>
           {stop.listNumber}
         </span>
-        <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 16 }}>
+        <span style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 16 }}>
           {stop.country ? guessFlag(stop.country) : ""} {stop.symbol || ""} {stop.name}
         </span>
       </div>

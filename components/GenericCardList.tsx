@@ -11,6 +11,7 @@ import FlagIcon from "./FlagIcon";
 import { MapPin, Star, Heart, Plus, X, Pencil, Sparkles, Loader2, ChevronDown, ChevronUp, Ruler, Home, Compass, Check, ThumbsUp, ThumbsDown } from "lucide-react";
 import { useDisplayName } from "@/lib/profiles";
 import Link from "next/link";
+import HeartButton from "./HeartButton";
 
 function mapsSearchLink(name: string, context: string) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${context}`)}`;
@@ -183,7 +184,7 @@ export default function GenericCardList({
               onClick={() => toggleGroup(groupKey)}
               style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", background: "none", border: "none", padding: 0, marginBottom: isCollapsed ? 0 : 10, cursor: "pointer" }}
             >
-              <span style={{ display: "flex", alignItems: "center", gap: 7, fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17 }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 7, fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 17 }}>
                 {groupLabel2.country && <FlagIcon country={groupLabel2.country} size={18} />}
                 {groupLabel2.text}
               </span>
@@ -238,9 +239,7 @@ export default function GenericCardList({
                             <span style={{ fontFamily: "inherit", fontSize: 13, fontWeight: 600 }}>{it.data.rating}</span>
                           </div>
                         ) : null}
-                        <button onClick={() => updateItem(it.id, { ...it.data, favorite: !it.data.favorite })} style={{ background: "none", border: "none" }}>
-                          <Heart size={17} fill={it.data.favorite ? STYLE.danger : "none"} color={it.data.favorite ? STYLE.danger : "var(--faint)"} />
-                        </button>
+                        <HeartButton active={!!it.data.favorite} onToggle={() => updateItem(it.id, { ...it.data, favorite: !it.data.favorite })} label={it.data.favorite ? "Nicht mehr merken" : "Merken"} size={36} />
                         <button onClick={() => startEdit(it)} style={{ background: "none", border: "none", color: "var(--muted)" }}>
                           <Pencil size={15} />
                         </button>

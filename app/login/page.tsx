@@ -80,12 +80,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, background: "radial-gradient(120% 60% at 50% 0%, var(--h1) 0%, var(--bg) 60%)" }}>
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, background: "linear-gradient(180deg, rgba(6,16,26,0.45) 0%, rgba(6,16,26,0.25) 40%, var(--bg) 100%), url(/covers/bucht.jpg) center 40% / cover no-repeat" }}>
       <div style={{ width: "100%", maxWidth: 400 }}>
         <div style={{ textAlign: "center", marginBottom: 24 }}>
-          <div aria-hidden style={{ fontSize: 64, lineHeight: 1 }}>🧳</div>
-          <h1 style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 34, margin: "14px 0 6px" }}>Urlaubsplaner</h1>
-          <p style={{ fontSize: 16, color: "var(--sub)", margin: 0 }}>Gemeinsam planen – mit allen, die mitkommen.</p>
+          <div style={{ fontFamily: "var(--font-script)", fontSize: 30, color: "#8BEFE4", textShadow: "0 2px 12px rgba(0,0,0,0.4)" }}>Good Trips</div>
+          <h1 style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 38, margin: "6px 0 6px", color: "#FFFFFF", letterSpacing: "-0.03em", textShadow: "0 2px 16px rgba(0,0,0,0.35)" }}>Entdecke die Welt</h1>
+          <p style={{ fontSize: 16, color: "rgba(255,255,255,0.92)", margin: 0, fontWeight: 600, textShadow: "0 1px 10px rgba(0,0,0,0.35)" }}>Gemeinsam planen – mit allen, die mitkommen.</p>
         </div>
       <div style={{ background: STYLE.paper, borderRadius: 24, padding: 24, boxShadow: "var(--shadow-lg)", border: "1px solid var(--line)" }}>
         <div style={{ display: "flex", gap: 6, marginBottom: 18, background: STYLE.paperDim, borderRadius: 10, padding: 4 }}>

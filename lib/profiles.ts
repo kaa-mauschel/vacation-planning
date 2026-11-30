@@ -58,7 +58,7 @@ export async function uploadAvatar(userId: string, file: File): Promise<string> 
   return url;
 }
 
-function resizeImage(file: File, maxSize: number): Promise<Blob> {
+export function resizeImage(file: File, maxSize: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const reader = new FileReader();

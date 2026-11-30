@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Spot from "./Illustrations";
 import { useItems } from "@/lib/useItems";
 import { useCollapsed } from "@/lib/useCollapsed";
 import WeatherPackingHint from "./WeatherPackingHint";
@@ -132,7 +133,7 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
       {section === "packliste" && <WeatherPackingHint projectId={projectId} />}
       <div style={cardStyle}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19 }}>{section === "packliste" ? "Eure Packliste" : "Vor der Abreise"}</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}><Spot name={section === "packliste" ? "packen" : "vorabreise"} size={40} />{section === "packliste" ? "Eure Packliste" : "Vor der Abreise"}</span>
           <span style={{ fontFamily: "inherit", fontSize: 13, fontWeight: 600, color: STYLE.accent }}>{done}/{total}</span>
         </div>
         <p style={{ fontSize: 13, color: "var(--sub)", margin: "8px 0 0" }}>
@@ -162,7 +163,7 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
                 onClick={() => toggleOwner(owner)}
                 style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flex: 1, background: "none", border: "none", padding: 0, cursor: "pointer" }}
               >
-                <span style={{ display: "flex", alignItems: "center", gap: 7, fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 16.5, color: owner !== ALLGEMEIN ? style.color : STYLE.ink }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 7, fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 16.5, color: owner !== ALLGEMEIN ? style.color : STYLE.ink }}>
                   <span>{style.emoji}</span> {owner}
                 </span>
                 <span style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--muted)", marginLeft: 10 }}>

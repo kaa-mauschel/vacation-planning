@@ -10,6 +10,7 @@ import { FONT_DISPLAY } from "@/lib/style";
 import { useTripStops } from "@/lib/useTripStops";
 import { todayISO } from "@/lib/dateUtils";
 import HeuteCard from "./HeuteCard";
+import Spot, { type SpotName } from "./Illustrations";
 
 // Leaflet greift auf window/document zu und darf nicht auf dem Server gerendert werden.
 const RealMap = dynamic(() => import("./RealMap"), {
@@ -69,6 +70,7 @@ export default function Uebersicht({ projectId, startDate, endDate, setTab }: { 
             packTotal={packlisteItems.length}
             todoDone={vorabItems.filter((it) => it.data.checked).length}
             todoTotal={vorabItems.length}
+            nextTodo={vorabItems.find((it) => !it.data.checked && it.data.text && it.data.text !== "Erster Punkt…")?.data.text || ""}
             setTab={setTab}
           />
         );
@@ -86,7 +88,7 @@ export default function Uebersicht({ projectId, startDate, endDate, setTab }: { 
 
       {geoStays.length >= 2 && (
         <div style={cardStyle}>
-          <SectionTitle icon={MapPin} text="Landkarte mit euren Stationen" />
+          <SectionTitle spot="karte" text="Eure Route auf der Karte" />
           <div style={{ marginTop: 10, borderRadius: 12, overflow: "hidden", background: STYLE.paperDim }}>
             <RealMap stops={geoStays} accentColor={STYLE.accent} />
           </div>
@@ -109,39 +111,44 @@ export default function Uebersicht({ projectId, startDate, endDate, setTab }: { 
 
       {stays.length > 0 && (
         <div style={cardStyle}>
-          <SectionTitle icon={Home} text="Wo & wie lange" />
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
-            {stays.map((it, i) => {
-              const n = nights(it.data.von, it.data.bis);
-              return (
-                <div key={it.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 11px", background: STYLE.paperDim, borderRadius: 10 }}>
-                  <span style={{
-                    width: 20, height: 20, borderRadius: "50%", background: it.data.lat && it.data.lon ? STYLE.accent : "var(--faint)",
-                    color: "#fff", fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-                    fontFamily: "inherit",
-                  }}>
-                    {i + 1}
-                  </span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13.5, fontWeight: 600 }}>
-                      {it.data.country ? guessFlag(it.data.country) : ""} {it.data.symbol || ""} {it.data.station}
-                    </div>
-                    {(it.data.von || it.data.bis) && (
-                      <div style={{ fontFamily: "inherit", fontSize: 11.5, color: "var(--sub)", marginTop: 1 }}>
-                        {fmtDate(it.data.von)}{it.data.von && it.data.bis ? " – " : ""}{fmtDate(it.data.bis)}
-                        {n ? ` · ${n} ${n === 1 ? "Nacht" : "Nächte"}` : ""}
+          <SectionTitle spot="unterkunft" text="Wo & wie lange" />
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 14 }}>
+            {(() => {
+              const longestId = stays.reduce<{ id: string; n: number } | null>((best, it) => {
+                const n = nights(it.data.von, it.data.bis) || 0;
+                return !best || n > best.n ? { id: it.id, n } : best;
+              }, null)?.id;
+              return stays.map((it, i) => {
+                const n = nights(it.data.von, it.data.bis);
+                const isLongest = stays.length > 1 && it.id === longestId && !!n;
+                return (
+                  <div key={it.id} style={{ display: "flex", alignItems: "stretch", gap: 12 }}>
+                    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 44, flexShrink: 0 }}>
+                      <Spot name={symbolSpot(it.data.symbol)} size={44} />
+                      {i < stays.length - 1 && <span style={{ flex: 1, width: 2, minHeight: 10, margin: "4px 0", background: "repeating-linear-gradient(180deg, var(--soft-b) 0 4px, transparent 4px 8px)" }} />}
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0, padding: "4px 0 14px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        <span style={{ fontSize: 15.5, fontWeight: 800 }}>{it.data.country ? guessFlag(it.data.country) : ""} {it.data.station}</span>
+                        {isLongest && <span style={{ fontSize: 11.5, fontWeight: 800, padding: "3px 8px", borderRadius: 99, background: "var(--accent-soft)", color: "var(--accent)" }}>✨ längster Stopp</span>}
                       </div>
-                    )}
+                      {(it.data.von || it.data.bis) && (
+                        <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 2 }}>
+                          {fmtDate(it.data.von)}{it.data.von && it.data.bis ? " – " : ""}{fmtDate(it.data.bis)}
+                          {n ? ` · ${n} ${n === 1 ? "Nacht" : "Nächte"}` : ""}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              });
+            })()}
           </div>
         </div>
       )}
 
       <div style={cardStyle}>
-        <SectionTitle icon={StickyNote} text="Gut zu wissen" />
+        <SectionTitle spot="tipps" text="Gut zu wissen" />
         <p style={{ fontSize: 13.5, color: "var(--muted)", margin: "6px 0 12px" }}>
           Notizen für alle Mitreisenden – wird automatisch gespeichert.
         </p>
@@ -165,31 +172,29 @@ function HubTiles({
   routeCount: number; stayCount: number; stayNights: number; kostenSumme: number; ideenCount: number;
 }) {
   const tiles = [
-    { tab: "route", icon: RouteIcon, color: "var(--c1)", title: "Route", value: routeCount > 0 ? String(routeCount) : "–", sub: routeCount === 1 ? "Etappe" : "Etappen" },
-    { tab: "unterkuenfte", icon: Home, color: "var(--c3)", title: "Unterkünfte", value: stayCount > 0 ? String(stayCount) : "–", sub: stayNights > 0 ? `${stayNights} Nächte gebucht` : "noch keine" },
-    { tab: "kosten", icon: Wallet, color: "var(--c2)", title: "Kosten", value: kostenSumme > 0 ? `${Math.round(kostenSumme).toLocaleString("de-DE")} €` : "–", sub: "bisher" },
-    { tab: "aktivitaeten", icon: Sparkles, color: "var(--c4)", title: "Ideen", value: ideenCount > 0 ? String(ideenCount) : "–", sub: "gesammelt" },
+    { tab: "route", spot: "route" as SpotName, title: "Route", value: routeCount > 0 ? String(routeCount) : "–", sub: routeCount === 1 ? "Etappe" : "Etappen" },
+    { tab: "unterkuenfte", spot: "unterkunft" as SpotName, title: "Unterkünfte", value: stayCount > 0 ? String(stayCount) : "–", sub: stayNights > 0 ? `${stayNights} Nächte gebucht` : "noch keine" },
+    { tab: "kosten", spot: "kosten" as SpotName, title: "Kosten", value: kostenSumme > 0 ? `${Math.round(kostenSumme).toLocaleString("de-DE")} €` : "–", sub: "bisher" },
+    { tab: "aktivitaeten", spot: "ideen" as SpotName, title: "Ideen", value: ideenCount > 0 ? String(ideenCount) : "–", sub: "gesammelt" },
   ];
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+    <div className="stagger" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
       {tiles.map((t) => {
-        const Icon = t.icon;
         return (
           <button
             key={t.tab}
             onClick={() => setTab?.(t.tab)}
+            className="lift"
             style={{ ...cardStyle, padding: 16, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 10, textAlign: "left", minWidth: 0, width: "100%" }}
           >
             <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
-              <span style={{ width: 34, height: 34, borderRadius: 10, background: `color-mix(in srgb, ${t.color} 16%, transparent)`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Icon size={18} color={t.color} />
-              </span>
+              <Spot name={t.spot} size={44} />
               <ChevronRight size={16} color="var(--faint)" />
             </span>
             <span style={{ minWidth: 0, width: "100%" }}>
               <span style={{ display: "block", fontSize: 13, fontWeight: 600, color: "var(--muted)" }}>{t.title}</span>
-              <span style={{ display: "block", fontFamily: FONT_DISPLAY, fontSize: 24, fontWeight: 600, lineHeight: 1.15, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.value}</span>
+              <span style={{ display: "block", fontFamily: FONT_DISPLAY, fontSize: 24, fontWeight: 800, lineHeight: 1.15, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.value}</span>
               <span style={{ display: "block", fontSize: 12.5, color: "var(--muted)", marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.sub}</span>
             </span>
           </button>
@@ -199,43 +204,62 @@ function HubTiles({
   );
 }
 
-function SectionTitle({ icon: Icon, text }: { icon: any; text: string }) {
+// Kategorie-Illustration passend zum gewählten Orts-Symbol
+function symbolSpot(symbol?: string): SpotName {
+  const m: Record<string, SpotName> = { "🏔️": "natur", "🌊": "strand", "🏙️": "stadt", "🍷": "essen", "🌲": "umgebung", "🏛️": "kultur", "⛷️": "ski", "🏰": "kultur", "🛑": "route", "🧑‍🤝‍🧑": "wellness", "🛏️": "unterkunft", "🏃": "mustdo" };
+  return (symbol && m[symbol]) || "unterkunft";
+}
+
+function SectionTitle({ spot, text }: { spot: SpotName; text: string }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <Icon size={18} color="var(--sub)" />
-      <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: 19 }}>{text}</span>
+    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <Spot name={spot} size={34} />
+      <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 18 }}>{text}</span>
     </div>
   );
 }
 
 function ReadyCard({
-  startDate, packDone, packTotal, todoDone, todoTotal, setTab,
+  startDate, packDone, packTotal, todoDone, todoTotal, nextTodo, setTab,
 }: {
-  startDate: string; packDone: number; packTotal: number; todoDone: number; todoTotal: number; setTab?: (t: string) => void;
+  startDate: string; packDone: number; packTotal: number; todoDone: number; todoTotal: number; nextTodo: string; setTab?: (t: string) => void;
 }) {
   const days = Math.round((new Date(startDate + "T00:00:00").getTime() - new Date(todayISO() + "T00:00:00").getTime()) / 86400000);
   const total = packTotal + todoTotal;
   const done = packDone + todoDone;
   const pct = total ? Math.round((done / total) * 100) : 0;
-  const r = 30, c = 2 * Math.PI * r;
+  const r = 27, c = 2 * Math.PI * r;
 
   return (
-    <div style={{ ...cardStyle, display: "flex", alignItems: "center", gap: 18 }}>
-      <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden style={{ flexShrink: 0 }}>
-        <circle cx="38" cy="38" r={r} fill="none" stroke="var(--track)" strokeWidth="8" />
-        <circle cx="38" cy="38" r={r} fill="none" stroke="var(--good)" strokeWidth="8" strokeLinecap="round"
-          strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform="rotate(-90 38 38)" style={{ transition: "stroke-dashoffset 0.6s ease" }} />
-        <text x="38" y="43" textAnchor="middle" fontSize="16" fontWeight="700" fill="var(--ink)">{total ? `${pct}%` : "–"}</text>
+    <div className="fade-up" style={{ borderRadius: "var(--r-lg)", padding: 18, color: "#FFFFFF", background: "linear-gradient(135deg, #0F5E66 0%, #134B5F 55%, #1B3550 100%)", boxShadow: "var(--shadow-lg)", position: "relative", overflow: "hidden" }}>
+      <svg aria-hidden width="180" height="120" viewBox="0 0 180 120" style={{ position: "absolute", right: -20, top: -10, opacity: 0.18 }}>
+        <path d="M10 100C40 60 70 90 100 50S160 20 175 10" stroke="#FFFFFF" strokeWidth="2.5" strokeDasharray="6 7" fill="none" className="route-dash" />
+        <circle cx="175" cy="10" r="6" fill="#FFFFFF" />
       </svg>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: FONT_DISPLAY, fontSize: 19, fontWeight: 600 }}>
-          {total === 0 ? "Bereit machen" : pct === 100 ? "Alles startklar!" : "Reisevorbereitung"}
+      <div style={{ display: "flex", alignItems: "center", gap: 16, position: "relative" }}>
+        <div style={{ textAlign: "center", flexShrink: 0, minWidth: 64 }}>
+          <div style={{ fontFamily: FONT_DISPLAY, fontSize: 40, fontWeight: 800, lineHeight: 1, color: "#FFC98F" }}>{days}</div>
+          <div style={{ fontSize: 12, fontWeight: 700, opacity: 0.85, marginTop: 3 }}>{days === 1 ? "Tag noch" : "Tage noch"}</div>
         </div>
-        <div style={{ fontSize: 14, color: "var(--sub)", marginTop: 3, lineHeight: 1.45 }}>
-          {total === 0
-            ? <>Noch {days} Tage. Leg eine <LinkBtn onClick={() => setTab?.("packliste")}>Packliste</LinkBtn> an.</>
-            : <>{packTotal > 0 && <LinkBtn onClick={() => setTab?.("packliste")}>{packDone}/{packTotal} gepackt</LinkBtn>}{packTotal > 0 && todoTotal > 0 && " · "}{todoTotal > 0 && <LinkBtn onClick={() => setTab?.("vorabreise")}>{todoDone}/{todoTotal} erledigt</LinkBtn>}</>}
+        <div style={{ width: 1, alignSelf: "stretch", background: "rgba(255,255,255,0.2)" }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", opacity: 0.75 }}>
+            {total === 0 ? "Bereit machen" : pct === 100 ? "Alles startklar" : "Nächster Schritt"}
+          </div>
+          <div style={{ fontSize: 16, fontWeight: 800, marginTop: 3, lineHeight: 1.3 }}>
+            {total === 0 ? "Packliste anlegen" : pct === 100 ? "Ihr könnt los! 🎉" : nextTodo || "Weiter packen"}
+          </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+            <button onClick={() => setTab?.("packliste")} style={{ fontSize: 12.5, fontWeight: 700, padding: "5px 10px", borderRadius: 99, border: "none", background: "rgba(255,255,255,0.16)", color: "#FFFFFF" }}>🎒 {packDone}/{packTotal}</button>
+            <button onClick={() => setTab?.("vorabreise")} style={{ fontSize: 12.5, fontWeight: 700, padding: "5px 10px", borderRadius: 99, border: "none", background: "rgba(255,255,255,0.16)", color: "#FFFFFF" }}>✅ {todoDone}/{todoTotal}</button>
+          </div>
         </div>
+        <svg width="66" height="66" viewBox="0 0 66 66" role="img" aria-label={`${pct} Prozent vorbereitet`} style={{ flexShrink: 0 }}>
+          <circle cx="33" cy="33" r={r} fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="7" />
+          <circle cx="33" cy="33" r={r} fill="none" stroke="#5FD6CB" strokeWidth="7" strokeLinecap="round"
+            strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform="rotate(-90 33 33)" style={{ transition: "stroke-dashoffset 0.8s ease" }} />
+          <text x="33" y="38" textAnchor="middle" fontSize="14" fontWeight="800" fill="#FFFFFF">{total ? `${pct}%` : "–"}</text>
+        </svg>
       </div>
     </div>
   );
@@ -243,7 +267,7 @@ function ReadyCard({
 
 function LinkBtn({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
   return (
-    <button onClick={onClick} style={{ background: "none", border: "none", padding: 0, color: "var(--good)", fontWeight: 600, fontSize: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}>
+    <button onClick={onClick} style={{ background: "none", border: "none", padding: 0, color: "var(--aqua)", fontWeight: 700, fontSize: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}>
       {children}
     </button>
   );

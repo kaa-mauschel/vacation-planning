@@ -48,7 +48,7 @@ export default function ResetPasswordPage() {
           <div style={{ width: 40, height: 40, borderRadius: 12, background: "var(--primary)", color: "var(--primary-t)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Luggage size={20} color={STYLE.paper} />
           </div>
-          <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 22 }}>Neues Passwort</span>
+          <span style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 22 }}>Neues Passwort</span>
         </div>
 
         {success ? (

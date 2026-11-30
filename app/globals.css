@@ -1,69 +1,87 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Kaushan+Script&display=swap');
 
-/* ------------------------------------------------------------------
-   Design-Tokens
-   Alle Farben der App laufen über diese Variablen. Dadurch funktionieren
-   Themes (Hell / Blush / Nacht) überall, ohne dass Komponenten feste
-   Farbwerte kennen müssen.
-   ------------------------------------------------------------------ */
+/* ==================================================================
+   Designsystem "Wanderlust"
+   Eine Designsprache, zwei Modi: Dunkel (Standard) und Hell.
+   Alle Farben, Radien, Schatten und Schriften laufen über diese
+   Variablen – Komponenten kennen keine festen Farbwerte.
+   ================================================================== */
 :root {
-  --bg: #F5F3EE;        /* Seitenhintergrund */
-  --bg2: #ECE9E1;       /* leicht abgesetzte Flächen in Karten */
-  --card: #FFFFFF;      /* Karten */
+  /* Schrift */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-script: 'Kaushan Script', cursive;
+  /* Radien */
+  --r-sm: 12px; --r-md: 18px; --r-lg: 24px; --r-xl: 30px;
+
+  /* ---------- Hell: warmes Off-White, Sand, Salbei, Petrol ---------- */
+  --bg: #F7F3EC;        /* Seitenhintergrund (warmes Off-White) */
+  --bg2: #EEE7DA;       /* abgesetzte Flächen (Sand) */
+  --card: #FFFDF9;      /* Karten */
+  --card2: #F9F4EC;     /* Karten in Karten */
   --field: #FFFFFF;     /* Eingabefelder */
-  --ink: #1C2925;       /* Haupttext */
-  --sub: #4C5A54;       /* Sekundärtext */
-  --muted: #6E7872;     /* Hinweise, Meta-Infos (mind. 4.5:1 Kontrast) */
-  --faint: #B7BDB6;     /* Icons ohne Bedeutung, Platzhalter */
-  --line: #E4E1D8;      /* Rahmen, Trennlinien */
-  --soft: #E2EEE7;      /* sanft hervorgehobene Auswahl */
-  --soft-b: #A9C4B6;
-  --primary: #1C2925; --primary-t: #FFFFFF;
-  --accent: #E0674A;    /* Koralle – Hauptakzent */
-  --accent-soft: #FBE6DF;
-  --gold: #E8B547;
-  --good: #3D7A5E; --good2: #6FA88A;
-  --track: #E9E6DD; --stat: #F1EEE6;
-  --notebg: #FBF8EF; --noteline: #EFE7D2;
-  --h1: #CDE6DB; --h2: #E4F1EA; --h3: #EFF6F1; --deco: #9DC4B2;
-  --rowline: #EFECE4; --land: #DCE7D6; --mapbg1: #E9EFE3; --mapbg2: #DFE9E0;
-  --c1: #3D7A5E; --c2: #E0674A; --c3: #E8B547; --c4: #7E6FB0;
-  --danger: #C8524A; --danger-soft: #FBE9E7;
-  --shadow: 0 1px 2px rgba(28,41,37,0.04), 0 4px 16px rgba(28,41,37,0.06);
-  --shadow-lg: 0 2px 6px rgba(28,41,37,0.06), 0 16px 40px rgba(28,41,37,0.12);
-  --nav-bg: rgba(255,255,255,0.86);
+  --ink: #13212F;       /* Haupttext (tiefes Navy) */
+  --sub: #3E4F5E;       /* Sekundärtext */
+  --muted: #65727C;     /* Meta-Infos (≥ 4.5:1) */
+  --faint: #B8B1A3;     /* dekorative Icons */
+  --line: #E6DDCE;      /* Rahmen */
+  --soft: #E0ECE6;      /* sanfte Hervorhebung (Salbei) */
+  --soft-b: #9FC2B4;
+  --primary: #0F5E66; --primary-t: #FFFFFF;   /* Petrol */
+  --aqua: #1B8C8C;      /* Akzent für Links, aktive Zustände */
+  --accent: #D9704A;    /* warmes Sunset-Orange: Countdown, Highlights */
+  --accent-soft: #F8E4D9;
+  --heart: #E2445C;
+  --gold: #D9A441;
+  --good: #2F7D6B; --good2: #7FAE95;
+  --track: #EAE2D4; --stat: #F3EDE3;
+  --notebg: #FBF7EF; --noteline: #EDE3CF;
+  --h1: #D7E8E0; --h2: #E7F0EB; --h3: #F1F6F3; --deco: #9FC2B4;
+  --rowline: #EFE8DC; --land: #DCE7D6; --mapbg1: #E9EFE3; --mapbg2: #DFE9E0;
+  --c1: #2F7D6B; --c2: #D9704A; --c3: #D9A441; --c4: #6F6AB8;
+  --danger: #C2473F; --danger-soft: #FBE7E4;
+  --shadow: 0 1px 2px rgba(19,33,47,0.04), 0 6px 18px rgba(19,33,47,0.07);
+  --shadow-lg: 0 4px 10px rgba(19,33,47,0.08), 0 20px 44px rgba(19,33,47,0.16);
+  --nav-bg: rgba(255,253,249,0.88);
+  --glass: rgba(255,255,255,0.72);
+  --glass-line: rgba(19,33,47,0.08);
+  --chip: rgba(19,33,47,0.06);
   color-scheme: light;
 }
 
-[data-theme='blush'] {
-  --bg: #FBF3F6; --bg2: #F6E6EC; --card: #FFFFFF; --field: #FFFFFF;
-  --ink: #44263A; --sub: #6E4760; --muted: #8E6A80; --faint: #D6B9C7;
-  --line: #F1DCE5; --soft: #FADBE7; --soft-b: #E39CB8;
-  --primary: #A83E67; --primary-t: #FFF5F9;
-  --accent: #D45C8A; --accent-soft: #FBE1EB; --gold: #F0B07A;
-  --good: #B8507E; --good2: #E39CB8; --track: #F5E1EA; --stat: #F9EAF0;
-  --notebg: #FDF2F6; --noteline: #F5D9E4;
-  --h1: #F7CEDF; --h2: #FBE6EE; --h3: #FDF4F7; --deco: #E8A0C0;
-  --rowline: #F7E7EE; --land: #F4DBE7; --mapbg1: #F8E9F0; --mapbg2: #F4DEE9;
-  --c1: #C95E8B; --c2: #9C7BC8; --c3: #F2B880; --c4: #E76F8F;
-  --nav-bg: rgba(255,255,255,0.86);
-}
-
-[data-theme='nacht'] {
-  --bg: #111816; --bg2: #1C2522; --card: #18211E; --field: #111816;
-  --ink: #E9EEEA; --sub: #BAC5BF; --muted: #8E9A94; --faint: #4D5A55;
-  --line: #2A3530; --soft: #22392F; --soft-b: #3F6B57;
-  --primary: #E9EEEA; --primary-t: #111816;
-  --accent: #F08164; --accent-soft: #3A2620; --gold: #E8B547;
-  --good: #6FBF97; --good2: #4E9C78; --track: #26312D; --stat: #1F2926;
-  --notebg: #1C2522; --noteline: #2A3530;
-  --h1: #1F3A30; --h2: #1B2B25; --h3: #18211E; --deco: #3F6B57;
-  --rowline: #24302B; --land: #22332B; --mapbg1: #1A2420; --mapbg2: #1C2823;
-  --c1: #6FBF97; --c2: #F08164; --c3: #E8B547; --c4: #A99BDB;
-  --danger: #EF7B72; --danger-soft: #3A2220;
-  --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.25);
-  --shadow-lg: 0 2px 6px rgba(0,0,0,0.35), 0 16px 40px rgba(0,0,0,0.45);
-  --nav-bg: rgba(24,33,30,0.88);
+/* ---------- Dunkel: tiefes Navy/Petrol mit Aqua-Akzenten ---------- */
+[data-theme='dunkel'] {
+  --bg: #0A1520;
+  --bg2: #102030;
+  --card: #12222F;
+  --card2: #172B3A;
+  --field: #0E1C28;
+  --ink: #EEF4F6;
+  --sub: #BCCAD3;
+  --muted: #8FA1AE;
+  --faint: #3D5263;
+  --line: #20364A;
+  --soft: #123A40;
+  --soft-b: #2F7B7A;
+  --primary: #5FD6CB; --primary-t: #06222A;
+  --aqua: #5FD6CB;
+  --accent: #FFB067;
+  --accent-soft: #3A2A1C;
+  --heart: #FF6B81;
+  --gold: #F2C46D;
+  --good: #5FD6CB; --good2: #2FA399;
+  --track: #1D3245; --stat: #152838;
+  --notebg: #102030; --noteline: #20364A;
+  --h1: #143A40; --h2: #12303A; --h3: #12222F; --deco: #2F7B7A;
+  --rowline: #1B2F41; --land: #1A3340; --mapbg1: #0F1E2B; --mapbg2: #12242F;
+  --c1: #5FD6CB; --c2: #FFB067; --c3: #F2C46D; --c4: #A99BFF;
+  --danger: #FF8A80; --danger-soft: #3A1E22;
+  --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 8px 22px rgba(0,0,0,0.3);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,0.4), 0 22px 50px rgba(0,0,0,0.5);
+  --nav-bg: rgba(12,25,36,0.88);
+  --glass: rgba(238,244,246,0.08);
+  --glass-line: rgba(238,244,246,0.14);
+  --chip: rgba(238,244,246,0.08);
   color-scheme: dark;
 }
 
@@ -74,7 +92,7 @@ html, body {
   padding: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -82,7 +100,8 @@ html, body {
   transition: background 0.2s ease;
 }
 
-h1, h2, h3, .display { font-family: 'Fraunces', Georgia, serif; letter-spacing: -0.01em; }
+h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em; }
+.script { font-family: var(--font-script); font-weight: 400; letter-spacing: 0; }
 
 input, textarea, button, select { font-family: inherit; color: inherit; }
 input, textarea, select { background: var(--field); color: var(--ink); }
@@ -126,7 +145,7 @@ input, select, textarea { transition: border-color 0.15s ease, box-shadow 0.15s 
 }
 
 /* Leaflet-Karte an das Theme anpassen */
-[data-theme='nacht'] .leaflet-tile-pane { filter: brightness(0.75) invert(1) hue-rotate(180deg) saturate(0.5); }
+[data-theme='dunkel'] .leaflet-tile-pane { filter: brightness(0.75) invert(1) hue-rotate(180deg) saturate(0.5); }
 .leaflet-container { font-family: inherit !important; }
 
 /* iOS zoomt bei Eingabefeldern unter 16px automatisch hinein – das verhindern wir
@@ -138,3 +157,30 @@ input, select, textarea { transition: border-color 0.15s ease, box-shadow 0.15s 
 /* Leaflet nutzt sehr hohe z-index-Werte – ohne eigene Ebene würde die Karte beim
    Scrollen über der Navigationsleiste liegen. */
 .leaflet-container { isolation: isolate; z-index: 0; }
+
+
+/* ---------- Kleine, liebevolle Bewegungen ---------- */
+.lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+@media (hover: hover) { .lift:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); } }
+.lift:active { transform: scale(0.98); }
+
+@keyframes heartPop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.heart-pop { animation: heartPop 0.35s ease; }
+
+@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.floaty { animation: floaty 3.5s ease-in-out infinite; }
+
+@keyframes dash { to { stroke-dashoffset: -40; } }
+.route-dash { animation: dash 2.4s linear infinite; }
+
+.stagger > * { animation: fadeUp 0.4s ease both; }
+.stagger > *:nth-child(2) { animation-delay: 0.05s; }
+.stagger > *:nth-child(3) { animation-delay: 0.1s; }
+.stagger > *:nth-child(4) { animation-delay: 0.15s; }
+.stagger > *:nth-child(5) { animation-delay: 0.2s; }
+.stagger > *:nth-child(6) { animation-delay: 0.25s; }
+.stagger > *:nth-child(n+7) { animation-delay: 0.3s; }
+
+.hscroll { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.hscroll > * { scroll-snap-align: start; flex-shrink: 0; }
+.hscroll::-webkit-scrollbar { display: none; }

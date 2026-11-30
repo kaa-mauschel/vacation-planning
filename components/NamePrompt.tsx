@@ -41,7 +41,7 @@ export default function NamePrompt() {
         <div style={{ width: 48, height: 48, borderRadius: "50%", background: STYLE.paperDim, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 14px" }}>
           <User size={22} color={STYLE.accent} />
         </div>
-        <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19 }}>Wie sollen wir dich nennen?</div>
+        <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>Wie sollen wir dich nennen?</div>
         <p style={{ fontSize: 13, color: "var(--sub)", marginTop: 6, marginBottom: 16 }}>
           Damit dich die App persönlich begrüßen kann und deine Mitreisenden sehen, wer mitplant.
           Ein Profilbild kannst du danach in den Einstellungen ergänzen.
