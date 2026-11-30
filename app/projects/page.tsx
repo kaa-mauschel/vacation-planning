@@ -8,8 +8,12 @@ import { STYLE, FONT_DISPLAY, FONT_SCRIPT, cardStyle, inputStyle, labelStyle, bt
 import type { Project } from "@/lib/types";
 import { Plus, UserPlus, ChevronRight, Search, X, CalendarDays, Home, Compass, Map as MapIcon, Heart, Menu, ArrowRight } from "lucide-react";
 import FloatingNav from "@/components/FloatingNav";
-import { Clock, Leaf } from "lucide-react";
-import { INSPIRATIONS, useFavoriteInspirations, type Inspiration } from "@/lib/inspiration";
+import { Leaf } from "lucide-react";
+import { useDreams, DREAM_CATEGORIES, type Dream } from "@/lib/dreams";
+import DreamSheet from "@/components/DreamSheet";
+
+// Vorbelegung für "Neue Reise" (z. B. aus einem Traumziel)
+type TripPreset = { title: string; emoji: string; image?: string; dreamId?: string };
 import NamePrompt from "@/components/NamePrompt";
 import Sheet from "@/components/Sheet";
 import TripForm from "@/components/TripForm";
@@ -56,8 +60,9 @@ export default function ProjectsPage() {
   const [prep, setPrep] = useState<{ done: number; total: number } | null>(null);
   const { favs, toggle: toggleFav } = useFavoriteTrips();
   const [view, setView] = useState<"home" | "saved">("home");
-  const [preset, setPreset] = useState<Inspiration | null>(null);
-  const { favs: inspoFavs, toggle: toggleInspo } = useFavoriteInspirations();
+  const [preset, setPreset] = useState<TripPreset | null>(null);
+  const dreams = useDreams();
+  const [dreamEdit, setDreamEdit] = useState<Dream | "new" | null>(null);
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
@@ -274,11 +279,24 @@ export default function ProjectsPage() {
           <EmptyState onNew={() => setShowNew(true)} onJoin={() => setShowJoin(true)} />
         ) : (
           <>
-            {/* ---------- Für dich entdeckt (Inspirations-Karussell) ---------- */}
+            {/* ---------- Traumziele (Wunschliste) ---------- */}
             {view === "home" && category === "alle" && (
               <section style={{ marginTop: 28 }}>
-                <SectionHead title="Für dich entdeckt" action={<AllLink onClick={() => setView("saved")} />} />
-                <InspoCarousel favs={inspoFavs} onFav={toggleInspo} onOpen={(i) => setPreset(i)} />
+                <SectionHead
+                  title="Deine Traumziele"
+                  action={
+                    <button onClick={() => setDreamEdit("new")} style={{ border: "none", background: "none", padding: "6px 0", color: "var(--aqua)", fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
+                      <Plus size={17} strokeWidth={2.6} /> Hinzufügen
+                    </button>
+                  }
+                />
+                <DreamCarousel
+                  dreams={dreams.dreams}
+                  loaded={dreams.loaded}
+                  onAdd={() => setDreamEdit("new")}
+                  onEdit={(d) => setDreamEdit(d)}
+                  onPlan={(d) => setPreset({ title: d.name, emoji: DREAM_CATEGORIES.find((c) => c.id === d.category)?.emoji || "🧳", image: d.image, dreamId: d.id })}
+                />
               </section>
             )}
 
@@ -293,19 +311,16 @@ export default function ProjectsPage() {
             {view === "saved" && (
               <section style={{ marginTop: 8 }}>
                 <SectionHead title="Gespeichert" icon={<Spot name="favorit" size={28} />} />
-                {favIdeas.length === 0 && favs.length === 0 && inspoFavs.length === 0 && (
+                {favIdeas.length === 0 && favs.length === 0 && (
                   <div style={{ ...cardStyle, display: "flex", alignItems: "center", gap: 14, padding: 16 }}>
                     <Spot name="favorit" size={46} />
-                    <span style={{ fontSize: 14.5, color: "var(--sub)", lineHeight: 1.45 }}>Tippe auf ein Herz – bei einer Reise, einer Idee oder einer Empfehlung –, dann findest du sie hier wieder.</span>
+                    <span style={{ fontSize: 14.5, color: "var(--sub)", lineHeight: 1.45 }}>Tippe auf ein Herz – bei einer Reise oder einer Idee –, dann findest du sie hier wieder.</span>
                   </div>
                 )}
-                {(projects.some((p) => favs.includes(p.id)) || inspoFavs.length > 0) && (
+                {projects.some((p) => favs.includes(p.id)) && (
                   <div className="hscroll" style={{ margin: "0 -20px", padding: "2px 20px 8px" }}>
                     {projects.filter((p) => favs.includes(p.id)).map((p) => (
                       <TripCard key={p.id} project={p} image={coverOf(p)} fav onFav={() => toggleFav(p.id)} onClick={() => open(p)} />
-                    ))}
-                    {INSPIRATIONS.filter((i) => inspoFavs.includes(i.id)).map((i) => (
-                      <PhotoTile key={i.id} image={i.image} title={i.title} sub={i.meta} badge={i.label} fav onFav={() => toggleInspo(i.id)} onClick={() => setPreset(i)} />
                     ))}
                   </div>
                 )}
@@ -397,7 +412,26 @@ export default function ProjectsPage() {
         ]}
       />
 
-      {(showNew || preset) && <NewProjectSheet preset={preset} onClose={() => { setShowNew(false); setPreset(null); }} onCreated={(id) => router.push(`/projects/${id}`)} userId={user.id} />}
+      {(showNew || preset) && (
+        <NewProjectSheet
+          preset={preset}
+          onClose={() => { setShowNew(false); setPreset(null); }}
+          onCreated={async (id) => {
+            if (preset?.dreamId) { try { await dreams.update(preset.dreamId, { planned: true }); } catch {} }
+            router.push(`/projects/${id}`);
+          }}
+          userId={user.id}
+        />
+      )}
+      {dreamEdit && (
+        <DreamSheet
+          initial={dreamEdit === "new" ? undefined : dreamEdit}
+          onUpload={dreams.uploadImage}
+          onSave={async (d) => { if (dreamEdit === "new") await dreams.add(d); else await dreams.update(dreamEdit.id, d); }}
+          onDelete={dreamEdit === "new" ? undefined : async () => { await dreams.remove(dreamEdit.id); }}
+          onClose={() => setDreamEdit(null)}
+        />
+      )}
       {showJoin && <JoinProjectSheet onClose={() => setShowJoin(false)} onJoined={(id) => (id ? router.push(`/projects/${id}`) : loadProjects())} />}
     </div>
   );
@@ -506,9 +540,40 @@ function TripCard({ project: p, image, fav, onFav, onClick }: { project: Project
   return <PhotoTile image={image} title={p.name} sub={p.start_date ? fmtRange(p.start_date, p.end_date) : "Noch kein Termin"} badge={badge} fav={fav} onFav={onFav} onClick={onClick} width={132} height={176} compact />;
 }
 
-// "Für dich entdeckt": große Fotokarten zum Wischen, mit Punkten darunter
-function InspoCarousel({ favs, onFav, onOpen }: { favs: string[]; onFav: (id: string) => void; onOpen: (i: Inspiration) => void }) {
+// Traumziele: große Karten zum Wischen (Foto oder Illustration), mit Punkten darunter
+const DREAM_TINTS: Record<string, string> = {
+  strand: "linear-gradient(150deg, #1B8C8C 0%, #0F4C5C 100%)",
+  natur: "linear-gradient(150deg, #2F7D6B 0%, #133F45 100%)",
+  stadt: "linear-gradient(150deg, #4A5F8C 0%, #1D2B4A 100%)",
+  kultur: "linear-gradient(150deg, #6F5FA8 0%, #2B2550 100%)",
+  roadtrip: "linear-gradient(150deg, #C2683F 0%, #4A2A20 100%)",
+  wellness: "linear-gradient(150deg, #B85A7A 0%, #4A2236 100%)",
+};
+
+function DreamCarousel({ dreams, loaded, onAdd, onEdit, onPlan }: { dreams: Dream[]; loaded: boolean; onAdd: () => void; onEdit: (d: Dream) => void; onPlan: (d: Dream) => void }) {
   const [index, setIndex] = useState(0);
+  if (!loaded) return <div className="skeleton" style={{ height: 230, borderRadius: 26 }} />;
+
+  if (dreams.length === 0) {
+    return (
+      <button onClick={onAdd} className="lift fade-up" style={{ position: "relative", width: "100%", height: 210, borderRadius: 26, overflow: "hidden", border: "1px solid var(--line)", background: "linear-gradient(150deg, var(--card2), var(--card))", padding: 0, textAlign: "left", color: "var(--ink)", boxShadow: "var(--shadow)" }}>
+        <svg aria-hidden width="100%" height="100%" viewBox="0 0 360 210" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0, opacity: 0.5 }}>
+          <path d="M20 180C90 120 160 170 230 90S330 40 350 20" stroke="var(--aqua)" strokeWidth="2.5" strokeDasharray="6 9" fill="none" className="route-dash" />
+        </svg>
+        <span style={{ position: "absolute", right: 18, top: 18, display: "flex", gap: 6 }}>
+          <Spot name="strand" size={44} /><Spot name="natur" size={44} /><Spot name="stadt" size={44} />
+        </span>
+        <span style={{ position: "absolute", left: 20, right: 20, bottom: 20 }}>
+          <span style={{ display: "block", fontFamily: FONT_DISPLAY, fontSize: 22, fontWeight: 800, letterSpacing: "-0.02em" }}>Wohin träumst du dich?</span>
+          <span style={{ display: "block", fontSize: 14, color: "var(--sub)", marginTop: 6, lineHeight: 1.45 }}>Sammle Orte, die du unbedingt noch sehen willst – mit Foto oder einfach als Idee.</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 12, padding: "9px 14px", borderRadius: 99, background: "var(--primary)", color: "var(--primary-t)", fontSize: 14, fontWeight: 800 }}>
+            <Plus size={16} strokeWidth={2.8} /> Erstes Traumziel
+          </span>
+        </span>
+      </button>
+    );
+  }
+
   return (
     <div>
       <div
@@ -520,36 +585,50 @@ function InspoCarousel({ favs, onFav, onOpen }: { favs: string[]; onFav: (id: st
         }}
         style={{ margin: "0 -20px", padding: "2px 20px 6px", scrollPaddingLeft: 20 }}
       >
-        {INSPIRATIONS.map((i) => (
-          <div key={i.id} className="lift" role="link" tabIndex={0} onClick={() => onOpen(i)} onKeyDown={(e) => { if (e.key === "Enter") onOpen(i); }}
-            style={{ position: "relative", width: "min(88vw, 600px)", height: 230, borderRadius: 26, overflow: "hidden", cursor: "pointer", background: "var(--bg2)", boxShadow: "var(--shadow-lg)" }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={i.image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-            <span style={{ position: "absolute", inset: 0, background: photoScrimBottom }} />
-            <span style={{ position: "absolute", top: 14, left: 14, right: 14, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#FFD8B0", color: "#3A2412", fontSize: 12.5, fontWeight: 800, padding: "6px 11px", borderRadius: 99 }}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="#3A2412" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.2 22 12 18l-6.2 4 1.5-7.7L2 9.6 9 9z" /></svg>
-                {i.label}
-              </span>
-              <HeartButton active={favs.includes(i.id)} onToggle={() => onFav(i.id)} label={favs.includes(i.id) ? "Nicht mehr merken" : "Empfehlung merken"} onPhoto size={42} />
-            </span>
-            <span style={{ position: "absolute", left: 18, right: 18, bottom: 16, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, color: "#FFFFFF" }}>
-              <span style={{ minWidth: 0 }}>
-                <span style={{ display: "block", fontFamily: FONT_DISPLAY, fontSize: 23, fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.02em" }}>{i.title}</span>
-                <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13.5, fontWeight: 600, opacity: 0.92, marginTop: 8 }}>
-                  <Clock size={15} /> {i.meta.split(" · ")[0]} <span aria-hidden>·</span> <Leaf size={15} /> {i.meta.split(" · ")[1]}
+        {dreams.map((d) => {
+          const cat = DREAM_CATEGORIES.find((c) => c.id === d.category);
+          return (
+            <div key={d.id} className="lift" role="link" tabIndex={0} onClick={() => onEdit(d)} onKeyDown={(e) => { if (e.key === "Enter") onEdit(d); }}
+              style={{ position: "relative", width: "min(88vw, 600px)", height: 230, borderRadius: 26, overflow: "hidden", cursor: "pointer", background: d.image ? "var(--bg2)" : DREAM_TINTS[d.category] || DREAM_TINTS.strand, boxShadow: "var(--shadow-lg)" }}>
+              {d.image ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={d.image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                  <span style={{ position: "absolute", inset: 0, background: photoScrimBottom }} />
+                </>
+              ) : (
+                <span aria-hidden className="floaty" style={{ position: "absolute", right: 22, top: 40, display: "flex" }}>
+                  <Spot name={d.category} size={104} />
+                </span>
+              )}
+              <span style={{ position: "absolute", top: 14, left: 14, display: "flex", gap: 6 }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#FFD8B0", color: "#3A2412", fontSize: 12.5, fontWeight: 800, padding: "6px 11px", borderRadius: 99 }}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="#3A2412" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.2 22 12 18l-6.2 4 1.5-7.7L2 9.6 9 9z" /></svg>
+                  {d.planned ? "Geplant" : "Traumziel"}
                 </span>
               </span>
-              <span aria-hidden style={{ width: 46, height: 46, borderRadius: "50%", background: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, boxShadow: "0 4px 14px rgba(0,0,0,0.25)" }}>
-                <ArrowRight size={21} color="#13212F" strokeWidth={2.4} />
+              <span style={{ position: "absolute", left: 18, right: 18, bottom: 16, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, color: "#FFFFFF" }}>
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: "block", fontFamily: FONT_DISPLAY, fontSize: 23, fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.02em", maxWidth: d.image ? "100%" : "62%" }}>{d.name}</span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13.5, fontWeight: 600, opacity: 0.92, marginTop: 8 }}>
+                    <Leaf size={15} /> {cat?.label}{d.note ? ` · ${d.note}` : ""}
+                  </span>
+                </span>
+                <button onClick={(e) => { e.stopPropagation(); onPlan(d); }} aria-label={`${d.name} als Reise planen`} title="Als Reise planen"
+                  style={{ width: 46, height: 46, borderRadius: "50%", border: "none", background: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, boxShadow: "0 4px 14px rgba(0,0,0,0.25)" }}>
+                  <ArrowRight size={21} color="#13212F" strokeWidth={2.4} />
+                </button>
               </span>
-            </span>
-          </div>
-        ))}
+            </div>
+          );
+        })}
+        <button onClick={onAdd} className="lift" style={{ width: 150, height: 230, borderRadius: 26, border: "1.5px dashed var(--soft-b)", background: "transparent", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, color: "var(--ink)", fontSize: 14.5, fontWeight: 700 }}>
+          <Plus size={32} strokeWidth={1.8} /> Traumziel
+        </button>
       </div>
       <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 8 }} aria-hidden>
-        {INSPIRATIONS.map((i, n) => (
-          <span key={i.id} style={{ width: n === index ? 20 : 7, height: 7, borderRadius: 7, background: n === index ? "var(--aqua)" : "var(--faint)", transition: "all 0.25s ease" }} />
+        {[...dreams, null].map((d, n) => (
+          <span key={d?.id || "add"} style={{ width: n === index ? 20 : 7, height: 7, borderRadius: 7, background: n === index ? "var(--aqua)" : "var(--faint)", transition: "all 0.25s ease" }} />
         ))}
       </div>
     </div>
@@ -574,10 +653,10 @@ function EmptyState({ onNew, onJoin }: { onNew: () => void; onJoin: () => void }
   );
 }
 
-function NewProjectSheet({ onClose, onCreated, userId, preset }: { onClose: () => void; onCreated: (id: string) => void; userId: string; preset?: Inspiration | null }) {
+function NewProjectSheet({ onClose, onCreated, userId, preset }: { onClose: () => void; onCreated: (id: string) => void | Promise<void>; userId: string; preset?: TripPreset | null }) {
   return (
-    <Sheet onClose={onClose} title={preset ? "Reise aus Empfehlung" : "Neue Reise"}>
-      {preset && (
+    <Sheet onClose={onClose} title={preset ? "Traumziel planen" : "Neue Reise"}>
+      {preset?.image && (
         <div style={{ position: "relative", height: 120, borderRadius: 18, overflow: "hidden", marginBottom: 16 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={preset.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -597,11 +676,11 @@ function NewProjectSheet({ onClose, onCreated, userId, preset }: { onClose: () =
             .single();
           if (error) return `Fehler beim Speichern: ${error.message}`;
           const id = (data as { id: string }).id;
-          if (preset) {
-            // Titelbild der Empfehlung übernehmen (gleicher Mechanismus wie "Titelbild wählen")
+          if (preset?.image) {
+            // Foto des Traumziels als Titelbild übernehmen (gleicher Mechanismus wie "Titelbild wählen")
             await supabase.from("items").insert({ project_id: id, section: "cover", data: { url: preset.image }, position: 0, created_by: userId });
           }
-          onCreated(id);
+          await onCreated(id);
           return null;
         }}
       />
