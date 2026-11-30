@@ -80,7 +80,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, background: "linear-gradient(180deg, rgba(6,16,26,0.45) 0%, rgba(6,16,26,0.25) 40%, var(--bg) 100%), url(/covers/bucht.jpg) center 40% / cover no-repeat" }}>
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, background: "linear-gradient(180deg, rgba(6,16,26,0.45) 0%, rgba(6,16,26,0.25) 40%, var(--bg) 100%), url(/covers/wasserfall-see.jpg) center 45% / cover no-repeat" }}>
       <div style={{ width: "100%", maxWidth: 400 }}>
         <div style={{ textAlign: "center", marginBottom: 24 }}>
           <div style={{ fontFamily: "var(--font-script)", fontSize: 30, color: "#8BEFE4", textShadow: "0 2px 12px rgba(0,0,0,0.4)" }}>Good Trips</div>

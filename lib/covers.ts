@@ -14,6 +14,10 @@ import { categoryOf } from "@/components/Illustrations";
 export const COVER_SECTION = "cover";
 
 export const PRESET_COVERS = [
+  { id: "wasserfall-see", label: "Wasserfälle am See", src: "/covers/wasserfall-see.jpg", thumb: "/covers/wasserfall-see-sm.jpg" },
+  { id: "blaues-auge", label: "Türkiser Fluss", src: "/covers/blaues-auge.jpg", thumb: "/covers/blaues-auge-sm.jpg" },
+  { id: "sup-bucht", label: "Glasklare Bucht", src: "/covers/sup-bucht.jpg", thumb: "/covers/sup-bucht-sm.jpg" },
+  { id: "holzsteg", label: "Holzsteg über Seen", src: "/covers/holzsteg.jpg", thumb: "/covers/holzsteg-sm.jpg" },
   { id: "bucht", label: "Mittelmeer-Bucht", src: "/covers/bucht.jpg", thumb: "/covers/bucht-sm.jpg" },
   { id: "bergtal", label: "Bergtal", src: "/covers/bergtal.jpg", thumb: "/covers/bergtal-sm.jpg" },
   { id: "altstadt", label: "Altstadt am Kanal", src: "/covers/altstadt.jpg", thumb: "/covers/altstadt-sm.jpg" },

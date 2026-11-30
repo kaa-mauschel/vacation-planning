@@ -17,11 +17,12 @@ export type Inspiration = {
 };
 
 export const INSPIRATIONS: Inspiration[] = [
-  { id: "buchten", title: "Türkise Buchten am Mittelmeer", meta: "7 Tage · Strand & Entspannung", label: "Top Tipp", image: "/covers/bucht.jpg", emoji: "🏝️", spot: "strand" },
-  { id: "pyrenaeen", title: "Wandern in den Pyrenäen", meta: "6 Tage · Natur & Berge", label: "Beliebt", image: "/covers/bergtal.jpg", emoji: "🏔️", spot: "natur" },
+  { id: "plitvice", title: "Wasserfälle der Plitvicer Seen", meta: "3 Tage · Natur & Wandern", label: "Top Tipp", image: "/covers/wasserfall-see.jpg", emoji: "🎒", spot: "natur" },
+  { id: "blaues-auge", title: "Das Blaue Auge in Albanien", meta: "2 Tage · Natur & Abenteuer", label: "Geheimtipp", image: "/covers/blaues-auge.jpg", emoji: "🚐", spot: "roadtrip" },
+  { id: "sup", title: "Mit dem SUP durch glasklare Buchten", meta: "7 Tage · Strand & Aktiv", label: "Beliebt", image: "/covers/sup-bucht.jpg", emoji: "🏝️", spot: "strand" },
+  { id: "buchten", title: "Türkise Buchten am Mittelmeer", meta: "7 Tage · Strand & Entspannung", label: "Beliebt", image: "/covers/bucht.jpg", emoji: "🏖️", spot: "strand" },
+  { id: "pyrenaeen", title: "Wandern in den Pyrenäen", meta: "6 Tage · Natur & Berge", label: "Top Tipp", image: "/covers/bergtal.jpg", emoji: "🏔️", spot: "natur" },
   { id: "elsass", title: "Fachwerk & Genuss im Elsass", meta: "3 Tage · Stadt & Kultur", label: "Geheimtipp", image: "/covers/altstadt.jpg", emoji: "🏛️", spot: "kultur" },
-  { id: "wasserfaelle", title: "Wasserfälle & wilde Wälder", meta: "4 Tage · Natur & Abenteuer", label: "Geheimtipp", image: "/covers/wasserfall.jpg", emoji: "🎒", spot: "roadtrip" },
-  { id: "seen", title: "Frühling an stillen Seen", meta: "5 Tage · Natur & Auszeit", label: "Beliebt", image: "/covers/see.jpg", emoji: "🧘", spot: "wellness" },
 ];
 
 const KEY = "urlaubsplaner-fav-inspo";

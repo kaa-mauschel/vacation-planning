@@ -134,7 +134,7 @@ export default function ProjectsPage() {
   }
 
   const open = (p: Project) => router.push(`/projects/${p.id}`);
-  const heroImage = hero ? coverOf(hero) : "/covers/bucht.jpg";
+  const heroImage = hero ? coverOf(hero) : "/covers/wasserfall-see.jpg";
 
   return (
     <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: "calc(120px + env(safe-area-inset-bottom))" }}>
