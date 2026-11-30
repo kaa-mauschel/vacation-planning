@@ -112,22 +112,28 @@ export default function Uebersicht({ projectId, startDate, endDate, setTab }: { 
       />
 
       {favoriten.length > 0 && (
-        <div style={cardStyle}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ ...cardStyle, padding: "16px 0 14px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px" }}>
             <SectionTitle spot="favorit" text="Eure Favoriten" />
-            <span style={{ fontSize: 13, fontWeight: 700, color: "var(--heart)" }}>♥ {favoriten.length}</span>
+            <button onClick={() => setTab?.(favoriten[0].tab)} style={{ border: "none", background: "none", color: "var(--aqua)", fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap" }}>Alle {favoriten.length} ›</button>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 10 }}>
-            {favoriten.map(({ it, tab, spot }) => (
-              <button key={it.id} onClick={() => setTab?.(tab)} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "8px 4px", border: "none", background: "none", textAlign: "left", color: "var(--ink)", borderRadius: 12 }}>
-                <Spot name={spot} size={38} />
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: "block", fontWeight: 700, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.data.name}</span>
-                  {(it.data.type || it.data.note) && <span style={{ display: "block", fontSize: 12.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.data.type || it.data.note}</span>}
+          {/* kompakt: kleine Kacheln zum Wischen statt langer Liste */}
+          <div className="hscroll" style={{ gap: 10, padding: "12px 16px 2px", scrollPaddingInline: 16 }}>
+            {favoriten.slice(0, 10).map(({ it, tab, spot }) => (
+              <button key={it.id} onClick={() => setTab?.(tab)} className="lift"
+                style={{ width: 140, flexShrink: 0, padding: 12, borderRadius: 18, border: "1px solid var(--line)", background: "var(--card2)", textAlign: "left", color: "var(--ink)", display: "flex", flexDirection: "column", gap: 8 }}>
+                <span style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                  <Spot name={spot} size={34} />
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="var(--heart)" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" /></svg>
                 </span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--heart)" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" /></svg>
+                <span style={{ fontWeight: 700, fontSize: 13.5, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", minHeight: 34 }}>{it.data.name}</span>
               </button>
             ))}
+            {favoriten.length > 10 && (
+              <button onClick={() => setTab?.(favoriten[0].tab)} style={{ width: 100, flexShrink: 0, borderRadius: 18, border: "1.5px dashed var(--soft-b)", background: "transparent", color: "var(--aqua)", fontSize: 13.5, fontWeight: 800 }}>
+                +{favoriten.length - 10} weitere
+              </button>
+            )}
           </div>
         </div>
       )}
