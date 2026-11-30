@@ -39,7 +39,7 @@ function Merkliste() {
     if (id && merk.loaded) { const m = merk.items.find((x) => x.id === id); if (m) setEdit(m); }
   }, [params, merk.loaded, merk.items]);
 
-  if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }} />;
+  if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }}><AppNav /></div>;
 
   const activeTrips = trips.map((t) => t.project).filter((p) => tripStatus(p) !== "vergangen");
   const list = merk.items.filter((m) => (!art || m.art === art) && (!sammlung || (m.sammlungen || []).includes(sammlung)));

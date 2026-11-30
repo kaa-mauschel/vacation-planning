@@ -29,7 +29,7 @@ export default function ReisenPage() {
   const [showJoin, setShowJoin] = useState(false);
 
   useEffect(() => { if (!loading && !user) router.replace("/login"); }, [loading, user, router]);
-  if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }} />;
+  if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }}><AppNav /></div>;
 
   const count = (s: TripStatus | "alle") => (s === "alle" ? trips.length : trips.filter((t) => tripStatus(t.project) === s).length);
   const shown = (filter === "alle" ? trips : trips.filter((t) => tripStatus(t.project) === filter));

@@ -171,7 +171,7 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
   if (phase === "past") statusText = "Vorbei – schön war's";
 
   return (
-    <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: "calc(120px + env(safe-area-inset-bottom))" }}>
+    <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: "calc(100px + env(safe-area-inset-bottom))" }}>
       {/* Kopfbereich: Titelbild der Reise */}
       <header style={{ position: "relative", overflow: "hidden", color: "#FFFFFF", minHeight: compact ? 190 : 330, transition: "min-height 0.35s ease", background: "var(--bg2)" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}

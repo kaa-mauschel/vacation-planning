@@ -92,7 +92,7 @@ function Entdecken() {
       .filter((x) => x.score > 1).sort((a, b) => b.score - a.score).slice(0, 8).map((x) => x.d);
   }, [prefs.prefs]);
 
-  if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }} />;
+  if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }}><AppNav /></div>;
   const toggleI = (i: Interesse) => setF({ ...f, interessen: f.interessen.includes(i) ? f.interessen.filter((x) => x !== i) : [...f.interessen, i] });
 
   return (

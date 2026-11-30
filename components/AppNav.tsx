@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Home, Compass, Luggage, Heart, User } from "lucide-react";
 import FloatingNav from "./FloatingNav";
@@ -17,6 +18,8 @@ export const APP_TABS = [
 export default function AppNav() {
   const router = useRouter();
   const path = usePathname() || "";
+  // Alle Tabs vorab laden, damit der Wechsel sofort passiert
+  useEffect(() => { APP_TABS.forEach((t) => router.prefetch(t.href)); }, [router]);
   return (
     <FloatingNav
       label="Hauptnavigation"

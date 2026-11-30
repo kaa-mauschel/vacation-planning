@@ -115,7 +115,7 @@ export default function SettingsPage() {
     setStoredTabOrder(tabOrder);
   };
 
-  if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }} />;
+  if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }}><AppNav /></div>;
 
   return (
     <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: pageBottom }}>

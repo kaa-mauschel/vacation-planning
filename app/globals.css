@@ -190,3 +190,6 @@ input, select, textarea { transition: border-color 0.15s ease, box-shadow 0.15s 
 
 /* eigenes ✕ in der Suche – das des Browsers ausblenden */
 input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+
+/* Schnelle Reaktion auf Touch: kein Warten auf Doppeltipp-Zoom (iOS) */
+button, a, [role="link"], label { touch-action: manipulation; }

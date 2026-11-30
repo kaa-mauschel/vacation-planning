@@ -94,7 +94,7 @@ export default function StartPage() {
   const searchTermNice = searchTerm.charAt(0).toUpperCase() + searchTerm.slice(1);
   const heroImage = "/covers/wasserfall-see.jpg";
 
-  if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }} />;
+  if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }}><AppNav /></div>;
 
   return (
     <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: pageBottom }}>

@@ -130,4 +130,4 @@ export function Dots({ count, index }: { count: number; index: number }) {
 }
 
 export const mainPad = { maxWidth: 720, margin: "0 auto", padding: "0 20px" } as const;
-export const pageBottom = "calc(120px + env(safe-area-inset-bottom))";
+export const pageBottom = "calc(100px + env(safe-area-inset-bottom))";
