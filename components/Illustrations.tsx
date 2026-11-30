@@ -29,6 +29,7 @@ function Art({ name }: { name: SpotName }) {
       </>);
     case "natur":
       return (<>
+        <circle cx="38" cy="12" r="4" fill="#FFC23D" />
         <path d="M2 40L16 18l8 10 8-14 14 26z" fill="#5D8F7B" />
         <path d="M16 18l4 6-3-1-2 3-2-3zM32 14l5 7-3-1-2 3-3-3-2 1z" fill="#FFFFFF" />
         <path d="M2 40c10-4 18-2 24-3s14-2 20 3v6H2z" fill="#7CC07A" />
@@ -163,7 +164,15 @@ function Art({ name }: { name: SpotName }) {
   }
 }
 
-export default function Spot({ name, size = 52, ring = false }: { name: SpotName; size?: number; ring?: boolean }) {
+export default function Spot({ name, size = 52, ring = false, plain = false }: { name: SpotName; size?: number; ring?: boolean; plain?: boolean }) {
+  // "plain": nur die Illustration, ohne runden Sticker-Hintergrund (z. B. in Glas-Kacheln)
+  if (plain) {
+    return (
+      <svg aria-hidden="true" width={size} height={size} viewBox="0 0 48 48" style={{ flexShrink: 0, filter: "drop-shadow(0 3px 6px rgba(0,0,0,0.25))" }}>
+        <Art name={name} />
+      </svg>
+    );
+  }
   return (
     <span
       aria-hidden="true"
@@ -185,9 +194,10 @@ export default function Spot({ name, size = 52, ring = false }: { name: SpotName
 export const TRIP_CATEGORIES: { id: SpotName; label: string; emojis: string[] }[] = [
   { id: "strand", label: "Strände", emojis: ["🏖️", "🏝️", "🚢", "🌊"] },
   { id: "natur", label: "Natur", emojis: ["🏔️", "⛺", "🏕️", "🚲", "🎒", "⛷️"] },
-  { id: "stadt", label: "Städte", emojis: ["🏙️", "🌍", "🚆", "✈️"] },
-  { id: "roadtrip", label: "Roadtrips", emojis: ["🚐", "🚗"] },
-  { id: "wellness", label: "Auszeit", emojis: ["🧳"] },
+  { id: "stadt", label: "Städte", emojis: ["🏙️", "🚆"] },
+  { id: "kultur", label: "Kultur", emojis: ["🏛️", "🌍", "✈️"] },
+  { id: "roadtrip", label: "Abenteuer", emojis: ["🚐", "🚗"] },
+  { id: "wellness", label: "Wellness", emojis: ["🧘", "🧳"] },
 ];
 
 export function categoryOf(emoji: string): SpotName {

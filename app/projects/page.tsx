@@ -6,7 +6,10 @@ import { supabase } from "@/lib/supabaseClient";
 import { useUser } from "@/lib/useUser";
 import { STYLE, FONT_DISPLAY, FONT_SCRIPT, cardStyle, inputStyle, labelStyle, btnPrimary, btnSecondary, photoScrimBottom } from "@/lib/style";
 import type { Project } from "@/lib/types";
-import { Plus, UserPlus, ChevronRight, Search, X, CalendarDays, Home, Compass, Map as MapIcon, Bookmark, Menu } from "lucide-react";
+import { Plus, UserPlus, ChevronRight, Search, X, CalendarDays, Home, Compass, Map as MapIcon, Heart, Menu, ArrowRight } from "lucide-react";
+import FloatingNav from "@/components/FloatingNav";
+import { Clock, Leaf } from "lucide-react";
+import { INSPIRATIONS, useFavoriteInspirations, type Inspiration } from "@/lib/inspiration";
 import NamePrompt from "@/components/NamePrompt";
 import Sheet from "@/components/Sheet";
 import TripForm from "@/components/TripForm";
@@ -28,10 +31,11 @@ const IDEA_SECTIONS: Record<string, { tab: string; spot: SpotName; label: string
 };
 
 const CATEGORY_TILES: { id: SpotName; label: string }[] = [
+  { id: "strand", label: "Strände" },
   { id: "natur", label: "Natur" },
   { id: "stadt", label: "Städte" },
-  { id: "strand", label: "Strände" },
-  { id: "roadtrip", label: "Abenteuer" },
+  { id: "kultur", label: "Kultur" },
+  { id: "wellness", label: "Wellness" },
 ];
 
 type FavIdea = { id: string; project_id: string; section: string; data: any };
@@ -52,6 +56,8 @@ export default function ProjectsPage() {
   const [prep, setPrep] = useState<{ done: number; total: number } | null>(null);
   const { favs, toggle: toggleFav } = useFavoriteTrips();
   const [view, setView] = useState<"home" | "saved">("home");
+  const [preset, setPreset] = useState<Inspiration | null>(null);
+  const { favs: inspoFavs, toggle: toggleInspo } = useFavoriteInspirations();
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
@@ -131,23 +137,27 @@ export default function ProjectsPage() {
   const heroImage = hero ? coverOf(hero) : "/covers/bucht.jpg";
 
   return (
-    <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: "calc(110px + env(safe-area-inset-bottom))" }}>
+    <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: "calc(120px + env(safe-area-inset-bottom))" }}>
       <NamePrompt />
 
-      {/* ---------- "Explore the World": großes Foto mit Headline, Suche und Kategorien ---------- */}
-      <section style={{ position: "relative", overflow: "hidden", color: "#FFFFFF" }}>
+      {/* ---------- "Explore the World": großes Urlaubsfoto mit Headline ---------- */}
+      <section style={{ position: "relative", overflow: "hidden", color: "#FFFFFF", minHeight: 470 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={heroImage} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 40%" }} />
-        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(6,16,26,0.45) 0%, rgba(6,16,26,0.15) 28%, rgba(6,16,26,0.45) 55%, rgba(10,21,32,0.9) 86%, var(--bg) 100%)" }} />
-        <div style={{ position: "relative", maxWidth: 720, margin: "0 auto", padding: "calc(16px + env(safe-area-inset-top)) 20px 34px" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="#FFFFFF" role="img" aria-label="Good Trips" style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.35))", transform: "rotate(-12deg)" }}><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" /></svg>
-            <span style={{ display: "flex", gap: 8 }}>
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, rgba(6,16,26,0.55) 0%, rgba(6,16,26,0.1) 70%), linear-gradient(180deg, rgba(6,16,26,0.35) 0%, rgba(6,16,26,0) 30%, rgba(6,16,26,0.2) 70%, var(--bg) 100%)" }} />
+        <div style={{ position: "relative", maxWidth: 720, margin: "0 auto", padding: "calc(14px + env(safe-area-inset-top)) 20px 70px" }}>
+          {/* Flugzeug mit gestrichelter Route + Profil */}
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
+            <svg aria-hidden width="230" height="92" viewBox="0 0 230 92" style={{ marginLeft: -20, overflow: "visible" }}>
+              <path d="M0 50C30 40 50 30 70 26M92 24c20 2 26 14 18 18s-14-8-4-14 30-4 48 2 34 18 42 30c4 6-2 10-6 6s4-10 12-6" stroke="#FFFFFF" strokeOpacity="0.8" strokeWidth="2" strokeDasharray="6 7" fill="none" strokeLinecap="round" className="route-dash" />
+              <g transform="translate(82 22) rotate(-10)"><path d="M12 0l-18-6-2 2 10 5-8 2-3-2-2 1 3 3-2 3 2 1 3-2 8 1-9 6 2 2 18-7z" fill="#FFFFFF" /></g>
+            </svg>
+            <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <ThemeToggle onPhoto />
               <button
                 onClick={() => router.push("/settings")}
                 aria-label="Profil und Einstellungen"
-                style={{ width: 48, height: 48, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.9)", background: "#F2C9A8", padding: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", color: "#13212F", fontWeight: 800, fontSize: 17, boxShadow: "0 4px 14px rgba(0,0,0,0.3)" }}
+                style={{ width: 56, height: 56, borderRadius: "50%", border: "3px solid rgba(255,255,255,0.95)", background: "#F2C9A8", padding: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", color: "#13212F", fontWeight: 800, fontSize: 19, boxShadow: "0 6px 18px rgba(0,0,0,0.35)" }}
               >
                 {avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -157,84 +167,96 @@ export default function ProjectsPage() {
             </span>
           </div>
 
-          <div className="fade-up" style={{ marginTop: 70 }}>
-            {displayName && (
-              <div style={{ fontFamily: FONT_SCRIPT, fontSize: 22, color: "#8BEFE4", textShadow: "0 1px 12px rgba(0,0,0,0.45)", marginBottom: 2 }}>
-                {timeGreeting()}, {displayName}
-              </div>
-            )}
-            <h1 style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 50, lineHeight: 0.98, letterSpacing: "-0.035em", margin: 0, textShadow: "0 2px 22px rgba(0,0,0,0.35)" }}>
+          <div className="fade-up" style={{ marginTop: 18 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: FONT_SCRIPT, fontSize: 25, color: "#8BEFE4", textShadow: "0 1px 12px rgba(0,0,0,0.4)" }}>
+              Good Vibes. Great Trips.
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8BEFE4" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" /></svg>
+            </div>
+            <h1 style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 58, lineHeight: 0.95, letterSpacing: "-0.04em", margin: "4px 0 0", textShadow: "0 2px 24px rgba(0,0,0,0.35)" }}>
               Explore<br />the World
             </h1>
-            <p style={{ fontSize: 16, fontWeight: 500, margin: "12px 0 0", opacity: 0.92, textShadow: "0 1px 10px rgba(0,0,0,0.35)" }}>Deine nächste Reise beginnt hier.</p>
-          </div>
-
-          {/* Suche (Glas) */}
-          <div style={{ position: "relative", marginTop: 26 }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 12, height: 58, borderRadius: 29, padding: "0 8px 0 20px", background: "rgba(255,255,255,0.16)", border: "1px solid rgba(255,255,255,0.22)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)", boxShadow: "0 10px 30px rgba(0,0,0,0.25)" }}>
-              <Search size={20} color="#FFFFFF" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Wohin möchtest du reisen?"
-                aria-label="Reisen und gemerkte Orte durchsuchen"
-                className="on-photo-input"
-                style={{ flex: 1, minWidth: 0, border: "none", background: "transparent", outline: "none", boxShadow: "none", fontSize: 15.5, color: "#FFFFFF" }}
-              />
-              {query ? (
-                <button onClick={() => setQuery("")} aria-label="Suche leeren" style={{ width: 42, height: 42, borderRadius: "50%", border: "none", background: "rgba(255,255,255,0.2)", display: "flex", alignItems: "center", justifyContent: "center", color: "#FFFFFF" }}><X size={18} /></button>
-              ) : (
-                <span style={{ width: 42, height: 42, borderRadius: "50%", background: "rgba(255,255,255,0.88)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="#13212F" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z" /></svg>
-                </span>
-              )}
-            </label>
-            {searchHits && (
-              <div className="fade-up" style={{ position: "absolute", left: 0, right: 0, top: 66, zIndex: 20, ...cardStyle, padding: 6, color: "var(--ink)" }}>
-                {searchHits.length === 0 ? (
-                  <div style={{ padding: 14, fontSize: 14, color: "var(--muted)" }}>Nichts gefunden – probier einen anderen Begriff.</div>
-                ) : searchHits.map((h) => (
-                  <button key={h.key} onClick={() => router.push(h.href)} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: 10, border: "none", background: "none", borderRadius: 12, textAlign: "left", color: "var(--ink)" }}>
-                    <Spot name={h.spot} size={38} />
-                    <span style={{ minWidth: 0, flex: 1 }}>
-                      <span style={{ display: "block", fontWeight: 700, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.title}</span>
-                      <span style={{ display: "block", fontSize: 12.5, color: "var(--muted)" }}>{h.sub}</span>
-                    </span>
-                    <ChevronRight size={17} color="var(--faint)" />
-                  </button>
-                ))}
-              </div>
+            <p style={{ fontSize: 17, fontWeight: 500, margin: "14px 0 0", textShadow: "0 1px 10px rgba(0,0,0,0.4)", position: "relative", display: "inline-block" }}>
+              Deine nächste Reise <span style={{ position: "relative" }}>beginnt hier.
+                <svg aria-hidden width="100%" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" style={{ position: "absolute", left: 0, bottom: -7 }}>
+                  <path d="M2 5C30 1 70 1 98 4" stroke="#5FD6CB" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+                </svg>
+              </span>
+            </p>
+            {displayName && (
+              <div style={{ fontSize: 14, fontWeight: 600, marginTop: 16, opacity: 0.85, textShadow: "0 1px 8px rgba(0,0,0,0.4)" }}>{timeGreeting()}, {displayName} 👋</div>
             )}
-          </div>
-
-          {/* Kategorien als Glas-Kacheln (filtern "Meine Reisen") */}
-          <div className="stagger" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10, marginTop: 22 }}>
-            {CATEGORY_TILES.map((c) => {
-              const active = category === c.id;
-              return (
-                <button
-                  key={c.id}
-                  onClick={() => setCategory(active ? "alle" : c.id)}
-                  aria-pressed={active}
-                  className="lift"
-                  style={{
-                    display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "14px 4px 12px", borderRadius: 22,
-                    background: active ? "rgba(95,214,203,0.22)" : "rgba(255,255,255,0.1)",
-                    border: active ? "1.5px solid #5FD6CB" : "1px solid rgba(255,255,255,0.16)",
-                    boxShadow: active ? "0 0 22px rgba(95,214,203,0.35)" : "none",
-                    backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)",
-                    color: "#FFFFFF", fontSize: 13, fontWeight: 700,
-                  }}
-                >
-                  <Spot name={c.id} size={40} />
-                  {c.label}
-                </button>
-              );
-            })}
           </div>
         </div>
       </section>
+
+      {/* ---------- Suche + Kategorien (schieben sich über das Foto) ---------- */}
+      <div style={{ position: "relative", maxWidth: 720, margin: "-46px auto 0", padding: "0 20px", zIndex: 2 }}>
+        <div style={{ position: "relative" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 12, height: 62, borderRadius: 31, padding: "0 8px 0 22px", background: "color-mix(in srgb, var(--card2) 72%, transparent)", border: "1px solid var(--glass-line)", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", boxShadow: "var(--shadow-lg)" }}>
+            <Search size={21} color="var(--ink)" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Wohin möchtest du reisen?"
+              aria-label="Reisen und gemerkte Orte durchsuchen"
+              style={{ flex: 1, minWidth: 0, border: "none", background: "transparent", outline: "none", boxShadow: "none", fontSize: 16, color: "var(--ink)" }}
+            />
+            {query ? (
+              <button onClick={() => setQuery("")} aria-label="Suche leeren" style={{ width: 46, height: 46, borderRadius: "50%", border: "none", background: "var(--chip)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)" }}><X size={18} /></button>
+            ) : (
+              <span style={{ width: 48, height: 48, borderRadius: "50%", background: "#5FD6CB", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 16px rgba(95,214,203,0.45)" }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="#06222A" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z" /></svg>
+              </span>
+            )}
+          </label>
+          {searchHits && (
+            <div className="fade-up" style={{ position: "absolute", left: 0, right: 0, top: 70, zIndex: 20, ...cardStyle, padding: 6, color: "var(--ink)" }}>
+              {searchHits.length === 0 ? (
+                <div style={{ padding: 14, fontSize: 14, color: "var(--muted)" }}>Nichts gefunden – probier einen anderen Begriff.</div>
+              ) : searchHits.map((h) => (
+                <button key={h.key} onClick={() => router.push(h.href)} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: 10, border: "none", background: "none", borderRadius: 12, textAlign: "left", color: "var(--ink)" }}>
+                  <Spot name={h.spot} size={38} />
+                  <span style={{ minWidth: 0, flex: 1 }}>
+                    <span style={{ display: "block", fontWeight: 700, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.title}</span>
+                    <span style={{ display: "block", fontSize: 12.5, color: "var(--muted)" }}>{h.sub}</span>
+                  </span>
+                  <ChevronRight size={17} color="var(--faint)" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Kategorien: kleine Illustrationen in Kacheln (filtern "Meine Reisen") */}
+        <div className="stagger" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 8, marginTop: 18 }}>
+          {CATEGORY_TILES.map((c) => {
+            const active = category === c.id;
+            return (
+              <button
+                key={c.id}
+                onClick={() => setCategory(active ? "alle" : c.id)}
+                aria-pressed={active}
+                className="lift"
+                style={{
+                  display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "12px 2px 10px", borderRadius: 22, minWidth: 0,
+                  background: active ? "color-mix(in srgb, var(--aqua) 18%, var(--card))" : "var(--card)",
+                  border: active ? "1.5px solid var(--aqua)" : "1px solid var(--line)",
+                  boxShadow: active ? "0 0 20px color-mix(in srgb, var(--aqua) 35%, transparent)" : "var(--shadow)",
+                  color: "var(--ink)", fontSize: 12.5, fontWeight: 700,
+                }}
+              >
+                {c.id === "wellness" ? (
+                  <svg aria-hidden width="40" height="40" viewBox="0 0 48 48" fill="none" stroke="var(--ink)" strokeWidth="2.6" strokeLinejoin="round"><path d="M24 39s-14-8.5-14-19a7.5 7.5 0 0114-3.8A7.5 7.5 0 0138 20c0 10.5-14 19-14 19z" /></svg>
+                ) : (
+                  <Spot name={c.id} size={40} plain />
+                )}
+                <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       <main style={{ maxWidth: 720, margin: "0 auto", padding: "0 20px" }}>
         {loadingProjects ? (
@@ -251,38 +273,69 @@ export default function ProjectsPage() {
           <EmptyState onNew={() => setShowNew(true)} onJoin={() => setShowJoin(true)} />
         ) : (
           <>
-            {/* ---------- Für dich entdeckt: die nächste Reise ---------- */}
+            {/* ---------- Für dich entdeckt (Inspirations-Karussell) ---------- */}
+            {view === "home" && category === "alle" && (
+              <section style={{ marginTop: 28 }}>
+                <SectionHead title="Für dich entdeckt" action={<AllLink onClick={() => setView("saved")} />} />
+                <InspoCarousel favs={inspoFavs} onFav={toggleInspo} onOpen={(i) => setPreset(i)} />
+              </section>
+            )}
+
+            {/* ---------- Deine nächste Reise ---------- */}
             {view === "home" && hero && (category === "alle" || categoryOf(hero.emoji) === category) && (
-              <section style={{ marginTop: 6 }}>
-                <SectionHead
-                  title={tripPhase(hero.start_date, hero.end_date) === "ongoing" ? "Gerade unterwegs" : "Für dich entdeckt"}
-                  action={<a href="#meine-reisen" style={{ fontSize: 13.5, fontWeight: 600, color: "var(--sub)", textDecoration: "none", display: "flex", alignItems: "center", gap: 4 }}>Alle anzeigen <ChevronRight size={15} /></a>}
-                />
-                <NextTripCard project={hero} image={coverOf(hero)} prep={prep} fav={favs.includes(hero.id)} onFav={() => toggleFav(hero.id)} onClick={() => open(hero)} />
+              <section style={{ marginTop: 24 }}>
+                <SectionHead title={tripPhase(hero.start_date, hero.end_date) === "ongoing" ? "Gerade unterwegs" : "Deine nächste Reise"} action={<CountdownPill project={hero} onClick={() => open(hero)} />} />
+                <NextTripPanel project={hero} image={coverOf(hero)} prep={prep} onClick={() => open(hero)} />
               </section>
             )}
 
             {view === "saved" && (
-              <section style={{ marginTop: 6 }}>
+              <section style={{ marginTop: 8 }}>
                 <SectionHead title="Gespeichert" icon={<Spot name="favorit" size={28} />} />
-                {favIdeas.length === 0 && favs.length === 0 && (
+                {favIdeas.length === 0 && favs.length === 0 && inspoFavs.length === 0 && (
                   <div style={{ ...cardStyle, display: "flex", alignItems: "center", gap: 14, padding: 16 }}>
                     <Spot name="favorit" size={46} />
-                    <span style={{ fontSize: 14.5, color: "var(--sub)", lineHeight: 1.45 }}>Tippe auf ein Herz – bei einer Reise oder einer Idee –, dann findest du sie hier wieder.</span>
+                    <span style={{ fontSize: 14.5, color: "var(--sub)", lineHeight: 1.45 }}>Tippe auf ein Herz – bei einer Reise, einer Idee oder einer Empfehlung –, dann findest du sie hier wieder.</span>
                   </div>
                 )}
-                {projects.filter((p) => favs.includes(p.id)).length > 0 && (
-                  <div className="stagger" style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 6 }}>
+                {(projects.some((p) => favs.includes(p.id)) || inspoFavs.length > 0) && (
+                  <div className="hscroll" style={{ margin: "0 -20px", padding: "2px 20px 8px" }}>
                     {projects.filter((p) => favs.includes(p.id)).map((p) => (
-                      <TripRow key={p.id} project={p} image={coverOf(p)} fav onFav={() => toggleFav(p.id)} onClick={() => open(p)} />
+                      <TripCard key={p.id} project={p} image={coverOf(p)} fav onFav={() => toggleFav(p.id)} onClick={() => open(p)} />
+                    ))}
+                    {INSPIRATIONS.filter((i) => inspoFavs.includes(i.id)).map((i) => (
+                      <PhotoTile key={i.id} image={i.image} title={i.title} sub={i.meta} badge={i.label} fav onFav={() => toggleInspo(i.id)} onClick={() => setPreset(i)} />
                     ))}
                   </div>
                 )}
               </section>
             )}
 
+            {/* ---------- Meine Reisen ---------- */}
+            {view === "home" && (
+            <section id="meine-reisen" style={{ marginTop: 26, scrollMarginTop: 20 }}>
+              <SectionHead title="Meine Reisen" action={<AllLink onClick={() => document.getElementById("meine-reisen")?.scrollIntoView({ behavior: "smooth" })} />} />
+              <div className="hscroll stagger" style={{ margin: "0 -20px", padding: "2px 20px 8px" }}>
+                {visibleTrips.map((p) => (
+                  <TripCard key={p.id} project={p} image={coverOf(p)} fav={favs.includes(p.id)} onFav={() => toggleFav(p.id)} onClick={() => open(p)} />
+                ))}
+                <button onClick={() => setShowNew(true)} className="lift" style={{ width: 132, height: 176, borderRadius: 24, border: "1px solid var(--line)", background: "var(--card)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, color: "var(--ink)", fontSize: 14.5, fontWeight: 600 }}>
+                  <Plus size={34} color="var(--ink)" strokeWidth={1.8} />
+                  Neue Reise
+                </button>
+                <button onClick={() => setShowJoin(true)} className="lift" style={{ width: 132, height: 176, borderRadius: 24, border: "1px solid var(--line)", background: "var(--card)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, color: "var(--ink)", fontSize: 14.5, fontWeight: 800 }}>
+                  <UserPlus size={30} color="var(--ink)" strokeWidth={1.8} />
+                  <span style={{ textAlign: "center", lineHeight: 1.25, fontWeight: 600 }}>Mit Code<br />beitreten</span>
+                </button>
+              </div>
+              {visibleTrips.length === 0 && category !== "alle" && (
+                <p style={{ fontSize: 13.5, color: "var(--muted)", margin: "4px 0 0" }}>Noch keine weitere Reise in dieser Kategorie.</p>
+              )}
+            </section>
+            )}
+
             {/* ---------- Gemerkt (Herz) ---------- */}
-            {favIdeas.length > 0 && category === "alle" && (
+            {favIdeas.length > 0 && category === "alle" && view === "home" && (
               <section style={{ marginTop: 26 }}>
                 <SectionHead title="Gemerkt" icon={<span className="floaty" style={{ display: "inline-flex" }}><svg width="17" height="17" viewBox="0 0 24 24" fill="var(--heart)" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" /></svg></span>} />
                 <div className="hscroll" style={{ margin: "0 -20px", padding: "2px 20px 8px" }}>
@@ -304,35 +357,6 @@ export default function ProjectsPage() {
                   })}
                 </div>
               </section>
-            )}
-
-            {/* ---------- Meine Reisen ---------- */}
-            {view === "home" && (
-            <section id="meine-reisen" style={{ marginTop: 26, scrollMarginTop: 20 }}>
-              <SectionHead
-                title="Meine Reisen"
-                action={
-                  <span style={{ display: "flex", gap: 8 }}>
-                    <button onClick={() => setShowJoin(true)} style={{ height: 36, padding: "0 12px", borderRadius: 99, border: "1px solid var(--line)", background: "var(--card)", fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 6, color: "var(--ink)" }}><UserPlus size={15} /> Code</button>
-                    <button onClick={() => setShowNew(true)} style={{ height: 36, padding: "0 14px", borderRadius: 99, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontSize: 13, fontWeight: 800, display: "flex", alignItems: "center", gap: 6 }}><Plus size={15} strokeWidth={2.6} /> Neu</button>
-                  </span>
-                }
-              />
-              {visibleTrips.length === 0 ? (
-                <div style={{ ...cardStyle, display: "flex", alignItems: "center", gap: 14, padding: 16 }}>
-                  <Spot name={category === "alle" ? "koffer" : (category as SpotName)} size={46} />
-                  <span style={{ fontSize: 14.5, color: "var(--sub)", lineHeight: 1.45 }}>
-                    {category === "alle" ? "Keine weiteren Reisen geplant – Zeit für eine neue Idee?" : "Noch keine Reise in dieser Kategorie."}
-                  </span>
-                </div>
-              ) : (
-                <div className="stagger" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {visibleTrips.map((p) => (
-                    <TripRow key={p.id} project={p} image={coverOf(p)} fav={favs.includes(p.id)} onFav={() => toggleFav(p.id)} onClick={() => open(p)} />
-                  ))}
-                </div>
-              )}
-            </section>
             )}
 
             {/* ---------- Erinnerungen ---------- */}
@@ -360,41 +384,52 @@ export default function ProjectsPage() {
         )}
       </main>
 
-      {/* ---------- Untere Navigation ---------- */}
-      <nav aria-label="Hauptnavigation" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 30, background: "var(--nav-bg)", backdropFilter: "saturate(1.8) blur(18px)", WebkitBackdropFilter: "saturate(1.8) blur(18px)", borderTop: "1px solid var(--line)", borderRadius: "26px 26px 0 0", boxShadow: "0 -8px 24px rgba(0,0,0,0.12)", paddingBottom: "env(safe-area-inset-bottom)" }}>
-        <div style={{ maxWidth: 560, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", padding: "8px 4px 6px" }}>
-          {([
-            { id: "home", label: "Home", icon: Home, onClick: () => { setView("home"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
-            { id: "entdecken", label: "Entdecken", icon: Compass, onClick: () => (hero ? router.push(`/projects/${hero.id}?tab=mustdo`) : setShowNew(true)) },
-            { id: "karte", label: "Karte", icon: MapIcon, onClick: () => (hero ? router.push(`/projects/${hero.id}?tab=route`) : setShowNew(true)) },
-            { id: "saved", label: "Gespeichert", icon: Bookmark, onClick: () => { setView("saved"); setCategory("alle"); window.scrollTo({ top: 380, behavior: "smooth" }); } },
-            { id: "mehr", label: "Mehr", icon: Menu, onClick: () => router.push("/settings") },
-          ] as const).map((n) => {
-            const Icon = n.icon;
-            const active = n.id === view;
-            return (
-              <button key={n.id} onClick={n.onClick} aria-current={active ? "page" : undefined}
-                style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "4px 0", border: "none", background: "none", color: active ? "var(--aqua)" : "var(--muted)", fontSize: 11.5, fontWeight: active ? 800 : 500 }}>
-                <span style={{ width: 46, height: 46, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: active ? "color-mix(in srgb, var(--aqua) 18%, transparent)" : "transparent", boxShadow: active ? "0 0 20px color-mix(in srgb, var(--aqua) 45%, transparent)" : "none", transition: "all 0.25s ease" }}>
-                  <Icon size={22} strokeWidth={active ? 2.4 : 1.8} fill={active && n.id === "home" ? "currentColor" : "none"} />
-                </span>
-                {n.label}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {/* ---------- Schwebende Navigation ---------- */}
+      <FloatingNav
+        label="Hauptnavigation"
+        items={[
+          { id: "home", label: "Home", icon: Home, active: view === "home", onClick: () => { setView("home"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
+          { id: "entdecken", label: "Entdecken", icon: Compass, active: false, onClick: () => (hero ? router.push(`/projects/${hero.id}?tab=mustdo`) : setShowNew(true)) },
+          { id: "karte", label: "Karte", icon: MapIcon, active: false, onClick: () => (hero ? router.push(`/projects/${hero.id}?tab=route`) : setShowNew(true)) },
+          { id: "saved", label: "Gespeichert", icon: Heart, active: view === "saved", onClick: () => { setView("saved"); setCategory("alle"); window.scrollTo({ top: 420, behavior: "smooth" }); } },
+          { id: "mehr", label: "Mehr", icon: Menu, active: false, onClick: () => router.push("/settings") },
+        ]}
+      />
 
-      {showNew && <NewProjectSheet onClose={() => setShowNew(false)} onCreated={(id) => router.push(`/projects/${id}`)} userId={user.id} />}
+      {(showNew || preset) && <NewProjectSheet preset={preset} onClose={() => { setShowNew(false); setPreset(null); }} onCreated={(id) => router.push(`/projects/${id}`)} userId={user.id} />}
       {showJoin && <JoinProjectSheet onClose={() => setShowJoin(false)} onJoined={(id) => (id ? router.push(`/projects/${id}`) : loadProjects())} />}
     </div>
+  );
+}
+
+function AllLink({ onClick }: { onClick: () => void }) {
+  return (
+    <button onClick={onClick} style={{ border: "none", background: "none", padding: "6px 0", color: "var(--aqua)", fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+      Alle anzeigen <ArrowRight size={16} />
+    </button>
+  );
+}
+
+function CountdownPill({ project: p, onClick }: { project: Project; onClick: () => void }) {
+  if (!p.start_date) return null;
+  const phase = tripPhase(p.start_date, p.end_date);
+  const d = daysUntil(p.start_date);
+  const label = phase === "ongoing" ? "Läuft gerade" : d === 0 ? "Heute!" : d === 1 ? "Morgen!" : `In ${d} Tagen`;
+  return (
+    <button onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 8, height: 40, padding: "0 12px 0 10px", borderRadius: 99, border: "1px solid color-mix(in srgb, var(--aqua) 45%, transparent)", background: "color-mix(in srgb, var(--aqua) 10%, transparent)", color: "var(--aqua)", fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0 }}>
+      <span style={{ width: 26, height: 26, borderRadius: "50%", border: "1.5px solid currentColor", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" /></svg>
+      </span>
+      {label}
+      <ChevronRight size={16} />
+    </button>
   );
 }
 
 function SectionHead({ title, action, icon }: { title: string; action?: React.ReactNode; icon?: React.ReactNode }) {
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 12 }}>
-      <h2 style={{ fontFamily: FONT_DISPLAY, fontSize: 19, fontWeight: 800, margin: 0, display: "flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}>{title}{icon}</h2>
+      <h2 style={{ fontFamily: FONT_DISPLAY, fontSize: 21, fontWeight: 800, margin: 0, display: "flex", alignItems: "center", gap: 8, whiteSpace: "nowrap", letterSpacing: "-0.02em" }}>{title}{icon}</h2>
       {action}
     </div>
   );
@@ -415,64 +450,107 @@ function HighlightChip({ label, spot, active, onClick }: { label: string; spot: 
   );
 }
 
-function NextTripCard({ project: p, image, prep, fav, onFav, onClick }: { project: Project; image: string; prep: { done: number; total: number } | null; fav: boolean; onFav: () => void; onClick: () => void }) {
-  const phase = tripPhase(p.start_date, p.end_date);
-  const total = p.start_date && p.end_date ? daysBetween(p.start_date, p.end_date) + 1 : null;
-  let chip = "Nächste Reise";
-  if (phase === "ongoing" && p.start_date) chip = `Tag ${daysBetween(p.start_date, todayISO()) + 1}${total ? ` von ${total}` : ""}`;
-  else if (p.start_date) {
-    const d = daysUntil(p.start_date);
-    chip = d === 0 ? "Heute geht's los!" : d === 1 ? "Morgen geht's los!" : `Noch ${d} Tage`;
-  }
-  const pct = prep && prep.total ? Math.round((prep.done / prep.total) * 100) : null;
-  const catLabel = CATEGORY_TILES.find((c) => c.id === categoryOf(p.emoji))?.label;
-
+function NextTripPanel({ project: p, image, prep, onClick }: { project: Project; image: string; prep: { done: number; total: number } | null; onClick: () => void }) {
+  const pct = prep && prep.total ? Math.round((prep.done / prep.total) * 100) : 0;
+  const r = 30, c = 2 * Math.PI * r;
   return (
     <div className="lift fade-up" role="link" tabIndex={0} onClick={onClick} onKeyDown={(e) => { if (e.key === "Enter") onClick(); }}
-      style={{ position: "relative", height: 250, borderRadius: 26, overflow: "hidden", cursor: "pointer", boxShadow: "var(--shadow-lg)", background: "var(--bg2)" }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-      <div style={{ position: "absolute", inset: 0, background: photoScrimBottom }} />
-      <div style={{ position: "absolute", top: 14, left: 14, right: 14, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#FFD8B0", color: "#3A2412", fontSize: 13, fontWeight: 800, padding: "7px 12px", borderRadius: 99 }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="#3A2412" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.2 22 12 18l-6.2 4 1.5-7.7L2 9.6 9 9z" /></svg>
-          {chip}
+      style={{ display: "flex", alignItems: "stretch", minHeight: 108, overflow: "hidden", cursor: "pointer", borderRadius: 24, background: "var(--card)", border: "1px solid var(--line)", boxShadow: "var(--shadow-lg)" }}>
+      <span style={{ width: "36%", flexShrink: 0, position: "relative", background: "var(--bg2)" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+      </span>
+      <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, padding: "12px 14px 12px 16px" }}>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 18, lineHeight: 1.2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13.5, color: "var(--sub)", marginTop: 8, lineHeight: 1.3 }}>
+            <CalendarDays size={16} style={{ flexShrink: 0 }} /> {p.start_date ? fmtRange(p.start_date, p.end_date) : "Noch kein Termin"}
+          </span>
         </span>
-        <HeartButton active={fav} onToggle={onFav} label={fav ? "Nicht mehr merken" : "Reise merken"} onPhoto size={44} />
-      </div>
-      <div style={{ position: "absolute", left: 18, right: 18, bottom: 16, color: "#FFFFFF" }}>
-        <div style={{ fontFamily: FONT_DISPLAY, fontSize: 26, fontWeight: 800, lineHeight: 1.08, letterSpacing: "-0.02em", maxWidth: "85%" }}>{p.name}</div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13.5, fontWeight: 600, opacity: 0.92, marginTop: 8, flexWrap: "wrap" }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><CalendarDays size={15} /> {total ? `${total} Tage` : fmtRange(p.start_date, p.end_date)}</span>
-          {catLabel && <><span aria-hidden>·</span><span>{catLabel}</span></>}
-          {pct !== null && <><span aria-hidden>·</span><span>{pct} % vorbereitet</span></>}
-        </div>
-      </div>
+        <svg width="72" height="72" viewBox="0 0 72 72" role="img" aria-label={`Reisevorbereitung ${pct} Prozent`} style={{ flexShrink: 0 }}>
+          <circle cx="36" cy="36" r={r} fill="none" stroke="var(--track)" strokeWidth="6" />
+          <circle cx="36" cy="36" r={r} fill="none" stroke="var(--aqua)" strokeWidth="6" strokeLinecap="round"
+            strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform="rotate(-90 36 36)" style={{ transition: "stroke-dashoffset 0.8s ease" }} />
+          <text x="36" y="41" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--ink)">{pct}%</text>
+        </svg>
+      </span>
     </div>
   );
 }
 
-function TripRow({ project: p, image, fav, onFav, onClick }: { project: Project; image: string; fav: boolean; onFav: () => void; onClick: () => void }) {
-  const phase = tripPhase(p.start_date, p.end_date);
-  const d = phase === "upcoming" && p.start_date ? daysUntil(p.start_date) : null;
+// Große Fotokarte im Magazin-Stil (Empfehlungen, Gespeichertes)
+function PhotoTile({ image, title, sub, badge, fav, onFav, onClick, width = 150, height = 200, compact = false }: { image: string; title: string; sub: string; badge?: string; fav: boolean; onFav: () => void; onClick: () => void; width?: number | string; height?: number; compact?: boolean }) {
   return (
     <div className="lift" role="link" tabIndex={0} onClick={onClick} onKeyDown={(e) => { if (e.key === "Enter") onClick(); }}
-      style={{ ...cardStyle, padding: 10, display: "flex", alignItems: "center", gap: 14, cursor: "pointer" }}>
-      <span style={{ position: "relative", width: 64, height: 64, borderRadius: 16, overflow: "hidden", flexShrink: 0, background: "var(--bg2)" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-        <span aria-hidden style={{ position: "absolute", right: 3, bottom: 3, fontSize: 15, lineHeight: 1, filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.4))" }}>{p.emoji}</span>
+      style={{ position: "relative", width, height, borderRadius: 24, overflow: "hidden", cursor: "pointer", background: "var(--bg2)", boxShadow: "var(--shadow)" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+      <span style={{ position: "absolute", inset: 0, background: photoScrimBottom }} />
+      <span style={{ position: "absolute", top: 10, left: 10, right: 10, display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 6 }}>
+        {badge && !compact ? <span style={{ background: "#FFD8B0", color: "#3A2412", fontSize: 11.5, fontWeight: 800, padding: "5px 9px", borderRadius: 99, whiteSpace: "nowrap" }}>{badge}</span> : <span />}
+        <HeartButton active={fav} onToggle={onFav} label={fav ? "Nicht mehr merken" : "Merken"} onPhoto size={36} />
       </span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: "block", fontWeight: 800, fontSize: 16, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</span>
-        <span style={{ display: "block", fontSize: 13.5, color: STYLE.muted, marginTop: 3 }}>{p.start_date ? fmtRange(p.start_date, p.end_date) : "Noch kein Termin"}</span>
-        {(d !== null || phase === "ongoing") && (
-          <span style={{ display: "inline-block", marginTop: 6, fontSize: 12, fontWeight: 800, padding: "3px 9px", borderRadius: 99, background: phase === "ongoing" ? "var(--accent-soft)" : "var(--soft)", color: phase === "ongoing" ? "var(--accent)" : "var(--aqua)" }}>
-            {phase === "ongoing" ? "Läuft gerade" : d === 0 ? "Heute!" : d === 1 ? "Morgen!" : `in ${d} Tagen`}
-          </span>
-        )}
+      <span style={{ position: "absolute", left: 12, right: 12, bottom: 12, color: "#FFFFFF" }}>
+        <span style={{ display: "block", fontWeight: 800, fontSize: compact ? 13.5 : 15, lineHeight: 1.2 }}>{title}</span>
+        <span style={{ display: "block", fontSize: compact ? 11.5 : 12, opacity: 0.88, marginTop: 3 }}>{compact && badge ? badge : sub}</span>
       </span>
-      <HeartButton active={fav} onToggle={onFav} label={fav ? "Nicht mehr merken" : "Reise merken"} />
+    </div>
+  );
+}
+
+function TripCard({ project: p, image, fav, onFav, onClick }: { project: Project; image: string; fav: boolean; onFav: () => void; onClick: () => void }) {
+  const phase = tripPhase(p.start_date, p.end_date);
+  const d = phase === "upcoming" && p.start_date ? daysUntil(p.start_date) : null;
+  const badge = phase === "ongoing" ? "Läuft gerade" : d !== null ? (d === 0 ? "Heute!" : d === 1 ? "Morgen!" : `in ${d} Tagen`) : undefined;
+  return <PhotoTile image={image} title={p.name} sub={p.start_date ? fmtRange(p.start_date, p.end_date) : "Noch kein Termin"} badge={badge} fav={fav} onFav={onFav} onClick={onClick} width={132} height={176} compact />;
+}
+
+// "Für dich entdeckt": große Fotokarten zum Wischen, mit Punkten darunter
+function InspoCarousel({ favs, onFav, onOpen }: { favs: string[]; onFav: (id: string) => void; onOpen: (i: Inspiration) => void }) {
+  const [index, setIndex] = useState(0);
+  return (
+    <div>
+      <div
+        className="hscroll"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          const card = el.firstElementChild as HTMLElement | null;
+          if (card) setIndex(Math.round(el.scrollLeft / (card.offsetWidth + 12)));
+        }}
+        style={{ margin: "0 -20px", padding: "2px 20px 6px", scrollPaddingLeft: 20 }}
+      >
+        {INSPIRATIONS.map((i) => (
+          <div key={i.id} className="lift" role="link" tabIndex={0} onClick={() => onOpen(i)} onKeyDown={(e) => { if (e.key === "Enter") onOpen(i); }}
+            style={{ position: "relative", width: "min(88vw, 600px)", height: 230, borderRadius: 26, overflow: "hidden", cursor: "pointer", background: "var(--bg2)", boxShadow: "var(--shadow-lg)" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={i.image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+            <span style={{ position: "absolute", inset: 0, background: photoScrimBottom }} />
+            <span style={{ position: "absolute", top: 14, left: 14, right: 14, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#FFD8B0", color: "#3A2412", fontSize: 12.5, fontWeight: 800, padding: "6px 11px", borderRadius: 99 }}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="#3A2412" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.2 22 12 18l-6.2 4 1.5-7.7L2 9.6 9 9z" /></svg>
+                {i.label}
+              </span>
+              <HeartButton active={favs.includes(i.id)} onToggle={() => onFav(i.id)} label={favs.includes(i.id) ? "Nicht mehr merken" : "Empfehlung merken"} onPhoto size={42} />
+            </span>
+            <span style={{ position: "absolute", left: 18, right: 18, bottom: 16, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, color: "#FFFFFF" }}>
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: "block", fontFamily: FONT_DISPLAY, fontSize: 23, fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.02em" }}>{i.title}</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13.5, fontWeight: 600, opacity: 0.92, marginTop: 8 }}>
+                  <Clock size={15} /> {i.meta.split(" · ")[0]} <span aria-hidden>·</span> <Leaf size={15} /> {i.meta.split(" · ")[1]}
+                </span>
+              </span>
+              <span aria-hidden style={{ width: 46, height: 46, borderRadius: "50%", background: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, boxShadow: "0 4px 14px rgba(0,0,0,0.25)" }}>
+                <ArrowRight size={21} color="#13212F" strokeWidth={2.4} />
+              </span>
+            </span>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 8 }} aria-hidden>
+        {INSPIRATIONS.map((i, n) => (
+          <span key={i.id} style={{ width: n === index ? 20 : 7, height: 7, borderRadius: 7, background: n === index ? "var(--aqua)" : "var(--faint)", transition: "all 0.25s ease" }} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -495,11 +573,19 @@ function EmptyState({ onNew, onJoin }: { onNew: () => void; onJoin: () => void }
   );
 }
 
-function NewProjectSheet({ onClose, onCreated, userId }: { onClose: () => void; onCreated: (id: string) => void; userId: string }) {
+function NewProjectSheet({ onClose, onCreated, userId, preset }: { onClose: () => void; onCreated: (id: string) => void; userId: string; preset?: Inspiration | null }) {
   return (
-    <Sheet onClose={onClose} title="Neue Reise">
+    <Sheet onClose={onClose} title={preset ? "Reise aus Empfehlung" : "Neue Reise"}>
+      {preset && (
+        <div style={{ position: "relative", height: 120, borderRadius: 18, overflow: "hidden", marginBottom: 16 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={preset.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <span style={{ position: "absolute", inset: 0, background: photoScrimBottom }} />
+          <span style={{ position: "absolute", left: 14, bottom: 10, color: "#FFFFFF", fontSize: 13, fontWeight: 700 }}>Titelbild wird übernommen</span>
+        </div>
+      )}
       <TripForm
-        initial={{ name: "", emoji: TRIP_EMOJIS[0], startDate: "", endDate: "" }}
+        initial={{ name: preset?.title || "", emoji: preset?.emoji || TRIP_EMOJIS[0], startDate: "", endDate: "" }}
         submitLabel="Reise anlegen"
         savingLabel="Wird angelegt…"
         onSubmit={async (v) => {
@@ -509,7 +595,12 @@ function NewProjectSheet({ onClose, onCreated, userId }: { onClose: () => void; 
             .select("id")
             .single();
           if (error) return `Fehler beim Speichern: ${error.message}`;
-          onCreated((data as { id: string }).id);
+          const id = (data as { id: string }).id;
+          if (preset) {
+            // Titelbild der Empfehlung übernehmen (gleicher Mechanismus wie "Titelbild wählen")
+            await supabase.from("items").insert({ project_id: id, section: "cover", data: { url: preset.image }, position: 0, created_by: userId });
+          }
+          onCreated(id);
           return null;
         }}
       />

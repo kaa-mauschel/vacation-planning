@@ -8,6 +8,7 @@ import { STYLE, FONT_DISPLAY, glassBtn } from "@/lib/style";
 import { useCover } from "@/lib/covers";
 import CoverPicker from "@/components/CoverPicker";
 import ThemeToggle from "@/components/ThemeToggle";
+import FloatingNav from "@/components/FloatingNav";
 import Spot, { type SpotName } from "@/components/Illustrations";
 import { useTabOrder } from "@/lib/theme";
 import { SECTIONS } from "@/lib/types";
@@ -164,7 +165,7 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
   if (phase === "past") statusText = "Vorbei – schön war's";
 
   return (
-    <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: "calc(96px + env(safe-area-inset-bottom))" }}>
+    <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: "calc(120px + env(safe-area-inset-bottom))" }}>
       {/* Kopfbereich: Titelbild der Reise */}
       <header style={{ position: "relative", overflow: "hidden", color: "#FFFFFF", minHeight: compact ? 190 : 330, transition: "min-height 0.35s ease", background: "var(--bg2)" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -263,28 +264,17 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
       </main>
       </div>
 
-      {/* Untere Navigationsleiste – mit dem Daumen erreichbar, wie in nativen Apps */}
-      <nav aria-label="Bereiche" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 30, background: "var(--nav-bg)", backdropFilter: "saturate(1.8) blur(16px)", WebkitBackdropFilter: "saturate(1.8) blur(16px)", borderTop: `1px solid ${STYLE.hairline}`, borderRadius: "24px 24px 0 0", boxShadow: "0 -8px 24px rgba(0,0,0,0.08)", paddingBottom: "env(safe-area-inset-bottom)" }}>
-        <div style={{ maxWidth: 560, margin: "0 auto", display: "grid", gridTemplateColumns: `repeat(${GROUPS.length}, 1fr)` }}>
-          {GROUPS.map((g) => {
-            const Icon = g.icon;
-            const active = g.id === group.id;
-            return (
-              <button
-                key={g.id}
-                onClick={() => setTab(active ? tab : firstTabOf(g))}
-                aria-current={active ? "page" : undefined}
-                style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "9px 0 8px", border: "none", background: "none", color: active ? "var(--aqua)" : "var(--muted)", fontSize: 11.5, fontWeight: active ? 800 : 500 }}
-              >
-                <span style={{ width: 54, height: 30, borderRadius: 99, display: "flex", alignItems: "center", justifyContent: "center", background: active ? "var(--soft)" : "transparent", transition: "background 0.2s" }}>
-                  <Icon size={21} strokeWidth={active ? 2.4 : 1.8} color="currentColor" />
-                </span>
-                {g.label}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Schwebende Navigationsleiste – dieselbe wie auf der Startseite */}
+      <FloatingNav
+        label="Bereiche der Reise"
+        items={GROUPS.map((g) => ({
+          id: g.id,
+          label: g.label,
+          icon: g.icon,
+          active: g.id === group.id,
+          onClick: () => setTab(g.id === group.id ? tab : firstTabOf(g)),
+        }))}
+      />
 
       {showShare && <ShareProject inviteCode={project.invite_code} projectId={project.id} onClose={() => setShowShare(false)} />}
       {showEdit && (

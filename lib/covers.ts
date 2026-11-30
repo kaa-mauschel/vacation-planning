@@ -28,7 +28,9 @@ export function defaultCover(emoji: string): string {
   if (cat === "strand") return "/covers/bucht.jpg";
   if (cat === "natur") return "/covers/bergtal.jpg";
   if (cat === "stadt") return "/covers/altstadt.jpg";
-  if (cat === "roadtrip") return "/covers/see.jpg";
+  if (cat === "roadtrip") return "/covers/wasserfall.jpg";
+  if (cat === "kultur") return "/covers/altstadt.jpg";
+  if (cat === "wellness") return "/covers/see.jpg";
   return "/covers/gebirgsbach.jpg";
 }
 

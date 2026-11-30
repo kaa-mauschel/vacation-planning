@@ -2,7 +2,7 @@ import { todayISO } from "./dateUtils";
 
 // Gemeinsame Helfer rund um Reisedaten – vorher an mehreren Stellen doppelt definiert.
 
-export const TRIP_EMOJIS = ["🧳", "🏔️", "🏖️", "🚐", "🌍", "⛺", "🚢", "🎒", "🚗", "✈️", "🏝️", "🚲", "🏕️", "🏙️", "⛷️", "🚆"];
+export const TRIP_EMOJIS = ["🧳", "🏔️", "🏖️", "🚐", "🌍", "⛺", "🚢", "🎒", "🚗", "✈️", "🏝️", "🚲", "🏕️", "🏙️", "⛷️", "🚆", "🏛️", "🧘"];
 
 // Jede Reise bekommt anhand ihres Symbols eine eigene, ruhige Kartenfarbe.
 // Text darauf ist immer dunkel (#1C2925), deshalb funktionieren die Farben auch im Dunkelmodus.
