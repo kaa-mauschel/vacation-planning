@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { loadUserData } from "@/lib/userData";
 import { supabase } from "@/lib/supabaseClient";
 import { STYLE, inputStyle, labelStyle, btnPrimary, btnSecondary, photoScrimBottom } from "@/lib/style";
 import type { Project } from "@/lib/types";
@@ -79,6 +80,9 @@ export function NewProjectSheet({ onClose, onCreated, userId, preset }: { onClos
             const { error: coverErr } = await supabase.from("items").insert({ project_id: id, section: "cover", data: { url: preset.image }, position: 0, created_by: userId });
             if (coverErr) console.warn("Titelbild konnte nicht übernommen werden", coverErr);
           }
+          // Standard-Mitreisende aus dem Profil gleich in die neue Reise übernehmen
+          const mit: string[] = ((await loadUserData().catch(() => null))?.praeferenzen?.mitreisende || []).filter((n: string) => n?.trim());
+          if (mit.length) await supabase.from("items").insert(mit.map((name, i) => ({ project_id: id, section: "person", data: { name }, position: i, created_by: userId })));
           await onCreated(id);
           return null;
         }}

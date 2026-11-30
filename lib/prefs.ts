@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { loadUserData, saveUserField } from "./userData";
 
 // Persönliche Reisepräferenzen aus dem Profil (Tabelle "user_data", siehe lib/userData.ts).
-// Genutzt für "Passend für dich" in Entdecken und als Vorschläge in der Packliste.
+// Ausgewertet in lib/personalize.ts (Start, Entdecken, KI-Vorschläge, Packliste).
 export type Prefs = {
   urlaubsarten?: string[];
   interessen?: string[];
@@ -12,6 +12,8 @@ export type Prefs = {
   reisezeiten?: string[]; // fruehling | sommer | herbst | winter
   familie?: boolean;      // mit Kindern unterwegs
   mitreisende?: string[]; // Namen von Familie & Freunden
+  ausschluesse?: string[]; // langstrecke | grossstadt | massen
+  ernaehrung?: string[];   // vegetarisch | vegan | glutenfrei | laktosefrei | halal
 };
 
 export function useAppPrefs() {

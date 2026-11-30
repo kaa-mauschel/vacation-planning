@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
+import { upcomingBookings, dueDeadlines, infoTitle, type Info } from "./Reiseinfos";
 import { useItems } from "@/lib/useItems";
 import { STYLE, cardStyle } from "@/lib/style";
 import { guessFlag, SECTIONS } from "@/lib/types";
@@ -41,6 +42,7 @@ export default function Uebersicht({ projectId, startDate, endDate, setTab }: { 
   const { items: ideenM } = useItems(projectId, SECTIONS.MUSTDO);
   const { items: ideenU } = useItems(projectId, SECTIONS.UMGEBUNG);
   const { items: ideenE } = useItems(projectId, SECTIONS.ESSEN);
+  const { items: infoItems } = useItems(projectId, "reiseinfo");
   // Favoriten (Herz) dieser Reise – sie bleiben hier in der Reise
   const favoriten = [
     ...ideenM.map((it) => ({ it, tab: "mustdo", spot: "mustdo" as SpotName })),
@@ -101,6 +103,8 @@ export default function Uebersicht({ projectId, startDate, endDate, setTab }: { 
           </div>
         );
       })()}
+
+      <NextBookingCard items={infoItems} onOpen={() => setTab?.("reiseinfos")} />
 
       <HubTiles
         setTab={setTab}
@@ -321,6 +325,35 @@ function LinkBtn({ children, onClick }: { children: React.ReactNode; onClick: ()
   return (
     <button onClick={onClick} style={{ background: "none", border: "none", padding: 0, color: "var(--aqua)", fontWeight: 700, fontSize: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}>
       {children}
+    </button>
+  );
+}
+
+// Nächste Buchung + fällige Fristen (Storno, Check-in) als kompakte Karte
+function NextBookingCard({ items, onOpen }: { items: any[]; onOpen: () => void }) {
+  const next = upcomingBookings(items)[0];
+  const fristen = dueDeadlines(items);
+  if (!next && fristen.length === 0) return null;
+  const d = next?.data as Info | undefined;
+  const days = d?.datum ? Math.round((new Date(d.datum + "T00:00:00").getTime() - new Date(todayISO() + "T00:00:00").getTime()) / 86400000) : null;
+  return (
+    <button onClick={onOpen} className="lift" style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: 8, textAlign: "left", color: "var(--ink)", width: "100%" }}>
+      {d && (
+        <span style={{ display: "flex", alignItems: "center", gap: 12, width: "100%" }}>
+          <Spot name="reiseinfo" size={40} />
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "block", fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.5, color: "var(--muted)" }}>Nächste Buchung</span>
+            <span style={{ display: "block", fontWeight: 800, fontSize: 15.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{infoTitle(d)}</span>
+            <span style={{ display: "block", fontSize: 13, color: "var(--sub)" }}>
+              {new Date(d.datum + "T00:00:00").toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short" })}{d.zeit ? ` · ${d.zeit}` : ""}{d.nummer ? ` · ${d.nummer}` : ""}
+            </span>
+          </span>
+          <span style={{ fontSize: 13, fontWeight: 800, color: days !== null && days <= 1 ? "var(--accent)" : "var(--aqua)", flexShrink: 0 }}>{days === 0 ? "heute" : days === 1 ? "morgen" : `in ${days} T.`}</span>
+        </span>
+      )}
+      {fristen.slice(0, 2).map((f) => (
+        <span key={f.it.id + f.label} style={{ fontSize: 13, color: "var(--accent)", fontWeight: 700 }}>⏰ {infoTitle(f.it.data as Info)}: {f.label}</span>
+      ))}
     </button>
   );
 }

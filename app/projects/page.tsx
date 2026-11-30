@@ -18,6 +18,8 @@ import { useDisplayName, useMyAvatar } from "@/lib/profiles";
 import { timeGreeting } from "@/lib/greeting";
 import { useProjects, tripStatus, type TripInfo } from "@/lib/useProjects";
 import { useMerkliste, artOf } from "@/lib/merkliste";
+import { useAppPrefs } from "@/lib/prefs";
+import { personalPicks, isExcluded } from "@/lib/personalize";
 import { DESTINATIONS, searchDestinations, inSaison, metaOf, type Destination } from "@/lib/destinations";
 import { fmtRange, tripPhase, daysUntil, daysBetween } from "@/lib/trip";
 
@@ -60,12 +62,16 @@ export default function StartPage() {
   const upcoming = trips.filter((t) => tripStatus(t.project) !== "vergangen");
   const hero = upcoming.find((t) => tripPhase(t.project.start_date, t.project.end_date) === "ongoing") || upcoming.find((t) => t.project.start_date);
 
-  // "Für dich entdeckt": erst Ziele mit Saison in den nächsten Wochen, dann Top-Tipps & Geheimtipps
+  // "Für dich entdeckt": mit Reisepräferenzen persönliche Treffer (inkl. Saison),
+  // sonst Ziele mit Saison in den nächsten Wochen, dann Top-Tipps & Geheimtipps
+  const { prefs } = useAppPrefs();
   const inspo = useMemo(() => {
-    const seasonal = DESTINATIONS.filter((d) => inSaison(d) && metaOf(d).label).slice(0, 4);
-    const rest = DESTINATIONS.filter((d) => !seasonal.includes(d) && (metaOf(d).label === "Geheimtipp" || metaOf(d).label === "Top Tipp")).slice(0, 6 - seasonal.length);
+    const personal = personalPicks(prefs, 6);
+    if (personal.length >= 3) return personal.map(({ d, reason }) => ({ d, badge: reason }));
+    const seasonal = DESTINATIONS.filter((d) => inSaison(d) && metaOf(d).label && !isExcluded(d, prefs)).slice(0, 4);
+    const rest = DESTINATIONS.filter((d) => !seasonal.includes(d) && !isExcluded(d, prefs) && (metaOf(d).label === "Geheimtipp" || metaOf(d).label === "Top Tipp")).slice(0, 6 - seasonal.length);
     return [...seasonal.map((d) => ({ d, badge: "Saison-Tipp" })), ...rest.map((d) => ({ d, badge: metaOf(d).label }))];
-  }, []);
+  }, [prefs]);
 
   type Hit = { key: string; title: string; sub: string; spot: SpotName; onSelect: () => void };
   const searchHits = useMemo((): Hit[] | null => {

@@ -2,6 +2,8 @@
 
 import { getStoredApiKey } from "./theme";
 import { supabase } from "./supabaseClient";
+import { loadUserData } from "./userData";
+import { prefsForAi } from "./personalize";
 
 export type Suggestion = {
   name: string;
@@ -23,10 +25,13 @@ export async function getAiSuggestions(opts: {
   try {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
+    // Vorlieben aus dem Profil (Interessen, Budget, Kinder, Ernährung) mitgeben
+    const prefs = (await loadUserData().catch(() => null))?.praeferenzen || {};
+    const vorlieben = prefsForAi(prefs);
     const res = await fetch("/api/vorschlaege", {
       method: "POST",
       headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify({ ...opts, userKey: getStoredApiKey() || undefined }),
+      body: JSON.stringify({ ...opts, vorlieben, userKey: getStoredApiKey() || undefined }),
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) return { suggestions: [], error: json.error || `Fehler (${res.status})` };

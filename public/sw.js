@@ -1,7 +1,8 @@
 // Service Worker: macht die App offline startfähig.
 // Es werden NUR eigene App-Dateien gecacht (gleiche Domain). Antworten der Supabase-API
 // landen hier bewusst nicht – die Reisedaten speichert die App selbst (lib/offline.ts).
-const CACHE_NAME = "urlaubsplaner-v3";
+const CACHE_NAME = "urlaubsplaner-v4";
+const DOCS_CACHE = "up-docs"; // Tickets & Dokumente für offline – wird nie automatisch gelöscht
 const OFFLINE_URLS = ["/", "/projects", "/entdecken", "/reisen", "/merkliste", "/settings", "/login"];
 
 self.addEventListener("install", (event) => {
@@ -15,7 +16,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== DOCS_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

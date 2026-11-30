@@ -12,6 +12,7 @@ import { PageHero, SectionHead, DestCard, mainPad, pageBottom } from "@/componen
 import { useProjects, tripStatus } from "@/lib/useProjects";
 import { useMerkliste } from "@/lib/merkliste";
 import { useAppPrefs } from "@/lib/prefs";
+import { personalPicks } from "@/lib/personalize";
 import { DESTINATIONS, THEMES, metaOf, searchDestinations, monatName, type Destination, type Interesse } from "@/lib/destinations";
 
 // Kategorien (gleiche Illustrationen wie auf dem Dashboard)
@@ -82,15 +83,9 @@ function Entdecken() {
     });
   }, [cat, f, query, searching]);
 
-  // "Passend für dich" – aus den Reisepräferenzen im Profil
-  const forYou = useMemo(() => {
-    const pi = prefs.prefs.interessen || [];
-    const pb = prefs.prefs.budget || 0;
-    if (!pi.length && !pb) return [];
-    return DESTINATIONS
-      .map((d) => { const m = metaOf(d); let score = pi.filter((i) => m.interessen.includes(i as Interesse)).length * 2; if (pb && m.budget <= pb) score += 1; if (prefs.prefs.familie && m.familie) score += 1; return { d, score }; })
-      .filter((x) => x.score > 1).sort((a, b) => b.score - a.score).slice(0, 8).map((x) => x.d);
-  }, [prefs.prefs]);
+  // "Passend für dich" – aus den Reisepräferenzen im Profil (lib/personalize.ts)
+  const forYouPicks = useMemo(() => personalPicks(prefs.prefs, 10), [prefs.prefs]);
+  const forYou = forYouPicks.map((x) => x.d);
 
   if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }}><AppNav /></div>;
   const toggleI = (i: Interesse) => setF({ ...f, interessen: f.interessen.includes(i) ? f.interessen.filter((x) => x !== i) : [...f.interessen, i] });
@@ -185,7 +180,7 @@ function Entdecken() {
         ) : (
           <>
             {forYou.length > 0 && (
-              <ThemeRow title="Passend für dich" sub="Nach deinen Reisepräferenzen im Profil" items={forYou} merk={merk} onOpen={setDest} />
+              <ThemeRow title="Passend für dich" sub="Nach deinen Reisepräferenzen im Profil" items={forYou} merk={merk} onOpen={setDest} badgeFor={(d) => forYouPicks.find((x) => x.d.id === d.id)?.reason || ""} />
             )}
             {THEMES.map((t) => (
               <ThemeRow key={t.id} title={t.title} sub={t.sub} items={t.ids.map((id) => DESTINATIONS.find((d) => d.id === id)!).filter(Boolean)} merk={merk} onOpen={setDest}

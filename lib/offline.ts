@@ -136,3 +136,15 @@ export function newId(): string {
     return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
   });
 }
+
+// Alles Gespeicherte zu einer Reise vom Gerät entfernen (nach Löschen/Verlassen)
+export function forgetTrip(projectId: string) {
+  try {
+    Object.keys(window.localStorage)
+      .filter((k) => k.startsWith(`${PREFIX}items:${projectId}:`) || k === `${PREFIX}project:${projectId}`)
+      .forEach((k) => window.localStorage.removeItem(k));
+    const trips = cacheGet<{ project: { id: string } }[]>("trips");
+    if (trips) cacheSet("trips", trips.filter((t) => t.project.id !== projectId));
+    setQueue(getQueue().filter((op) => (op.kind === "insert" ? !op.rows.some((r) => r.project_id === projectId) : op.project_id !== projectId)));
+  } catch {}
+}

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { useAppPrefs, type Prefs } from "@/lib/prefs";
 import { cardStyle, inputStyle, btnSecondary, FONT_DISPLAY } from "@/lib/style";
+import { AUSSCHLUESSE, ERNAEHRUNG } from "@/lib/personalize";
 import Spot, { type SpotName } from "./Illustrations";
 import { Plus, X, LogOut, KeyRound, ShieldCheck } from "lucide-react";
 
@@ -42,7 +43,7 @@ export function TravelPrefs() {
   const [name, setName] = useState("");
   const [hint, setHint] = useState("");
   const upd = async (next: Prefs) => { try { await save(next); setHint("Gespeichert ✓"); setTimeout(() => setHint(""), 1500); } catch { setHint("Speichern hat nicht geklappt"); } };
-  const toggle = (key: "urlaubsarten" | "interessen" | "reisezeiten", id: string) => {
+  const toggle = (key: "urlaubsarten" | "interessen" | "reisezeiten" | "ausschluesse" | "ernaehrung", id: string) => {
     const cur = prefs[key] || [];
     upd({ ...prefs, [key]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
   };
@@ -54,7 +55,7 @@ export function TravelPrefs() {
       <div style={cardStyle}>
         <Title spot="familie">Mitreisende & Familie</Title>
         <p style={{ fontSize: 13.5, color: "var(--sub)", margin: "6px 0 12px" }}>
-          Wer ist oft mit dabei? Die Namen werden in der Packliste als Personen vorgeschlagen. Gemeinsam planen geht über „Einladen“ in einer Reise.
+          Wer ist oft mit dabei? Diese Personen kommen bei neuen Reisen automatisch in die Mitreisenden-Liste (Kosten, Packliste). In bestehenden Reisen übernimmst du sie unter „Mitreisende“.
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginBottom: 10 }}>
           {mit.map((n) => (
@@ -100,6 +101,17 @@ export function TravelPrefs() {
         <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
           {ZEITEN.map((z) => <Chip key={z.id} active={(prefs.reisezeiten || []).includes(z.id)} onClick={() => toggle("reisezeiten", z.id)}>{z.label}</Chip>)}
         </div>
+
+        <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: 0.5, textTransform: "uppercase", color: "var(--muted)", margin: "14px 0 7px" }}>Lieber nicht</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
+          {AUSSCHLUESSE.map((a) => <Chip key={a.id} active={(prefs.ausschluesse || []).includes(a.id)} onClick={() => toggle("ausschluesse", a.id)}>{a.label}</Chip>)}
+        </div>
+
+        <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: 0.5, textTransform: "uppercase", color: "var(--muted)", margin: "14px 0 7px" }}>Ernährung</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
+          {ERNAEHRUNG.map((e) => <Chip key={e.id} active={(prefs.ernaehrung || []).includes(e.id)} onClick={() => toggle("ernaehrung", e.id)}>{e.label}</Chip>)}
+        </div>
+        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "12px 0 0", lineHeight: 1.5 }}>Fließt in „Für dich entdeckt“, „Passend für dich“, die KI-Vorschläge und die Packliste ein.</p>
       </div>
     </>
   );

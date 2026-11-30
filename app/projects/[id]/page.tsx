@@ -31,8 +31,9 @@ import DuplicateProjectModal from "@/components/DuplicateProjectModal";
 import ShareProject from "@/components/ShareProject";
 import Sheet from "@/components/Sheet";
 import TripForm from "@/components/TripForm";
+import RemoveTripSheet from "@/components/RemoveTripSheet";
 import {
-  Camera, Image as ImageIcon, ChevronLeft, LayoutGrid, Map as MapIcon, Backpack, Compass, Wallet, UserPlus, MoreHorizontal, Pencil, Copy, Users,
+  Camera, Image as ImageIcon, ChevronLeft, LayoutGrid, Map as MapIcon, Backpack, Compass, Wallet, UserPlus, MoreHorizontal, Pencil, Copy, Users, Trash2, LogOut,
 } from "lucide-react";
 
 // Alle Unterseiten eines Urlaubs …
@@ -49,7 +50,7 @@ const TABS: Record<string, string> = {
   essen: "Essen & Trinken",
   umgebung: "Umgebung",
   tipps: "Tipps",
-  reiseinfos: "Reiseinfos",
+  reiseinfos: "Buchungen",
   kosten: "Kosten",
 };
 
@@ -129,6 +130,9 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
   const [showDuplicate, setShowDuplicate] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showCover, setShowCover] = useState(false);
+  const [showRemove, setShowRemove] = useState(false);
+  const { user } = useUser();
+  const isOwner = !!user && user.id === project.created_by;
   const cover = useCover(project.id, project.emoji);
   const [memberCount, setMemberCount] = useState<number | null>(null);
   const { items: routeItems } = useItems(project.id, SECTIONS.ROUTE);
@@ -205,8 +209,9 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
                   <div className="fade-up" style={{ position: "absolute", right: 0, top: 52, zIndex: 41, background: "var(--card)", color: "var(--ink)", borderRadius: 18, boxShadow: "var(--shadow-lg)", border: "1px solid var(--line)", minWidth: 240, overflow: "hidden" }}>
                     <MenuItem icon={ImageIcon} label="Titelbild ändern" onClick={() => { setShowMenu(false); setShowCover(true); }} />
                     <MenuItem icon={Pencil} label="Reise bearbeiten" onClick={() => { setShowMenu(false); setShowEdit(true); }} />
-                    <MenuItem icon={UserPlus} label="Mitreisende einladen" onClick={() => { setShowMenu(false); setShowShare(true); }} />
+                    <MenuItem icon={UserPlus} label="Mitreisende" onClick={() => { setShowMenu(false); setShowShare(true); }} />
                     <MenuItem icon={Copy} label="Als Vorlage kopieren" onClick={() => { setShowMenu(false); setShowDuplicate(true); }} />
+                    <MenuItem icon={isOwner ? Trash2 : LogOut} label={isOwner ? "Reise löschen" : "Reise verlassen"} danger onClick={() => { setShowMenu(false); setShowRemove(true); }} />
                   </div>
                 </>
               )}
@@ -314,15 +319,16 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
         </Sheet>
       )}
       {showCover && <CoverPicker current={cover.url} onPick={cover.setCover} onUpload={cover.uploadCover} onClose={() => setShowCover(false)} />}
+      {showRemove && <RemoveTripSheet project={project} isOwner={isOwner} onClose={() => setShowRemove(false)} />}
       {showDuplicate && <DuplicateProjectModal sourceProject={project} onClose={() => setShowDuplicate(false)} />}
     </div>
   );
 }
 
-function MenuItem({ icon: Icon, label, onClick }: { icon: any; label: string; onClick: () => void }) {
+function MenuItem({ icon: Icon, label, onClick, danger }: { icon: any; label: string; onClick: () => void; danger?: boolean }) {
   return (
-    <button onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "14px 16px", border: "none", background: "none", fontSize: 15, fontWeight: 600, textAlign: "left", borderBottom: "1px solid var(--rowline)", color: "var(--ink)" }}>
-      <Icon size={18} color="var(--sub)" /> {label}
+    <button onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "14px 16px", border: "none", background: "none", fontSize: 15, fontWeight: 600, textAlign: "left", borderBottom: danger ? "none" : "1px solid var(--rowline)", color: danger ? "var(--danger)" : "var(--ink)" }}>
+      <Icon size={18} color={danger ? "var(--danger)" : "var(--sub)"} /> {label}
     </button>
   );
 }

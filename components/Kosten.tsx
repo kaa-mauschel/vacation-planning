@@ -4,7 +4,7 @@ import { useState } from "react";
 import Spot from "./Illustrations";
 import dynamic from "next/dynamic";
 import { useItems } from "@/lib/useItems";
-import { useAppPrefs } from "@/lib/prefs";
+import { useTripPeople } from "@/lib/useTripPeople";
 import Ausgleich, { personsOf } from "./Ausgleich";
 import { STYLE, cardStyle } from "@/lib/style";
 import { personStyle } from "@/lib/personStyle";
@@ -35,7 +35,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
   const { items, loading, addItem, updateItem, deleteItem } = useItems(projectId, "kosten");
   const { items: unterkuenfte } = useItems(projectId, "unterkunft");
   const { items: budgetItems, addItem: addBudget, updateItem: updateBudget } = useItems(projectId, "budget");
-  const { prefs } = useAppPrefs();
+  const { people, names: tripNames } = useTripPeople(projectId);
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState(EMPTY);
@@ -48,7 +48,9 @@ export default function Kosten({ projectId }: { projectId: string }) {
 
   if (loading) return <p style={{ color: "var(--muted)", fontSize: 14 }}>Lädt…</p>;
 
-  const persons = personsOf(items, prefs.mitreisende || []);
+  const persons = personsOf(items, tripNames);
+  // Für den Ausgleich zählen Mitreisende mit Konto immer mit, Personen ohne Konto (z. B. Kinder) nur, wenn sie bei Ausgaben vorkommen
+  const ausgleichPersons = people.filter((p) => p.member).map((p) => p.name);
   // "Für wen": leer = für alle
   const FuerPicker = ({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) => persons.length < 2 ? null : (
     <div>
@@ -279,7 +281,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
         );
       })}
 
-      <Ausgleich projectId={projectId} kosten={items} />
+      <Ausgleich projectId={projectId} kosten={items} extraPersons={ausgleichPersons} />
 
       <div style={cardStyle}>
         <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 4 }}>➕ Ausgabe eintragen</div>

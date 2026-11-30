@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Spot from "./Illustrations";
 import { useItems } from "@/lib/useItems";
-import { useAppPrefs } from "@/lib/prefs";
+import { useTripPeople } from "@/lib/useTripPeople";
 import { useCollapsed } from "@/lib/useCollapsed";
 import WeatherPackingHint from "./WeatherPackingHint";
+import PackSuggestions from "./PackSuggestions";
 import { STYLE, cardStyle } from "@/lib/style";
 import { SECTIONS, PERSON_COLORS, PERSON_EMOJIS, CATEGORY_ICONS, guessCategoryIcon } from "@/lib/types";
 import { personStyle as fallbackStyle } from "@/lib/personStyle";
@@ -15,7 +16,7 @@ const ALLGEMEIN = "Allgemein";
 
 export default function GenericChecklist({ projectId, section }: { projectId: string; section: string }) {
   const { items, loading, addItem, updateItem, deleteItem } = useItems(projectId, section);
-  const { prefs } = useAppPrefs();
+  const { names: tripNames } = useTripPeople(projectId);
   const { items: personPrefs, addItem: addPersonPref, updateItem: updatePersonPref } = useItems(projectId, SECTIONS.PERSON);
   const [newCategory, setNewCategory] = useState("");
   const [newOwner, setNewOwner] = useState(ALLGEMEIN);
@@ -35,8 +36,8 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
   const owners = Array.from(new Set(items.map((it) => it.data.owner || ALLGEMEIN)));
   if (!owners.includes(ALLGEMEIN)) owners.unshift(ALLGEMEIN);
   owners.sort((a, b) => (a === ALLGEMEIN ? -1 : b === ALLGEMEIN ? 1 : a.localeCompare(b)));
-  // Personen aus der Liste + Mitreisende aus dem Profil als Vorschlag
-  const existingOwners = Array.from(new Set([...items.map((it) => it.data.owner || ALLGEMEIN), ...(prefs.mitreisende || [])])).filter((o) => o !== ALLGEMEIN);
+  // Personen aus der Liste + Mitreisende dieser Reise als Vorschlag
+  const existingOwners = Array.from(new Set([...items.map((it) => it.data.owner || ALLGEMEIN), ...tripNames])).filter((o) => o !== ALLGEMEIN);
 
   // Frei wählbare Farbe/Emoji je Person, in der Datenbank gespeichert (für alle Mitreisenden
   // gleich sichtbar). Falls noch nichts gewählt wurde: automatische Rückfalloption.
@@ -134,6 +135,9 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {section === "packliste" && <WeatherPackingHint projectId={projectId} />}
+      {section === "packliste" && (
+        <PackSuggestions items={items} onAdd={(cat, texts) => texts.forEach((text) => addItem({ category: cat, text, checked: false, owner: ALLGEMEIN, icon: guessCategoryIcon(cat) }))} />
+      )}
       <div style={cardStyle}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}><Spot name={section === "packliste" ? "packen" : "vorabreise"} size={40} />{section === "packliste" ? "Eure Packliste" : "Vor der Abreise"}</span>

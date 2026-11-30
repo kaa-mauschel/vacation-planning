@@ -53,7 +53,7 @@ async function isSignedIn(req: Request) {
 }
 
 export async function POST(req: Request) {
-  let body: { projectName?: string; routeContext?: string; kind?: string; userKey?: string };
+  let body: { projectName?: string; routeContext?: string; kind?: string; userKey?: string; vorlieben?: string };
   try { body = await req.json(); } catch { return Response.json({ error: "Ungültige Anfrage." }, { status: 400 }); }
 
   const kind = body.kind as Kind;
@@ -69,8 +69,9 @@ export async function POST(req: Request) {
 
   const projectName = String(body.projectName || "").slice(0, 200);
   const routeContext = String(body.routeContext || "").slice(0, 1000);
+  const vorlieben = String(body.vorlieben || "").slice(0, 600);
   const prompt = `Für einen Urlaub namens "${projectName}" mit dieser Route: ${routeContext || "(keine Route hinterlegt)"}.
-Nenne 6-10 konkrete, realistische Vorschläge für: ${KINDS[kind]}.
+Nenne 6-10 konkrete, realistische Vorschläge für: ${KINDS[kind]}.${vorlieben ? `\nBerücksichtige die Vorlieben der Reisenden: ${vorlieben}.` : ""}
 "type" ist eine kurze Kategorie (z. B. "Restaurant", "Eisdiele", "Freibad"), "group" der Ort oder die Region, "context" "Ort, Land" für die Kartensuche, "note" 1-2 Sätze, warum es sich lohnt. Antworte auf Deutsch.`;
 
   const client = new Anthropic({ apiKey });

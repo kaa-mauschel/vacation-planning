@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { FONT_DISPLAY } from "@/lib/style";
 
 // Einheitliches "Bottom Sheet" für alle Dialoge (Neuer Urlaub, Bearbeiten, Beitreten …).
 // Schließt per X, Tipp auf den Hintergrund oder Escape-Taste.
 export default function Sheet({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
+  // Direkt in <body> rendern: so liegt der Dialog immer über Navigation & Inhalt,
+  // auch wenn er aus einem animierten Bereich heraus geöffnet wird.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -18,7 +23,8 @@ export default function Sheet({ title, children, onClose }: { title: string; chi
     };
   }, [onClose]);
 
-  return (
+  if (!mounted) return null;
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -44,6 +50,7 @@ export default function Sheet({ title, children, onClose }: { title: string; chi
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

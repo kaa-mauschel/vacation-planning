@@ -5,7 +5,9 @@ import { supabase } from "./supabaseClient";
 import type { Project } from "./types";
 import { defaultCover } from "./covers";
 import { tripPhase } from "./trip";
-import { cacheGet, cacheSet } from "./offline";
+import { cacheGet, cacheSet, itemsKey } from "./offline";
+import { prefetchDocuments, type DocFile } from "./documents";
+import type { Item } from "./types";
 import { prefetchTrips } from "./useItems";
 
 let prefetched = false;
@@ -84,7 +86,13 @@ export function useProjects(enabled: boolean) {
     if (!prefetched) {
       prefetched = true;
       const upcoming = projects.filter((p) => tripPhase(p.start_date, p.end_date) !== "past").map((p) => p.id);
-      prefetchTrips(upcoming).catch(() => {});
+      prefetchTrips(upcoming)
+        .then(() => {
+          // Angehängte Tickets & Dokumente anstehender Reisen ebenfalls aufs Gerät holen
+          const files = upcoming.flatMap((id) => (cacheGet<Item[]>(itemsKey(id, "reiseinfo")) || []).flatMap((it) => (it.data?.dateien || []) as DocFile[]));
+          return prefetchDocuments(files);
+        })
+        .catch(() => {});
       // Seiten der Reisen vorwärmen, damit sie auch ohne Netz starten
       if (typeof navigator !== "undefined" && navigator.serviceWorker?.controller) {
         upcoming.forEach((id) => { fetch(`/projects/${id}`, { credentials: "same-origin" }).catch(() => {}); });
