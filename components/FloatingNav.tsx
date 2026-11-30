@@ -37,12 +37,12 @@ export default function FloatingNav({ items, label }: { items: NavItem[]; label:
                 minHeight: 56, borderRadius: 24, border: "none",
                 background: "transparent",
                 color: n.active ? "var(--aqua)" : "var(--muted)",
-                fontSize: 12, fontWeight: n.active ? 800 : 500,
+                fontSize: 11.5, fontWeight: n.active ? 800 : 500, whiteSpace: "nowrap", minWidth: 0,
                 transition: "background 0.25s ease, color 0.25s ease",
               }}
             >
               <span style={{ display: "flex", transform: n.active ? "translateY(-1px) scale(1.08)" : "none", transition: "transform 0.25s ease" }}>
-                <Icon size={24} strokeWidth={n.active ? 2.2 : 1.8} fill={n.active && n.id === "home" ? "currentColor" : "none"} />
+                <Icon size={24} strokeWidth={n.active ? 2.2 : 1.8} fill={n.active && (n.id === "start" || n.id === "home") ? "currentColor" : "none"} />
               </span>
               {n.label}
             </button>

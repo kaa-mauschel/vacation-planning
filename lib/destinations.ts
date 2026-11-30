@@ -388,6 +388,92 @@ export const DESTINATIONS: Destination[] = [
     tipp: "Strandkörbe in der Hochsaison vorab reservieren.",
     stichworte: ["rügen", "ruegen", "usedom"],
   },
+
+  // ---------- Geheimtipps & Winter ----------
+  {
+    id: "azoren", name: "Azoren", land: "Portugal", iso2: "pt", region: "Europa", kategorie: "natur", emoji: "🏔️",
+    kurz: "Grüne Vulkaninseln mitten im Atlantik: Kraterseen, heiße Quellen und Wale.",
+    reisezeit: "Mai–September",
+    highlights: [
+      { name: "Kraterseen Sete Cidades", art: "mustdo", info: "Zwillingsseen in Blau und Grün auf São Miguel" },
+      { name: "Thermalbad Terra Nostra", art: "aktivitaet", info: "Baden im eisenhaltigen warmen Wasser" },
+      { name: "Whale-Watching", art: "aktivitaet", info: "Pottwale und Delfine fast ganzjährig" },
+      { name: "Teeplantage Gorreana", art: "mustdo", info: "Europas älteste Teeplantage" },
+    ],
+    essen: ["Cozido das Furnas", "Ananas der Azoren", "Queijo de São Jorge"],
+    tipp: "Das Wetter wechselt mehrmals am Tag – Regenjacke immer dabei haben.",
+    stichworte: ["são miguel", "sao miguel"],
+  },
+  {
+    id: "madeira", name: "Madeira", land: "Portugal", iso2: "pt", region: "Europa", kategorie: "natur", emoji: "🏔️",
+    kurz: "Blumeninsel mit Levadas, Lorbeerwäldern und milden Temperaturen das ganze Jahr.",
+    reisezeit: "ganzjährig",
+    highlights: [
+      { name: "Levada-Wanderung 25 Fontes", art: "aktivitaet", info: "Entlang alter Wasserkanäle zu Wasserfällen" },
+      { name: "Pico do Arieiro", art: "mustdo", info: "Sonnenaufgang über den Wolken" },
+      { name: "Korbschlittenfahrt in Funchal", art: "aktivitaet", info: "Traditionelle Abfahrt ab Monte" },
+      { name: "Naturpools von Porto Moniz", art: "mustdo", info: "Baden in Lavabecken" },
+    ],
+    essen: ["Espetada", "Bolo do caco", "Poncha"],
+    tipp: "Silvester in Funchal mit dem großen Feuerwerk ist ein echtes Erlebnis.",
+    stichworte: ["funchal"],
+  },
+  {
+    id: "albanien", name: "Albanische Riviera", land: "Albanien", iso2: "al", region: "Europa", kategorie: "strand", emoji: "🏖️",
+    kurz: "Türkisfarbene Buchten, günstige Preise und noch wenig Massentourismus.",
+    reisezeit: "Juni, September",
+    highlights: [
+      { name: "Strand von Ksamil", art: "mustdo", info: "Karibisch wirkende Inselchen vor der Küste" },
+      { name: "Antikes Butrint", art: "mustdo", info: "Ruinenstadt im Nationalpark (UNESCO)" },
+      { name: "Blaues Auge (Syri i Kaltër)", art: "mustdo", info: "Leuchtend blaue Karstquelle" },
+      { name: "Llogara-Pass", art: "aktivitaet", info: "Panoramastraße hoch über dem Meer" },
+    ],
+    essen: ["Byrek", "Tavë kosi", "Frischer Fisch"],
+    tipp: "Bargeld (Lek) mitnehmen – in kleineren Orten wird selten Karte akzeptiert.",
+    stichworte: ["ksamil", "saranda"],
+  },
+  {
+    id: "kotor", name: "Bucht von Kotor", land: "Montenegro", iso2: "me", region: "Europa", kategorie: "kultur", emoji: "🏛️",
+    kurz: "Fjordartige Bucht mit venezianischen Altstädten zwischen steilen Bergen.",
+    reisezeit: "Mai–Juni, September–Oktober",
+    highlights: [
+      { name: "Altstadt von Kotor", art: "mustdo", info: "Verwinkelte Gassen (UNESCO)" },
+      { name: "Festungsaufstieg San Giovanni", art: "aktivitaet", info: "1.350 Stufen mit Blick über die Bucht" },
+      { name: "Perast & Inselkirche", art: "mustdo", info: "Bootsfahrt zur Kirche Gospa od Škrpjela" },
+      { name: "Nationalpark Lovćen", art: "aktivitaet", info: "Serpentinenstraße und Mausoleum" },
+    ],
+    essen: ["Njeguški pršut", "Muscheln aus der Bucht", "Krempita"],
+    tipp: "Wenn Kreuzfahrtschiffe anlegen, die Altstadt am frühen Morgen oder Abend besuchen.",
+    stichworte: ["montenegro"],
+  },
+  {
+    id: "slowenien", name: "Slowenien: Bled & Soča", land: "Slowenien", iso2: "si", region: "Europa", kategorie: "natur", emoji: "⛺",
+    kurz: "Bergseen, smaragdgrüne Flüsse und Outdoor-Abenteuer auf kleinem Raum.",
+    reisezeit: "Mai–September",
+    highlights: [
+      { name: "Bleder See mit Inselkirche", art: "mustdo", info: "Mit der Pletna-Gondel zur Insel" },
+      { name: "Vintgar-Klamm", art: "aktivitaet", info: "Holzstege durch eine Schlucht" },
+      { name: "Rafting auf der Soča", art: "aktivitaet", info: "Smaragdgrüner Wildfluss" },
+      { name: "Höhle von Postojna", art: "mustdo", info: "Mit der Höhlenbahn ins Erdinnere" },
+    ],
+    essen: ["Bleder Cremeschnitte", "Štruklji", "Kranjska klobasa"],
+    tipp: "Ideal mit dem Auto ab Deutschland – für Autobahnen braucht es eine digitale Vignette.",
+    stichworte: ["bled", "ljubljana"],
+  },
+  {
+    id: "lappland", name: "Finnisch-Lappland", land: "Finnland", iso2: "fi", region: "Europa", kategorie: "roadtrip", emoji: "⛷️",
+    kurz: "Winterwunderland mit Polarlichtern, Huskys, Rentieren und Glas-Iglus.",
+    reisezeit: "Dezember–März",
+    highlights: [
+      { name: "Polarlichter beobachten", art: "mustdo", info: "Klare, dunkle Nächte abseits der Orte" },
+      { name: "Husky-Safari", art: "aktivitaet", info: "Mit dem Schlittengespann durch verschneite Wälder" },
+      { name: "Weihnachtsmanndorf in Rovaniemi", art: "mustdo", info: "Direkt am Polarkreis" },
+      { name: "Nacht im Glas-Iglu", art: "aktivitaet", info: "Polarlichter vom Bett aus" },
+    ],
+    essen: ["Rentiereintopf (Poronkäristys)", "Lachssuppe", "Leipäjuusto mit Moltebeeren"],
+    tipp: "Bei bis zu −30 °C ist Thermokleidung Pflicht – viele Unterkünfte verleihen sie.",
+    stichworte: ["rovaniemi", "polarlichter", "weihnachten"],
+  },
   // ---------- Weltweit ----------
   {
     id: "marrakesch", name: "Marrakesch", land: "Marokko", iso2: "ma", region: "Weltweit", kategorie: "kultur", emoji: "✈️",
@@ -487,6 +573,80 @@ export const DESTINATIONS: Destination[] = [
     tipp: "Auf bewohnten Inseln gelten Kleidungsregeln – Bikini nur an ausgewiesenen Stränden.",
   },
 ];
+
+// ---------- Zusatzmerkmale für Filter & Empfehlungen ----------
+// monate: beste Reisemonate (1–12) · budget: 1 günstig – 3 teuer ·
+// anreise: ungefähre Reisezeit ab Berlin in Stunden · familie: gut mit Kindern
+export type Interesse = "natur" | "strand" | "kultur" | "aktiv" | "kulinarik" | "wellness" | "roadtrip" | "abenteuer";
+export type DestMeta = { monate: number[]; budget: 1 | 2 | 3; anreise: number; familie: boolean; interessen: Interesse[]; label?: "Top Tipp" | "Beliebt" | "Geheimtipp" };
+
+const M = (monate: number[], budget: 1 | 2 | 3, anreise: number, familie: boolean, interessen: Interesse[], label?: DestMeta["label"]): DestMeta => ({ monate, budget, anreise, familie, interessen, label });
+
+export const META: Record<string, DestMeta> = {
+  mallorca: M([5, 6, 9, 10], 2, 2.5, true, ["strand", "natur", "aktiv"], "Beliebt"),
+  andalusien: M([3, 4, 5, 10, 11], 2, 3.5, true, ["kultur", "kulinarik", "roadtrip"], "Top Tipp"),
+  barcelona: M([4, 5, 6, 9, 10], 2, 2.5, true, ["kultur", "strand", "kulinarik"], "Beliebt"),
+  teneriffa: M([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 2, 5, true, ["natur", "strand", "aktiv"]),
+  algarve: M([5, 6, 9, 10], 2, 4, true, ["strand", "aktiv", "roadtrip"], "Beliebt"),
+  lissabon: M([3, 4, 5, 6, 9, 10], 2, 3.5, true, ["kultur", "kulinarik"], "Top Tipp"),
+  toskana: M([4, 5, 6, 9, 10], 3, 10, true, ["kultur", "kulinarik", "roadtrip", "natur"], "Top Tipp"),
+  rom: M([4, 5, 6, 9, 10], 2, 2, true, ["kultur", "kulinarik"]),
+  gardasee: M([5, 6, 7, 8, 9], 2, 9, true, ["natur", "aktiv", "wellness"], "Beliebt"),
+  amalfi: M([5, 6, 9], 3, 2.5, false, ["strand", "kulinarik", "aktiv"]),
+  sardinien: M([5, 6, 9], 2, 2.5, true, ["strand", "natur"], "Geheimtipp"),
+  dolomiten: M([1, 2, 3, 6, 7, 8, 9, 12], 3, 9, true, ["natur", "aktiv", "abenteuer"], "Top Tipp"),
+  paris: M([4, 5, 6, 9, 10, 12], 3, 2, true, ["kultur", "kulinarik"]),
+  "cote-azur": M([5, 6, 9], 3, 2.5, true, ["strand", "kulinarik", "kultur"]),
+  provence: M([6, 7, 9], 2, 12, true, ["natur", "kulinarik", "roadtrip"], "Geheimtipp"),
+  dalmatien: M([5, 6, 9], 2, 2, true, ["strand", "natur", "kultur"], "Beliebt"),
+  kreta: M([5, 6, 9, 10], 1, 3.5, true, ["strand", "natur", "aktiv"]),
+  santorini: M([5, 6, 9, 10], 3, 4, false, ["wellness", "strand"], "Top Tipp"),
+  norwegen: M([1, 2, 3, 6, 7, 8, 9, 12], 3, 4, true, ["natur", "roadtrip", "abenteuer"], "Top Tipp"),
+  island: M([1, 2, 3, 6, 7, 8, 9, 12], 3, 4, false, ["natur", "abenteuer", "roadtrip"], "Top Tipp"),
+  schottland: M([5, 6, 7, 8, 9], 2, 2.5, false, ["natur", "roadtrip", "kultur"], "Geheimtipp"),
+  amsterdam: M([4, 5, 6, 7, 8, 9, 12], 3, 6, true, ["kultur", "aktiv"]),
+  prag: M([4, 5, 6, 9, 10, 12], 1, 4.5, true, ["kultur", "kulinarik"], "Beliebt"),
+  wien: M([4, 5, 6, 7, 8, 9, 10, 12], 2, 8, true, ["kultur", "kulinarik"]),
+  "alpen-schweiz": M([1, 2, 3, 6, 7, 8, 9, 12], 3, 10, true, ["natur", "aktiv", "abenteuer"]),
+  ostsee: M([6, 7, 8, 9], 2, 3, true, ["strand", "natur", "wellness"]),
+  azoren: M([5, 6, 7, 8, 9], 2, 7, true, ["natur", "abenteuer", "aktiv"], "Geheimtipp"),
+  madeira: M([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 2, 5, true, ["natur", "aktiv", "wellness"], "Geheimtipp"),
+  albanien: M([6, 9], 1, 2.5, true, ["strand", "abenteuer"], "Geheimtipp"),
+  kotor: M([5, 6, 9, 10], 1, 2.5, true, ["kultur", "strand"], "Geheimtipp"),
+  slowenien: M([5, 6, 7, 8, 9], 1, 9, true, ["natur", "aktiv", "abenteuer"], "Geheimtipp"),
+  lappland: M([12, 1, 2, 3], 3, 4, true, ["abenteuer", "natur"], "Top Tipp"),
+  marrakesch: M([3, 4, 5, 10, 11], 1, 4.5, false, ["kultur", "kulinarik", "abenteuer"]),
+  "new-york": M([4, 5, 6, 9, 10, 11, 12], 3, 9, true, ["kultur", "kulinarik"], "Beliebt"),
+  thailand: M([11, 12, 1, 2, 3, 4], 1, 13, true, ["strand", "kulinarik", "abenteuer"], "Beliebt"),
+  bali: M([4, 5, 6, 7, 8, 9, 10], 1, 17, true, ["wellness", "strand", "kultur"], "Beliebt"),
+  japan: M([3, 4, 5, 10, 11], 3, 14, true, ["kultur", "kulinarik"], "Top Tipp"),
+  kanada: M([6, 7, 8, 9], 3, 12, true, ["natur", "roadtrip", "abenteuer"]),
+  malediven: M([11, 12, 1, 2, 3, 4], 3, 11, false, ["wellness", "strand"], "Top Tipp"),
+};
+
+export const metaOf = (d: Destination): DestMeta => META[d.id] || M([], 2, 5, true, []);
+
+// Themenwelten für "Entdecken"
+export const THEMES: { id: string; title: string; sub: string; spot: SpotName; ids: string[] }[] = [
+  { id: "buchten", title: "Die schönsten Buchten Europas", sub: "Türkises Wasser, feiner Sand", spot: "strand", ids: ["sardinien", "albanien", "algarve", "mallorca", "kreta", "dalmatien", "amalfi"] },
+  { id: "weihnachten", title: "Besondere Ziele für Weihnachten", sub: "Winterzauber oder Sonne tanken", spot: "ski", ids: ["lappland", "wien", "prag", "madeira", "teneriffa", "new-york", "island"] },
+  { id: "roadtrips", title: "Die schönsten Roadtrips", sub: "Unterwegs ist das Ziel", spot: "roadtrip", ids: ["island", "schottland", "norwegen", "provence", "kanada", "toskana", "andalusien"] },
+  { id: "geheim", title: "Geheimtipps abseits der Massen", sub: "Noch nicht überlaufen", spot: "karte", ids: ["azoren", "albanien", "kotor", "slowenien", "madeira", "sardinien", "schottland"] },
+  { id: "wasserfaelle", title: "Naturhighlights & Wasserfälle", sub: "Für Naturliebhaber", spot: "natur", ids: ["island", "slowenien", "azoren", "norwegen", "dalmatien", "madeira", "kanada"] },
+  { id: "familie", title: "Besondere Orte für Familien", sub: "Kurze Wege, viel zu erleben", spot: "camping", ids: ["gardasee", "ostsee", "mallorca", "kreta", "teneriffa", "alpen-schweiz", "slowenien"] },
+  { id: "neu", title: "Neue Reiseinspirationen", sub: "Einmal im Leben", spot: "ideen", ids: ["japan", "bali", "marrakesch", "kanada", "malediven", "thailand", "lappland"] },
+];
+
+const MONATE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+export const monatName = (m: number) => MONATE[(m - 1 + 12) % 12];
+
+// Ziele, die in den nächsten Wochen Saison haben (für saisonale Empfehlungen)
+export function inSaison(d: Destination, date = new Date()): boolean {
+  const m = date.getMonth() + 1;
+  const next = (m % 12) + 1;
+  const mo = metaOf(d).monate;
+  return mo.includes(m) || mo.includes(next);
+}
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 

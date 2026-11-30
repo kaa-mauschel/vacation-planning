@@ -7,7 +7,8 @@ export type SpotName =
   | "strand" | "natur" | "stadt" | "kultur" | "wellness"
   | "route" | "unterkunft" | "packen" | "kosten" | "ideen" | "wetter"
   | "tagesplan" | "vorabreise" | "essen" | "mustdo" | "umgebung" | "tipps"
-  | "koffer" | "favorit" | "karte" | "erinnerung" | "ski" | "camping" | "roadtrip";
+  | "koffer" | "favorit" | "karte" | "erinnerung" | "ski" | "camping" | "roadtrip" | "familie" | "abenteuer"
+  | "reiseinfo";
 
 const BG: Record<SpotName, string> = {
   strand: "#FCE5C3", natur: "#D4EAD9", stadt: "#F6DCD3", kultur: "#DCE3F5", wellness: "#F9D9E2",
@@ -15,6 +16,7 @@ const BG: Record<SpotName, string> = {
   wetter: "#D3E6F7", tagesplan: "#F8DCCB", vorabreise: "#DDEBD3", essen: "#FADFCF", mustdo: "#FDEBB8",
   umgebung: "#D4EAD9", tipps: "#FBF0BE", koffer: "#F6DCD3", favorit: "#F9D9E2", karte: "#D2ECEA",
   erinnerung: "#E3DCF4", ski: "#DCEBF7", camping: "#E2EDCF", roadtrip: "#F6E1C6",
+  familie: "#FDE3C8", abenteuer: "#D2ECEA", reiseinfo: "#DCE3F5",
 };
 
 function Art({ name }: { name: SpotName }) {
@@ -64,9 +66,34 @@ function Art({ name }: { name: SpotName }) {
         <path d="M24 40s-14-8.5-14-19a7.5 7.5 0 0114-3.8A7.5 7.5 0 0138 21c0 10.5-14 19-14 19z" fill="#E94B67" />
         <path d="M16 19a4 4 0 014-3" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" fill="none" opacity="0.8" />
       </>);
+    case "roadtrip":
+      return (<>
+        <path d="M4 40c10-2 30-2 40 0" stroke="#8C96A6" strokeWidth="3" strokeLinecap="round" />
+        <path d="M8 32V20a5 5 0 015-5h16l9 8h2a4 4 0 014 4v5z" fill="#E2704A" />
+        <path d="M14 18h10v7H12v-5a2 2 0 012-2zM27 18h2l6 7h-8z" fill="#BFE3F2" />
+        <rect x="8" y="27" width="36" height="3" fill="#C9583A" />
+        <circle cx="15" cy="34" r="4.5" fill="#2F3E57" /><circle cx="15" cy="34" r="1.8" fill="#D9DEE6" />
+        <circle cx="35" cy="34" r="4.5" fill="#2F3E57" /><circle cx="35" cy="34" r="1.8" fill="#D9DEE6" />
+        <rect x="14" y="10" width="14" height="5" rx="1.5" fill="#F2B84B" />
+      </>);
+    case "familie":
+      return (<>
+        <circle cx="24" cy="26" r="15" fill="#FFFFFF" />
+        <path d="M24 11a15 15 0 0115 15H24z" fill="#E94B67" /><path d="M24 26h15a15 15 0 01-15 15z" fill="#3FB6C6" />
+        <path d="M24 41a15 15 0 01-15-15h15z" fill="#FFC23D" /><path d="M9 26a15 15 0 0115-15v15z" fill="#7CC07A" />
+        <circle cx="24" cy="26" r="3.5" fill="#FFFFFF" />
+      </>);
+    case "reiseinfo":
+      return (<>
+        <rect x="9" y="12" width="30" height="24" rx="4" fill="#4E7BB5" />
+        <path d="M9 21h30" stroke="#FFFFFF" strokeWidth="2" strokeDasharray="3 3" />
+        <rect x="13" y="25" width="12" height="3" rx="1.5" fill="#FFFFFF" /><rect x="13" y="30" width="8" height="3" rx="1.5" fill="#BFD3EE" />
+        <circle cx="32" cy="29" r="4" fill="#FFC23D" />
+        <path d="M14 16h8" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
+      </>);
     case "route":
     case "karte":
-    case "roadtrip":
+    case "abenteuer":
       return (<>
         <path d="M7 12l10-4 14 4 10-4v28l-10 4-14-4-10 4z" fill="#FFFFFF" />
         <path d="M17 8v28M31 12v28" stroke="#C9D8D6" strokeWidth="1.5" />

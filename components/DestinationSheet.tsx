@@ -4,7 +4,8 @@ import Sheet from "./Sheet";
 import Spot from "./Illustrations";
 import type { Destination } from "@/lib/destinations";
 import { btnPrimary, btnSecondary, FONT_DISPLAY } from "@/lib/style";
-import { CalendarDays, Lightbulb, Plus, Star } from "lucide-react";
+import { CalendarDays, Lightbulb, Plus, Heart, FolderPlus } from "lucide-react";
+import { metaOf } from "@/lib/destinations";
 
 export const DEST_TINTS: Record<string, string> = {
   strand: "linear-gradient(150deg, #1B8C8C 0%, #0F4C5C 100%)",
@@ -24,7 +25,13 @@ export function Flag({ iso2, size = 20 }: { iso2: string; size?: number }) {
 }
 
 // Detailansicht eines Reiseziels aus dem eingebauten Reiseführer
-export default function DestinationSheet({ d, onPlan, onDream, onClose }: { d: Destination; onPlan: () => void; onDream: () => void; onClose: () => void }) {
+export default function DestinationSheet({ d, saved, onToggleSave, onAddToTrip, onPlan, onClose }: { d: Destination; saved: boolean; onToggleSave: () => void; onAddToTrip: () => void; onPlan: () => void; onClose: () => void }) {
+  const m = metaOf(d);
+  const facts = [
+    m.budget === 1 ? "€ günstig" : m.budget === 2 ? "€€ mittel" : "€€€ gehoben",
+    m.anreise <= 3 ? `ca. ${m.anreise} h ab Berlin` : `ca. ${Math.round(m.anreise)} h ab Berlin`,
+    m.familie ? "familienfreundlich" : "eher für Erwachsene",
+  ];
   return (
     <Sheet title={d.name} onClose={onClose}>
       <div style={{ position: "relative", borderRadius: 22, overflow: "hidden", background: DEST_TINTS[d.kategorie] || DEST_TINTS.strand, color: "#FFFFFF", padding: "18px 18px 16px", marginBottom: 16 }}>
@@ -35,6 +42,9 @@ export default function DestinationSheet({ d, onPlan, onDream, onClose }: { d: D
         <p style={{ fontSize: 15, lineHeight: 1.5, margin: "10px 0 0", maxWidth: "72%" }}>{d.kurz}</p>
         <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 12, fontSize: 13, fontWeight: 700, background: "rgba(255,255,255,0.18)", padding: "6px 10px", borderRadius: 99 }}>
           <CalendarDays size={15} /> Beste Reisezeit: {d.reisezeit}
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+          {facts.map((f) => <span key={f} style={{ fontSize: 12, fontWeight: 700, background: "rgba(255,255,255,0.14)", padding: "4px 9px", borderRadius: 99 }}>{f}</span>)}
         </div>
       </div>
 
@@ -66,11 +76,16 @@ export default function DestinationSheet({ d, onPlan, onDream, onClose }: { d: D
       </div>
 
       <button onClick={onPlan} style={{ ...btnPrimary, width: "100%" }}>
-        <Plus size={18} strokeWidth={2.6} /> Reise planen – mit allen Highlights
+        <Plus size={18} strokeWidth={2.6} /> Neue Reise daraus erstellen
       </button>
-      <button onClick={onDream} style={{ ...btnSecondary, width: "100%", marginTop: 10 }}>
-        <Star size={18} /> Als Traumziel merken
-      </button>
+      <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+        <button onClick={onToggleSave} aria-pressed={saved} style={{ ...btnSecondary, flex: 1, color: saved ? "var(--heart)" : "var(--ink)" }}>
+          <Heart size={18} fill={saved ? "var(--heart)" : "none"} /> {saved ? "Gemerkt" : "Merken"}
+        </button>
+        <button onClick={onAddToTrip} style={{ ...btnSecondary, flex: 1 }}>
+          <FolderPlus size={18} /> Zu Reise
+        </button>
+      </div>
       <p style={{ fontSize: 12, color: "var(--muted)", textAlign: "center", margin: "12px 0 0" }}>
         Infos aus dem eingebauten Reiseführer – vor der Reise bitte aktuelle Bestimmungen prüfen.
       </p>

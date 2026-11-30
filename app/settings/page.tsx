@@ -7,7 +7,9 @@ import { STYLE, cardStyle } from "@/lib/style";
 import { PASTEL_COLORS, getStoredHeaderColor, setStoredHeaderColor, getStoredApiKey, setStoredApiKey, useHeaderColor, getStoredTabOrder, setStoredTabOrder, DEFAULT_TAB_ORDER } from "@/lib/theme";
 import { getCachedName, getCachedAvatar, saveMyName, uploadAvatar, loadMyProfile } from "@/lib/profiles";
 import { useAppTheme, APP_THEMES } from "@/lib/appTheme";
-import { supabase } from "@/lib/supabaseClient";
+import AppNav from "@/components/AppNav";
+import { PageHero, pageBottom } from "@/components/ui";
+import { TravelPrefs, AccountSection } from "@/components/ProfileExtras";
 import { ArrowLeft, LogOut, Check, Key, ExternalLink, GripVertical, ListOrdered, User, Palette } from "lucide-react";
 
 const TAB_LABELS: Record<string, string> = {
@@ -23,6 +25,8 @@ const TAB_LABELS: Record<string, string> = {
   umgebung: "Umgebung",
   mustdo: "Must-Dos",
   tipps: "Tipps",
+  tagesplan: "Tagesplanung",
+  reiseinfos: "Reiseinfos",
 };
 
 export default function SettingsPage() {
@@ -114,56 +118,17 @@ export default function SettingsPage() {
   if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }} />;
 
   return (
-    <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: 40 }}>
+    <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: pageBottom }}>
 
-      <div style={{ padding: "calc(12px + env(safe-area-inset-top)) 16px 0", maxWidth: 680, margin: "0 auto" }}>
-        <button onClick={() => router.push("/projects")} aria-label="Zurück" style={{ width: 40, height: 40, borderRadius: "50%", border: "1px solid var(--line)", background: "var(--card)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <ArrowLeft size={18} />
-        </button>
-        <h1 style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 32, margin: "16px 0 0" }}>Einstellungen</h1>
-        <p style={{ fontSize: 14, color: "var(--muted)", margin: "4px 0 0" }}>{user.email}</p>
-      </div>
+      <PageHero image="/covers/bergtal.jpg" eyebrow="Dein Reiseprofil" title={displayName ? `Hallo ${displayName}` : "Profil"} sub={user.email || ""} height={240}
+        action={
+          <span style={{ width: 72, height: 72, borderRadius: "50%", border: "3px solid rgba(255,255,255,0.9)", overflow: "hidden", background: "#F2C9A8", display: "flex", alignItems: "center", justifyContent: "center", color: "#13212F", fontSize: 26, fontWeight: 800, flexShrink: 0, boxShadow: "0 6px 18px rgba(0,0,0,0.35)" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {avatarUrl ? <img src={avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (displayName || "?").charAt(0).toUpperCase()}
+          </span>
+        } />
 
       <div style={{ padding: "20px 16px", maxWidth: 680, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
-        <div style={cardStyle}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-            <Palette size={17} color={STYLE.ink} />
-            <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>Darstellung</div>
-          </div>
-          <p style={{ fontSize: 13, color: "var(--sub)", margin: "6px 0 12px" }}>
-            Deine Wahl wird gespeichert und gilt in der ganzen App.
-          </p>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-            {([
-              { id: "dunkel", label: "Dunkel", bg: "#0A1520", card: "#12222F", ink: "#EEF4F6", accent: "#5FD6CB" },
-              { id: "hell", label: "Hell", bg: "#F7F3EC", card: "#FFFDF9", ink: "#13212F", accent: "#0F5E66" },
-            ] as const).map((t) => {
-              const active = appTheme === t.id;
-              return (
-                <button key={t.id} onClick={() => setAppTheme(t.id)} aria-pressed={active} className="lift"
-                  style={{ padding: 0, borderRadius: 18, overflow: "hidden", border: active ? "2px solid var(--aqua)" : "1px solid var(--line)", background: "var(--card)", textAlign: "left" }}>
-                  <span aria-hidden style={{ display: "block", height: 96, background: t.bg, padding: 10, position: "relative" }}>
-                    <span style={{ display: "block", height: 34, borderRadius: 10, background: "linear-gradient(135deg, #1B8C8C, #134B5F)" }} />
-                    <span style={{ display: "flex", gap: 6, marginTop: 8 }}>
-                      <span style={{ flex: 1, height: 28, borderRadius: 8, background: t.card }} />
-                      <span style={{ flex: 1, height: 28, borderRadius: 8, background: t.card }} />
-                    </span>
-                    <span style={{ position: "absolute", right: 14, top: 18, width: 14, height: 14, borderRadius: "50%", background: t.accent }} />
-                  </span>
-                  <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 12px", fontSize: 14.5, fontWeight: 800, color: "var(--ink)" }}>
-                    {t.label}
-                    <span style={{ width: 20, height: 20, borderRadius: "50%", border: active ? "6px solid var(--aqua)" : "2px solid var(--faint)", boxSizing: "border-box" }} />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <label style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14, fontSize: 14, fontWeight: 600, color: "var(--sub)", cursor: "pointer" }}>
-            <input type="checkbox" checked={appTheme === "auto"} onChange={(e) => setAppTheme(e.target.checked ? "auto" : "dunkel")} style={{ width: 20, height: 20, accentColor: "var(--aqua)" }} />
-            Automatisch wie das Gerät (abends dunkel)
-          </label>
-        </div>
-
         <div style={cardStyle}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <User size={17} color={STYLE.ink} />
@@ -230,6 +195,47 @@ export default function SettingsPage() {
           >
             {nameSavedHint ? "Gespeichert ✓" : "Speichern"}
           </button>
+        </div>
+
+        <TravelPrefs />
+
+        <div style={cardStyle}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+            <Palette size={17} color={STYLE.ink} />
+            <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>Darstellung</div>
+          </div>
+          <p style={{ fontSize: 13, color: "var(--sub)", margin: "6px 0 12px" }}>
+            Deine Wahl wird gespeichert und gilt in der ganzen App.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            {([
+              { id: "dunkel", label: "Dunkel", bg: "#0A1520", card: "#12222F", ink: "#EEF4F6", accent: "#5FD6CB" },
+              { id: "hell", label: "Hell", bg: "#F7F3EC", card: "#FFFDF9", ink: "#13212F", accent: "#0F5E66" },
+            ] as const).map((t) => {
+              const active = appTheme === t.id;
+              return (
+                <button key={t.id} onClick={() => setAppTheme(t.id)} aria-pressed={active} className="lift"
+                  style={{ padding: 0, borderRadius: 18, overflow: "hidden", border: active ? "2px solid var(--aqua)" : "1px solid var(--line)", background: "var(--card)", textAlign: "left" }}>
+                  <span aria-hidden style={{ display: "block", height: 96, background: t.bg, padding: 10, position: "relative" }}>
+                    <span style={{ display: "block", height: 34, borderRadius: 10, background: "linear-gradient(135deg, #1B8C8C, #134B5F)" }} />
+                    <span style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                      <span style={{ flex: 1, height: 28, borderRadius: 8, background: t.card }} />
+                      <span style={{ flex: 1, height: 28, borderRadius: 8, background: t.card }} />
+                    </span>
+                    <span style={{ position: "absolute", right: 14, top: 18, width: 14, height: 14, borderRadius: "50%", background: t.accent }} />
+                  </span>
+                  <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 12px", fontSize: 14.5, fontWeight: 800, color: "var(--ink)" }}>
+                    {t.label}
+                    <span style={{ width: 20, height: 20, borderRadius: "50%", border: active ? "6px solid var(--aqua)" : "2px solid var(--faint)", boxSizing: "border-box" }} />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <label style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14, fontSize: 14, fontWeight: 600, color: "var(--sub)", cursor: "pointer" }}>
+            <input type="checkbox" checked={appTheme === "auto"} onChange={(e) => setAppTheme(e.target.checked ? "auto" : "dunkel")} style={{ width: 20, height: 20, accentColor: "var(--aqua)" }} />
+            Automatisch wie das Gerät (abends dunkel)
+          </label>
         </div>
 
         <div style={cardStyle}>
@@ -320,13 +326,9 @@ export default function SettingsPage() {
           </button>
         </div>
 
-        <button
-          onClick={async () => { await supabase.auth.signOut(); router.replace("/login"); }}
-          style={{ ...cardStyle, padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: STYLE.danger, fontSize: 15, fontWeight: 600 }}
-        >
-          <LogOut size={18} /> Abmelden
-        </button>
+        <AccountSection email={user.email || ""} />
       </div>
+      <AppNav />
     </div>
   );
 }
