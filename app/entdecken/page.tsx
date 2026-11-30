@@ -23,7 +23,7 @@ const DISCOVER_CATS: { id: string; label: string; spot: SpotName; match: (d: Des
   { id: "abenteuer", label: "Abenteuer", spot: "abenteuer", match: (d) => metaOf(d).interessen.includes("abenteuer") },
   { id: "wellness", label: "Wellness", spot: "wellness", match: (d) => d.kategorie === "wellness" || metaOf(d).interessen.includes("wellness") },
   { id: "kultur", label: "Kultur", spot: "kultur", match: (d) => d.kategorie === "kultur" || metaOf(d).interessen.includes("kultur") },
-  { id: "familie", label: "Familienurlaub", spot: "familie", match: (d) => metaOf(d).familie },
+  { id: "familie", label: "Familie", spot: "familie", match: (d) => metaOf(d).familie },
 ];
 
 const SEASONS: { id: string; label: string; months: number[] }[] = [

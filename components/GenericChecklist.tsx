@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Spot from "./Illustrations";
 import { useItems } from "@/lib/useItems";
+import { useAppPrefs } from "@/lib/prefs";
 import { useCollapsed } from "@/lib/useCollapsed";
 import WeatherPackingHint from "./WeatherPackingHint";
 import { STYLE, cardStyle } from "@/lib/style";
@@ -14,6 +15,7 @@ const ALLGEMEIN = "Allgemein";
 
 export default function GenericChecklist({ projectId, section }: { projectId: string; section: string }) {
   const { items, loading, addItem, updateItem, deleteItem } = useItems(projectId, section);
+  const { prefs } = useAppPrefs();
   const { items: personPrefs, addItem: addPersonPref, updateItem: updatePersonPref } = useItems(projectId, SECTIONS.PERSON);
   const [newCategory, setNewCategory] = useState("");
   const [newOwner, setNewOwner] = useState(ALLGEMEIN);
@@ -33,7 +35,8 @@ export default function GenericChecklist({ projectId, section }: { projectId: st
   const owners = Array.from(new Set(items.map((it) => it.data.owner || ALLGEMEIN)));
   if (!owners.includes(ALLGEMEIN)) owners.unshift(ALLGEMEIN);
   owners.sort((a, b) => (a === ALLGEMEIN ? -1 : b === ALLGEMEIN ? 1 : a.localeCompare(b)));
-  const existingOwners = Array.from(new Set(items.map((it) => it.data.owner || ALLGEMEIN))).filter((o) => o !== ALLGEMEIN);
+  // Personen aus der Liste + Mitreisende aus dem Profil als Vorschlag
+  const existingOwners = Array.from(new Set([...items.map((it) => it.data.owner || ALLGEMEIN), ...(prefs.mitreisende || [])])).filter((o) => o !== ALLGEMEIN);
 
   // Frei wählbare Farbe/Emoji je Person, in der Datenbank gespeichert (für alle Mitreisenden
   // gleich sichtbar). Falls noch nichts gewählt wurde: automatische Rückfalloption.

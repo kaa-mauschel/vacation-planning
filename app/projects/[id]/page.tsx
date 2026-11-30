@@ -9,6 +9,8 @@ import { useCover } from "@/lib/covers";
 import CoverPicker from "@/components/CoverPicker";
 import ThemeToggle from "@/components/ThemeToggle";
 import FloatingNav from "@/components/FloatingNav";
+import DayPlan from "@/components/DayPlan";
+import Reiseinfos from "@/components/Reiseinfos";
 import Spot, { type SpotName } from "@/components/Illustrations";
 import { useTabOrder } from "@/lib/theme";
 import { SECTIONS } from "@/lib/types";
@@ -35,16 +37,18 @@ import {
 // Alle Unterseiten eines Urlaubs …
 const TABS: Record<string, string> = {
   uebersicht: "Übersicht",
-  route: "Route",
+  route: "Route & Karte",
+  tagesplan: "Tagesplanung",
   unterkuenfte: "Unterkünfte",
   wetter: "Wetter",
   packliste: "Packliste",
   vorabreise: "Vor der Abreise",
-  mustdo: "Must-Dos",
+  mustdo: "Sehenswürdigkeiten",
   aktivitaeten: "Aktivitäten",
   essen: "Essen & Trinken",
   umgebung: "Umgebung",
   tipps: "Tipps",
+  reiseinfos: "Reiseinfos",
   kosten: "Kosten",
 };
 
@@ -53,16 +57,18 @@ const TAB_SPOTS: Record<string, SpotName> = {
   uebersicht: "koffer", route: "route", unterkuenfte: "unterkunft", wetter: "wetter",
   packliste: "packen", vorabreise: "vorabreise", mustdo: "mustdo", aktivitaeten: "ideen",
   essen: "essen", umgebung: "umgebung", tipps: "tipps", kosten: "kosten",
+  tagesplan: "tagesplan", reiseinfos: "reiseinfo",
 };
 
 // … gebündelt in fünf Bereiche für die untere Navigationsleiste (statt 12 Reiter
 // in einer seitlich scrollenden Leiste, bei der die meisten unsichtbar waren).
+// Eigene Navigation des Reisebereichs (getrennt von der allgemeinen App-Navigation)
 const GROUPS = [
   { id: "home", label: "Übersicht", icon: LayoutGrid, tabs: ["uebersicht"] },
-  { id: "reise", label: "Reise", icon: MapIcon, tabs: ["route", "unterkuenfte", "wetter"] },
+  { id: "planung", label: "Planung", icon: MapIcon, tabs: ["route", "tagesplan", "unterkuenfte", "wetter"] },
+  { id: "highlights", label: "Highlights", icon: Compass, tabs: ["mustdo", "aktivitaeten", "essen", "umgebung"] },
   { id: "packen", label: "Packen", icon: Backpack, tabs: ["packliste", "vorabreise"] },
-  { id: "entdecken", label: "Entdecken", icon: Compass, tabs: ["mustdo", "aktivitaeten", "essen", "umgebung", "tipps"] },
-  { id: "kosten", label: "Kosten", icon: Wallet, tabs: ["kosten"] },
+  { id: "infos", label: "Infos & Kosten", icon: Wallet, tabs: ["reiseinfos", "kosten", "tipps"] },
 ];
 const groupOf = (tab: string) => GROUPS.find((g) => g.tabs.includes(tab)) || GROUPS[0];
 
@@ -173,7 +179,7 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(6,16,26,0.55) 0%, rgba(6,16,26,0.1) 35%, rgba(6,16,26,0.35) 65%, rgba(6,16,26,0.75) 100%)" }} />
         <div style={{ maxWidth: 720, margin: "0 auto", position: "relative", padding: `calc(12px + env(safe-area-inset-top)) 16px ${compact ? 40 : 50}px` }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <button onClick={() => router.push("/projects")} aria-label="Zurück zu deinen Reisen" style={glassBtn}>
+            <button onClick={() => router.push("/reisen")} aria-label="Zurück zu Meine Reisen" style={glassBtn}>
               <ChevronLeft size={22} />
             </button>
             <div style={{ display: "flex", gap: 8, position: "relative" }}>
@@ -261,6 +267,8 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
           <GenericCardList projectId={project.id} section={SECTIONS.MUSTDO} groupLabel="Region" extraFieldLabel="Adresse/Kontext für Maps" aiKind="mustdo" projectName={project.name} routeContext={routeContext} />
         )}
         {tab === "tipps" && <Tipps projectId={project.id} />}
+        {tab === "tagesplan" && <DayPlan projectId={project.id} startDate={project.start_date} endDate={project.end_date} />}
+        {tab === "reiseinfos" && <Reiseinfos projectId={project.id} />}
       </main>
       </div>
 

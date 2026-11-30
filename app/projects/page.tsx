@@ -211,10 +211,10 @@ export default function StartPage() {
         </div>
 
         {/* Kategorien – führen zu "Entdecken" mit passendem Filter */}
-        <div className="stagger" style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 6, marginTop: 18 }}>
+        <div className="hscroll stagger" style={{ gap: 8, margin: "18px -20px 0", padding: "2px 20px 4px" }}>
           {CATEGORY_TILES.map((c) => (
             <button key={c.id} onClick={() => router.push(`/entdecken?kat=${c.id}`)} className="lift"
-              style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "10px 0 9px", borderRadius: 20, minWidth: 0, background: "var(--card)", border: "1px solid var(--line)", boxShadow: "var(--shadow)", color: "var(--ink)", fontSize: 11.5, fontWeight: 700 }}>
+              style={{ width: 82, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "11px 0 9px", borderRadius: 20, background: "var(--card)", border: "1px solid var(--line)", boxShadow: "var(--shadow)", color: "var(--ink)", fontSize: 12.5, fontWeight: 700 }}>
               <Spot name={c.spot} size={40} />
               <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", padding: "0 2px" }}>{c.label}</span>
             </button>

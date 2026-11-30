@@ -10,6 +10,7 @@ import { FONT_DISPLAY } from "@/lib/style";
 import { useTripStops } from "@/lib/useTripStops";
 import { todayISO } from "@/lib/dateUtils";
 import HeuteCard from "./HeuteCard";
+import WeatherWidget from "./WeatherWidget";
 import Spot, { type SpotName } from "./Illustrations";
 
 // Leaflet greift auf window/document zu und darf nicht auf dem Server gerendert werden.
@@ -83,6 +84,22 @@ export default function Uebersicht({ projectId, startDate, endDate, setTab }: { 
           />
         );
         return null;
+      })()}
+
+      {/* Auf einen Blick: Reisetage, Stopps, Wetter */}
+      {(() => {
+        const tage = startDate && endDate ? Math.round((new Date(endDate + "T00:00:00").getTime() - new Date(startDate + "T00:00:00").getTime()) / 86400000) + 1 : null;
+        const wx = geoStays.find((st) => st.arrival) || geoStays[0];
+        return (
+          <div style={{ ...cardStyle, padding: 14, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", textAlign: "center" }}>
+            <div><div style={{ fontFamily: FONT_DISPLAY, fontSize: 22, fontWeight: 800 }}>{tage ?? "–"}</div><div style={{ fontSize: 12, color: "var(--muted)", fontWeight: 600 }}>Reisetage</div></div>
+            <div style={{ borderLeft: "1px solid var(--line)", borderRight: "1px solid var(--line)" }}><div style={{ fontFamily: FONT_DISPLAY, fontSize: 22, fontWeight: 800 }}>{geoStaysAll.length || stays.length || "–"}</div><div style={{ fontSize: 12, color: "var(--muted)", fontWeight: 600 }}>Stopps</div></div>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3 }}>
+              {wx && (wx.arrival || startDate) ? <WeatherWidget lat={wx.lat} lon={wx.lon} startDate={(wx.arrival || startDate)!} endDate={wx.departure || undefined} /> : <span style={{ fontFamily: FONT_DISPLAY, fontSize: 22, fontWeight: 800 }}>–</span>}
+              <button onClick={() => setTab?.("wetter")} style={{ border: "none", background: "none", padding: 0, fontSize: 12, color: "var(--aqua)", fontWeight: 700 }}>Wetter</button>
+            </div>
+          </div>
+        );
       })()}
 
       <HubTiles
