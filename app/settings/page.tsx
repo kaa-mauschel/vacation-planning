@@ -187,7 +187,7 @@ export default function SettingsPage() {
           <button
             onClick={async () => {
               if (!user) return;
-              await saveMyName(user.id, displayName);
+              try { await saveMyName(user.id, displayName); } catch { window.alert("Name konnte nicht gespeichert werden. Bitte nochmal versuchen."); return; }
               setNameSavedHint(true);
               setTimeout(() => setNameSavedHint(false), 1800);
             }}

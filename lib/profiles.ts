@@ -37,7 +37,8 @@ export async function loadMyProfile(userId: string): Promise<Profile | null> {
 
 export async function saveMyName(userId: string, name: string) {
   const trimmed = name.trim();
-  await supabase.from("profiles").upsert({ id: userId, display_name: trimmed, updated_at: new Date().toISOString() });
+  const { error } = await supabase.from("profiles").upsert({ id: userId, display_name: trimmed, updated_at: new Date().toISOString() });
+  if (error) throw error;
   setCache(trimmed, getCachedAvatar());
 }
 
@@ -53,7 +54,8 @@ export async function uploadAvatar(userId: string, file: File): Promise<string> 
   if (uploadError) throw uploadError;
   const { data } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
   const url = `${data.publicUrl}?t=${Date.now()}`; // Cache-Buster, falls dasselbe Bild ersetzt wird
-  await supabase.from("profiles").upsert({ id: userId, avatar_url: url, updated_at: new Date().toISOString() });
+  const { error: profileErr } = await supabase.from("profiles").upsert({ id: userId, avatar_url: url, updated_at: new Date().toISOString() });
+  if (profileErr) throw profileErr;
   setCache(getCachedName(), url);
   return url;
 }

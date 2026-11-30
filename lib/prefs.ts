@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "./supabaseClient";
+import { loadUserData, saveUserField } from "./userData";
 
-// Persönliche Reisepräferenzen aus dem Profil (im eigenen Konto gespeichert).
+// Persönliche Reisepräferenzen aus dem Profil (Tabelle "user_data", siehe lib/userData.ts).
 // Genutzt für "Passend für dich" in Entdecken und als Vorschläge in der Packliste.
 export type Prefs = {
   urlaubsarten?: string[];
@@ -18,15 +18,13 @@ export function useAppPrefs() {
   const [prefs, setPrefs] = useState<Prefs>({});
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      setPrefs((data.user?.user_metadata?.praeferenzen as Prefs) || {});
-      setLoaded(true);
-    });
+    let alive = true;
+    loadUserData().then((d) => { if (!alive) return; setPrefs((d.praeferenzen as Prefs) || {}); setLoaded(true); });
+    return () => { alive = false; };
   }, []);
   const save = async (next: Prefs) => {
     setPrefs(next);
-    const { error } = await supabase.auth.updateUser({ data: { praeferenzen: next } });
-    if (error) throw error;
+    await saveUserField("praeferenzen", next);
   };
   return { prefs, loaded, save };
 }

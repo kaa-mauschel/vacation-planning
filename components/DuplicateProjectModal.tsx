@@ -61,7 +61,8 @@ export default function DuplicateProjectModal({ sourceProject, onClose }: { sour
 
     // Die automatisch angelegten Standard-Packliste/Vor-der-Abreise-Einträge des neuen
     // Projekts entfernen, damit wir stattdessen die Einträge des Quell-Urlaubs kopieren.
-    await supabase.from("items").delete().eq("project_id", created.id).in("section", ["packliste", "vorabreise"]);
+    const { error: delErr } = await supabase.from("items").delete().eq("project_id", created.id).in("section", ["packliste", "vorabreise"]);
+    if (delErr) console.warn("Standard-Einträge konnten nicht entfernt werden", delErr);
 
     // Packliste + Vor der Abreise aus dem Quell-Urlaub holen und als frische Kopie
     // (Häkchen zurückgesetzt) ins neue Projekt einfügen.
@@ -78,7 +79,12 @@ export default function DuplicateProjectModal({ sourceProject, onClose }: { sour
         position: it.position,
         data: { ...it.data, checked: false },
       }));
-      await supabase.from("items").insert(copies);
+      const { error: copyErr } = await supabase.from("items").insert(copies);
+      if (copyErr) {
+        setSaving(false);
+        setError(`Die Reise wurde angelegt, aber die Listen konnten nicht kopiert werden: ${copyErr.message}`);
+        return;
+      }
     }
 
     setSaving(false);

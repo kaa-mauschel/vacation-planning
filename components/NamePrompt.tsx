@@ -30,9 +30,13 @@ export default function NamePrompt() {
   const save = async () => {
     if (!value.trim()) return;
     setSaving(true);
-    await saveMyName(user.id, value.trim());
+    try {
+      await saveMyName(user.id, value.trim());
+      setHasName(true);
+    } catch {
+      window.alert("Name konnte nicht gespeichert werden. Bitte nochmal versuchen.");
+    }
     setSaving(false);
-    setHasName(true);
   };
 
   return (

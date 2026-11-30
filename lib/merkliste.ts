@@ -5,12 +5,13 @@ import { supabase } from "./supabaseClient";
 import { resizeImage } from "./profiles";
 import { STORAGE_BUCKET } from "./supabaseClient";
 import { DESTINATIONS, type Destination } from "./destinations";
+import { loadUserData, saveUserField } from "./userData";
 import type { SpotName } from "@/components/Illustrations";
 
 // Persönliche Merkliste – die eine Stelle für alles, was man sich merkt:
 // Reiseziele (auch aus "Entdecken"), Strände, Restaurants, Unterkünfte, Ausflüge …
-// Gespeichert im eigenen Konto (Supabase Auth user_metadata): auf allen Geräten
-// gleich, nur für dich sichtbar, keine neue Tabelle nötig.
+// Gespeichert in der Tabelle "user_data" (bzw. übergangsweise im Konto, siehe lib/userData.ts):
+// auf allen Geräten gleich, nur für dich sichtbar.
 // Ein Eintrag kann per Knopfdruck in eine Reise übernommen werden.
 
 export type MerkArt = "reiseziel" | "strand" | "natur" | "sehenswuerdigkeit" | "essen" | "unterkunft" | "aktivitaet" | "roadtrip";
@@ -67,34 +68,35 @@ export function useMerkliste() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getUser().then(async ({ data }) => {
-      const meta = data.user?.user_metadata || {};
-      let list: Merk[] = (Array.isArray(meta.merkliste) ? meta.merkliste : []).map((m: Merk) => ({ ...m, art: (ALT[m.art] || m.art) as MerkArt }));
-      const sm: Sammlung[] = Array.isArray(meta.merkSammlungen) ? meta.merkSammlungen : [];
-      // Einmalige Übernahme der früheren "Traumziele" in die Merkliste (keine doppelte Datenhaltung)
-      if (Array.isArray(meta.traumziele) && meta.traumziele.length > 0) {
-        const extra: Merk[] = meta.traumziele.map((t: any) => ({
-          id: t.id || rid(), name: t.name, art: "reiseziel" as MerkArt, notiz: t.note, image: t.image,
-          destId: DESTINATIONS.find((d) => d.name === t.name)?.id, created: t.created || new Date().toISOString(),
-        }));
-        list = [...extra.filter((e) => !list.some((m) => m.name === e.name)), ...list];
-        await supabase.auth.updateUser({ data: { merkliste: list, traumziele: null } });
+    let alive = true;
+    loadUserData().then(async (d) => {
+      let changed = false;
+      const list: Merk[] = [];
+      for (const raw of d.merkliste as any[]) {
+        if (raw && raw.__traum) {
+          // frühere "Traumziele" einmalig als Reiseziele übernehmen
+          changed = true;
+          if (!list.some((m) => m.name === raw.name)) list.push({ id: raw.id || rid(), name: raw.name, art: "reiseziel", notiz: raw.note, image: raw.image, destId: DESTINATIONS.find((x) => x.name === raw.name)?.id, created: raw.created || new Date().toISOString() });
+        } else if (raw) {
+          list.push({ ...raw, art: (ALT[raw.art] || raw.art) as MerkArt });
+        }
       }
+      if (changed) { try { await saveUserField("merkliste", list); } catch {} }
+      if (!alive) return;
       setItems(list);
-      setSammlungen(sm);
+      setSammlungen((d.sammlungen as Sammlung[]) || []);
       setLoaded(true);
     });
+    return () => { alive = false; };
   }, []);
 
   const persist = async (next: Merk[]) => {
     setItems(next);
-    const { error } = await supabase.auth.updateUser({ data: { merkliste: next } });
-    if (error) throw error;
+    await saveUserField("merkliste", next);
   };
   const persistSammlungen = async (next: Sammlung[]) => {
     setSammlungen(next);
-    const { error } = await supabase.auth.updateUser({ data: { merkSammlungen: next } });
-    if (error) throw error;
+    await saveUserField("sammlungen", next);
   };
 
   const add = (m: Omit<Merk, "id" | "created">) => persist([{ ...m, id: rid(), created: new Date().toISOString() }, ...items]);

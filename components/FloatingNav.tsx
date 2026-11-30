@@ -5,7 +5,6 @@ import { useEffect, useState, type ComponentType } from "react";
 export type NavItem = {
   id: string;
   label: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   icon: ComponentType<any>;
   active: boolean;
   onClick: () => void;

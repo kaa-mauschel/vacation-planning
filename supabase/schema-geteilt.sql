@@ -184,3 +184,24 @@ begin
     alter publication supabase_realtime add table urlaub.items;
   end if;
 end $$;
+
+-- ---------- Persönliche Daten (Merkliste, Sammlungen, Präferenzen) ----------
+create table if not exists urlaub.user_data (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  merkliste jsonb not null default '[]'::jsonb,
+  sammlungen jsonb not null default '[]'::jsonb,
+  praeferenzen jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table urlaub.user_data enable row level security;
+
+-- Jede Person sieht und ändert nur ihre eigene Zeile
+drop policy if exists "user_data_own_select" on urlaub.user_data;
+create policy "user_data_own_select" on urlaub.user_data for select using (user_id = auth.uid());
+drop policy if exists "user_data_own_insert" on urlaub.user_data;
+create policy "user_data_own_insert" on urlaub.user_data for insert with check (user_id = auth.uid());
+drop policy if exists "user_data_own_update" on urlaub.user_data;
+create policy "user_data_own_update" on urlaub.user_data for update using (user_id = auth.uid());
+
+grant select, insert, update on urlaub.user_data to authenticated;

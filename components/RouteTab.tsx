@@ -53,7 +53,8 @@ export default function RouteTab({ projectId }: { projectId: string }) {
 
   const persistOrder = async (orderedIds: string[]) => {
     const { supabase } = await import("@/lib/supabaseClient");
-    await Promise.all(orderedIds.map((id, i) => supabase.from("items").update({ position: i }).eq("id", id)));
+    const results = await Promise.all(orderedIds.map((id, i) => supabase.from("items").update({ position: i }).eq("id", id)));
+    if (results.some((r) => r.error)) window.alert("Die neue Reihenfolge konnte nicht vollständig gespeichert werden. Bitte nochmal versuchen.");
     await reload();
   };
 

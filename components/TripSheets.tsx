@@ -76,7 +76,8 @@ export function NewProjectSheet({ onClose, onCreated, userId, preset }: { onClos
           if (preset?.destination) await addDestinationToTrip(preset.destination, id);
           if (preset?.image) {
             // Foto des Traumziels als Titelbild übernehmen (gleicher Mechanismus wie "Titelbild wählen")
-            await supabase.from("items").insert({ project_id: id, section: "cover", data: { url: preset.image }, position: 0, created_by: userId });
+            const { error: coverErr } = await supabase.from("items").insert({ project_id: id, section: "cover", data: { url: preset.image }, position: 0, created_by: userId });
+            if (coverErr) console.warn("Titelbild konnte nicht übernommen werden", coverErr);
           }
           await onCreated(id);
           return null;
