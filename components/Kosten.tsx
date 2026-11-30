@@ -4,6 +4,8 @@ import { useState } from "react";
 import Spot from "./Illustrations";
 import dynamic from "next/dynamic";
 import { useItems } from "@/lib/useItems";
+import { useAppPrefs } from "@/lib/prefs";
+import Ausgleich, { personsOf } from "./Ausgleich";
 import { STYLE, cardStyle } from "@/lib/style";
 import { personStyle } from "@/lib/personStyle";
 import { useCollapsed } from "@/lib/useCollapsed";
@@ -22,7 +24,7 @@ const KATEGORIEN = [
 ];
 const iconFor = (kat: string) => KATEGORIEN.find((k) => k.name === kat)?.icon || "📦";
 
-const EMPTY = { kategorie: "", betrag: "", ort: "", beschreibung: "", wer: "", datum: "" };
+const EMPTY: { kategorie: string; betrag: string; ort: string; beschreibung: string; wer: string; datum: string; fuer: string[] } = { kategorie: "", betrag: "", ort: "", beschreibung: "", wer: "", datum: "", fuer: [] };
 
 function fmtKurz(d: string) {
   if (!d) return "";
@@ -33,6 +35,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
   const { items, loading, addItem, updateItem, deleteItem } = useItems(projectId, "kosten");
   const { items: unterkuenfte } = useItems(projectId, "unterkunft");
   const { items: budgetItems, addItem: addBudget, updateItem: updateBudget } = useItems(projectId, "budget");
+  const { prefs } = useAppPrefs();
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState(EMPTY);
@@ -44,6 +47,21 @@ export default function Kosten({ projectId }: { projectId: string }) {
   const [budgetInput, setBudgetInput] = useState("");
 
   if (loading) return <p style={{ color: "var(--muted)", fontSize: 14 }}>Lädt…</p>;
+
+  const persons = personsOf(items, prefs.mitreisende || []);
+  // "Für wen": leer = für alle
+  const FuerPicker = ({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) => persons.length < 2 ? null : (
+    <div>
+      <div style={{ fontSize: 12, fontWeight: 700, color: "var(--muted)", marginBottom: 5 }}>Für wen?</div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <button type="button" onClick={() => onChange([])} style={{ padding: "6px 11px", borderRadius: 20, fontSize: 12.5, fontWeight: 700, border: !value.length ? "1.5px solid var(--aqua)" : "1px solid var(--line)", background: !value.length ? "var(--soft)" : "var(--field)", color: "var(--ink)" }}>Alle</button>
+        {persons.map((n) => {
+          const on = value.includes(n);
+          return <button key={n} type="button" onClick={() => onChange(on ? value.filter((x) => x !== n) : [...value, n])} style={{ padding: "6px 11px", borderRadius: 20, fontSize: 12.5, fontWeight: 700, border: on ? "1.5px solid var(--aqua)" : "1px solid var(--line)", background: on ? "var(--soft)" : "var(--field)", color: "var(--ink)" }}>{on ? "✓ " : ""}{n}</button>;
+        })}
+      </div>
+    </div>
+  );
 
   const budgetItem = budgetItems[0];
   const budget = Number(budgetItem?.data?.betrag) || 0;
@@ -74,7 +92,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
     setEditingId(it.id);
     setEditForm({
       kategorie: it.data.kategorie || "", betrag: it.data.betrag || "", ort: it.data.ort || "",
-      beschreibung: it.data.beschreibung || "", wer: it.data.wer || "", datum: it.data.datum || "",
+      beschreibung: it.data.beschreibung || "", wer: it.data.wer || "", datum: it.data.datum || "", fuer: it.data.fuer || [],
     });
   };
 
@@ -226,8 +244,9 @@ export default function Kosten({ projectId }: { projectId: string }) {
                       <input placeholder="Beschreibung (z. B. Fähre nach Irland)" value={editForm.beschreibung} onChange={(e) => setEditForm({ ...editForm, beschreibung: e.target.value })} style={inputStyle} />
                       <div style={{ display: "flex", gap: 6 }}>
                         <input placeholder="€" type="number" value={editForm.betrag} onChange={(e) => setEditForm({ ...editForm, betrag: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
-                        <input placeholder="Wer" value={editForm.wer} onChange={(e) => setEditForm({ ...editForm, wer: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
+                        <input placeholder="Wer" list="kosten-personen" value={editForm.wer} onChange={(e) => setEditForm({ ...editForm, wer: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
                       </div>
+                      <FuerPicker value={editForm.fuer} onChange={(v) => setEditForm({ ...editForm, fuer: v })} />
                       <div style={{ display: "flex", gap: 6 }}>
                         <input type="date" value={editForm.datum} onChange={(e) => setEditForm({ ...editForm, datum: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
                         <OrtPicker value={editForm.ort} onChange={(v) => setEditForm({ ...editForm, ort: v })} />
@@ -260,6 +279,8 @@ export default function Kosten({ projectId }: { projectId: string }) {
         );
       })}
 
+      <Ausgleich projectId={projectId} kosten={items} />
+
       <div style={cardStyle}>
         <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 4 }}>➕ Ausgabe eintragen</div>
         <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 10px" }}>Wofür habt ihr Geld ausgegeben?</p>
@@ -268,8 +289,10 @@ export default function Kosten({ projectId }: { projectId: string }) {
           <input placeholder="Beschreibung (z. B. Fähre nach Irland)" value={form.beschreibung} onChange={(e) => setForm({ ...form, beschreibung: e.target.value })} style={inputStyle} />
           <div style={{ display: "flex", gap: 8 }}>
             <input placeholder="€" type="number" value={form.betrag} onChange={(e) => setForm({ ...form, betrag: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
-            <input placeholder="Wer (optional)" value={form.wer} onChange={(e) => setForm({ ...form, wer: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
+            <input placeholder="Wer hat bezahlt?" list="kosten-personen" value={form.wer} onChange={(e) => setForm({ ...form, wer: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
+            <datalist id="kosten-personen">{persons.map((n) => <option key={n} value={n} />)}</datalist>
           </div>
+          <FuerPicker value={form.fuer} onChange={(v) => setForm({ ...form, fuer: v })} />
           <div style={{ display: "flex", gap: 8 }}>
             <input type="date" value={form.datum} onChange={(e) => setForm({ ...form, datum: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
             <div style={{ flex: 1 }}><OrtPicker value={form.ort} onChange={(v) => setForm({ ...form, ort: v })} /></div>

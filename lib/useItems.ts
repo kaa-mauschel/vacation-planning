@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase, DB_SCHEMA } from "./supabaseClient";
 import type { Item } from "./types";
 import { cacheGet, cacheSet, itemsKey, sortItems, isNetworkError, enqueue, applyPending, newId, SYNCED_EVENT } from "./offline";
@@ -14,14 +14,43 @@ import { cacheGet, cacheSet, itemsKey, sortItems, isNetworkError, enqueue, apply
 // Offline: Die Liste wird auf dem Gerät gespeichert und sofort angezeigt. Ohne Netz
 // werden Änderungen in einer Warteschlange gemerkt und später automatisch hochgeladen
 // (siehe lib/offline.ts). Nur echte Fehler (z. B. fehlende Berechtigung) setzen `error`.
+// ---------- Gemeinsamer Live-Kanal je Reise ----------
+type Listener = (section: string | null) => void;
+let channelSeq = 0;
+const channels = new Map<string, { channel: ReturnType<typeof supabase.channel>; listeners: Set<Listener> }>();
+
+function subscribeProject(projectId: string, listener: Listener) {
+  let entry = channels.get(projectId);
+  if (!entry) {
+    const listeners = new Set<Listener>();
+    const channel = supabase
+      // eindeutiger Name, damit ein gerade geschlossener Kanal nicht mit dem neuen kollidiert
+      .channel(`items-${projectId}-${++channelSeq}`)
+      .on("postgres_changes", { event: "*", schema: DB_SCHEMA, table: "items", filter: `project_id=eq.${projectId}` }, (payload) => {
+        const row = (payload.new && (payload.new as Item).id ? payload.new : payload.old) as Item;
+        listeners.forEach((l) => l(row?.section || null));
+      })
+      .subscribe();
+    entry = { channel, listeners };
+    channels.set(projectId, entry);
+  }
+  entry.listeners.add(listener);
+  return () => {
+    const e = channels.get(projectId);
+    if (!e) return;
+    e.listeners.delete(listener);
+    if (e.listeners.size === 0) {
+      supabase.removeChannel(e.channel);
+      channels.delete(projectId);
+    }
+  };
+}
+
 export function useItems(projectId: string, section: string) {
   const key = itemsKey(projectId, section);
   const [items, setItemsState] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  // Eindeutige ID pro Hook-Nutzung, damit zwei Komponenten, die gleichzeitig dieselbe
-  // project/section abfragen, keine Kanalnamen-Kollision bei Supabase Realtime auslösen.
-  const instanceId = useRef(Math.random().toString(36).slice(2));
 
   // Zustand + Gerätespeicher gemeinsam aktualisieren
   const setItems = useCallback((updater: (prev: Item[]) => Item[]) => {
@@ -54,27 +83,20 @@ export function useItems(projectId: string, section: string) {
     if (cached) { setItemsState(applyPending(cached, projectId, section)); setLoading(false); }
     reload();
 
-    const channel = supabase
-      .channel(`items-${projectId}-${section}-${instanceId.current}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: DB_SCHEMA, table: "items", filter: `project_id=eq.${projectId}` },
-        (payload) => {
-          const row = (payload.new && (payload.new as Item).id ? payload.new : payload.old) as Item;
-          // Bei DELETE liefert Supabase ohne "replica identity full" nur die id –
-          // dann lieber neu laden, statt zu raten.
-          if (row?.section && row.section !== section) return;
-          reload();
-        }
-      )
-      .subscribe();
+    // Ein gemeinsamer Live-Kanal pro Reise (statt einer Verbindung pro Liste)
+    const unsubscribe = subscribeProject(projectId, (changedSection) => {
+      // Bei DELETE liefert Supabase ohne "replica identity full" nur die id –
+      // dann (changedSection = null) lieber neu laden, statt zu raten.
+      if (changedSection && changedSection !== section) return;
+      reload();
+    });
 
     // Nach dem Abgleich offline gemachter Änderungen frisch laden
     const onSynced = () => reload();
     window.addEventListener(SYNCED_EVENT, onSynced);
 
     return () => {
-      supabase.removeChannel(channel);
+      unsubscribe();
       window.removeEventListener(SYNCED_EVENT, onSynced);
     };
   }, [projectId, section, reload, key]);

@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/lib/useUser";
 import { STYLE, cardStyle } from "@/lib/style";
+import { hasCentralKey } from "@/lib/aiSuggestions";
 import { PASTEL_COLORS, getStoredHeaderColor, setStoredHeaderColor, getStoredApiKey, setStoredApiKey, useHeaderColor, getStoredTabOrder, setStoredTabOrder, DEFAULT_TAB_ORDER } from "@/lib/theme";
 import { getCachedName, getCachedAvatar, saveMyName, uploadAvatar, loadMyProfile } from "@/lib/profiles";
 import { useAppTheme, APP_THEMES } from "@/lib/appTheme";
@@ -36,6 +37,7 @@ export default function SettingsPage() {
   const [appTheme, setAppTheme] = useAppTheme();
   const [selected, setSelected] = useState("");
   const [apiKey, setApiKey] = useState("");
+  const [centralKey, setCentralKey] = useState(false);
   const [savedHint, setSavedHint] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [nameSavedHint, setNameSavedHint] = useState(false);
@@ -50,6 +52,7 @@ export default function SettingsPage() {
   useEffect(() => {
     setSelected(getStoredHeaderColor());
     setApiKey(getStoredApiKey());
+    hasCentralKey().then(setCentralKey);
     setTabOrder(getStoredTabOrder());
     setDisplayName(getCachedName());
     setAvatarUrl(getCachedAvatar());
@@ -298,10 +301,9 @@ export default function SettingsPage() {
             <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>KI-Vorschläge (optional)</div>
           </div>
           <p style={{ fontSize: 13, color: "var(--sub)", margin: "6px 0 12px", lineHeight: 1.6 }}>
-            Trag hier deinen eigenen Anthropic-API-Key ein, um bei Essen & Trinken, Aktivitäten und Must-Dos
-            automatisch Vorschläge für dein Reiseziel generieren zu lassen. Der Key wird nur auf deinem Gerät
-            gespeichert (nicht auf unserem Server) und nur für diese Anfragen verwendet. Kosten für die
-            Nutzung trägst du selbst über dein Anthropic-Konto.
+            {centralKey
+              ? "KI-Vorschläge bei Essen & Trinken, Aktivitäten und Must-Dos sind schon eingerichtet – du musst nichts eintragen. Einen eigenen Key brauchst du nicht."
+              : "Trag hier deinen eigenen Anthropic-API-Key ein, um bei Essen & Trinken, Aktivitäten und Must-Dos automatisch Vorschläge für dein Reiseziel generieren zu lassen. Der Key wird auf deinem Gerät gespeichert und nur für diese Anfragen an unseren Server geschickt, nie gespeichert. Kosten trägst du über dein Anthropic-Konto."}
           </p>
           <a
             href="https://console.anthropic.com/settings/keys"
