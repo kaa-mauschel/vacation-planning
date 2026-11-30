@@ -66,7 +66,7 @@ export default function ProjectsPage() {
   const [places, setPlaces] = useState<{ project_id: string; section: string; data: any }[]>([]);
   const [prep, setPrep] = useState<{ done: number; total: number } | null>(null);
   const { favs, toggle: toggleFav } = useFavoriteTrips();
-  const [view, setView] = useState<"home" | "saved">("home");
+  const [view, setView] = useState<"home" | "saved" | "entdecken">("home");
   const [preset, setPreset] = useState<TripPreset | null>(null);
   const dreams = useDreams();
   const [dreamEdit, setDreamEdit] = useState<Dream | "new" | null>(null);
@@ -364,7 +364,7 @@ export default function ProjectsPage() {
             {/* ---------- Beliebte Reiseziele (eingebauter Reiseführer) ---------- */}
             {view === "home" && (
               <section style={{ marginTop: 26 }}>
-                <SectionHead title={category === "alle" ? "Beliebte Reiseziele" : `${CATEGORY_TILES.find((c) => c.id === category)?.label} entdecken`} />
+                <SectionHead title={category === "alle" ? "Beliebte Reiseziele" : `${CATEGORY_TILES.find((c) => c.id === category)?.label} entdecken`} action={<AllLink onClick={() => { setView("entdecken"); window.scrollTo({ top: 420, behavior: "smooth" }); }} />} />
                 <DestinationRow items={category === "alle" ? DESTINATIONS : DESTINATIONS.filter((d) => d.kategorie === category)} onOpen={setDestOpen} />
               </section>
             )}
@@ -374,6 +374,13 @@ export default function ProjectsPage() {
               <section style={{ marginTop: 24 }}>
                 <SectionHead title={tripPhase(hero.start_date, hero.end_date) === "ongoing" ? "Gerade unterwegs" : "Deine nächste Reise"} action={<CountdownPill project={hero} onClick={() => open(hero)} />} />
                 <NextTripPanel project={hero} image={coverOf(hero)} prep={prep} onClick={() => open(hero)} />
+              </section>
+            )}
+
+            {/* ---------- Entdecken: der ganze Reiseführer ---------- */}
+            {view === "entdecken" && (
+              <section style={{ marginTop: 26 }}>
+                <ExploreGuide category={category} onCategory={setCategory} onOpen={setDestOpen} />
               </section>
             )}
 
@@ -469,7 +476,7 @@ export default function ProjectsPage() {
         label="Hauptnavigation"
         items={[
           { id: "home", label: "Home", icon: Home, active: view === "home", onClick: () => { setView("home"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
-          { id: "entdecken", label: "Entdecken", icon: Compass, active: false, onClick: () => (hero ? router.push(`/projects/${hero.id}?tab=mustdo`) : setShowNew(true)) },
+          { id: "entdecken", label: "Entdecken", icon: Compass, active: view === "entdecken", onClick: () => { setView("entdecken"); setCategory("alle"); window.scrollTo({ top: 420, behavior: "smooth" }); } },
           { id: "karte", label: "Karte", icon: MapIcon, active: false, onClick: () => (hero ? router.push(`/projects/${hero.id}?tab=route`) : setShowNew(true)) },
           { id: "saved", label: "Gespeichert", icon: Heart, active: view === "saved", onClick: () => { setView("saved"); setCategory("alle"); window.scrollTo({ top: 420, behavior: "smooth" }); } },
           { id: "mehr", label: "Mehr", icon: Menu, active: false, onClick: () => router.push("/settings") },
@@ -719,6 +726,55 @@ function DreamCarousel({ dreams, loaded, onAdd, onEdit, onPlan }: { dreams: Drea
           <span key={d?.id || "add"} style={{ width: n === index ? 20 : 7, height: 7, borderRadius: 7, background: n === index ? "var(--aqua)" : "var(--faint)", transition: "all 0.25s ease" }} />
         ))}
       </div>
+    </div>
+  );
+}
+
+// Entdecken-Ansicht: alle Ziele des Reiseführers als Raster, filterbar nach Art und Region
+function ExploreGuide({ category, onCategory, onOpen }: { category: SpotName | "alle"; onCategory: (c: SpotName | "alle") => void; onOpen: (d: Destination) => void }) {
+  const [region, setRegion] = useState<"alle" | "Europa" | "Weltweit">("alle");
+  const arten: { id: SpotName | "alle"; label: string }[] = [
+    { id: "alle", label: "Alle" }, { id: "strand", label: "Strand" }, { id: "natur", label: "Natur" }, { id: "stadt", label: "Städte" },
+    { id: "kultur", label: "Kultur" }, { id: "wellness", label: "Wellness" },
+  ];
+  const list = DESTINATIONS.filter((d) => (category === "alle" || d.kategorie === category) && (region === "alle" || d.region === region));
+  const chip = (active: boolean): React.CSSProperties => ({
+    flexShrink: 0, height: 38, padding: "0 14px", borderRadius: 99, fontSize: 14, fontWeight: 700,
+    border: active ? "1px solid transparent" : "1px solid var(--line)", background: active ? "var(--primary)" : "var(--card)", color: active ? "var(--primary-t)" : "var(--ink)",
+  });
+  return (
+    <div>
+      <SectionHead title="Neue Ziele entdecken" icon={<Spot name="karte" size={28} />} />
+      <p style={{ fontSize: 14.5, color: "var(--sub)", margin: "-4px 0 14px", lineHeight: 1.45 }}>Lass dich inspirieren – tippe ein Ziel an für Highlights, beste Reisezeit und Tipps.</p>
+      <div className="hscroll" style={{ gap: 8, margin: "0 -20px 10px", padding: "0 20px" }}>
+        {arten.map((a) => <button key={a.id} onClick={() => onCategory(a.id)} aria-pressed={category === a.id} style={chip(category === a.id)}>{a.label}</button>)}
+      </div>
+      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+        {(["alle", "Europa", "Weltweit"] as const).map((r) => (
+          <button key={r} onClick={() => setRegion(r)} aria-pressed={region === r}
+            style={{ height: 34, padding: "0 12px", borderRadius: 99, fontSize: 13, fontWeight: 700, border: "none", background: region === r ? "color-mix(in srgb, var(--aqua) 18%, transparent)" : "transparent", color: region === r ? "var(--aqua)" : "var(--muted)" }}>
+            {r === "alle" ? "Überall" : r}
+          </button>
+        ))}
+      </div>
+      {list.length === 0 ? (
+        <p style={{ fontSize: 14, color: "var(--muted)" }}>Keine Ziele für diese Auswahl.</p>
+      ) : (
+        <div className="stagger" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 12 }}>
+          {list.map((d) => (
+            <button key={d.id} onClick={() => onOpen(d)} className="lift"
+              style={{ position: "relative", height: 200, borderRadius: 22, overflow: "hidden", border: "none", padding: 0, textAlign: "left", color: "#FFFFFF", background: DEST_TINTS[d.kategorie] || DEST_TINTS.strand, boxShadow: "var(--shadow)" }}>
+              <span style={{ position: "absolute", top: 12, left: 12 }}><Flag iso2={d.iso2} size={22} /></span>
+              <span aria-hidden style={{ position: "absolute", right: 10, top: 28, display: "flex" }}><Spot name={d.kategorie} size={68} /></span>
+              <span style={{ position: "absolute", left: 14, right: 12, bottom: 14 }}>
+                <span style={{ display: "block", fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 16.5, lineHeight: 1.15 }}>{d.name}</span>
+                <span style={{ display: "block", fontSize: 12.5, opacity: 0.88, marginTop: 3 }}>{d.land}</span>
+                <span style={{ display: "block", fontSize: 11.5, fontWeight: 700, opacity: 0.85, marginTop: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>☀ {d.reisezeit}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
