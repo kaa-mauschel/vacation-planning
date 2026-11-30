@@ -9,15 +9,16 @@ import { ImagePlus, Loader2, Trash2, X } from "lucide-react";
 
 // Traumziel anlegen oder bearbeiten
 export default function DreamSheet({
-  initial, onSave, onDelete, onUpload, onClose,
+  initial, prefillName, onSave, onDelete, onUpload, onClose,
 }: {
   initial?: Dream;
+  prefillName?: string;
   onSave: (d: Omit<Dream, "id" | "created">) => Promise<void>;
   onDelete?: () => Promise<void>;
   onUpload: (file: File) => Promise<string>;
   onClose: () => void;
 }) {
-  const [name, setName] = useState(initial?.name || "");
+  const [name, setName] = useState(initial?.name || prefillName || "");
   const [note, setNote] = useState(initial?.note || "");
   const [category, setCategory] = useState(initial?.category || DREAM_CATEGORIES[0].id);
   const [image, setImage] = useState(initial?.image || "");

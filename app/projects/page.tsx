@@ -57,12 +57,15 @@ export default function ProjectsPage() {
   const [category, setCategory] = useState<SpotName | "alle">("alle");
   const [query, setQuery] = useState("");
   const [favIdeas, setFavIdeas] = useState<FavIdea[]>([]);
+  // Orte aus allen eigenen Reisen (Etappen + Unterkünfte) – für die Suche
+  const [places, setPlaces] = useState<{ project_id: string; section: string; data: any }[]>([]);
   const [prep, setPrep] = useState<{ done: number; total: number } | null>(null);
   const { favs, toggle: toggleFav } = useFavoriteTrips();
   const [view, setView] = useState<"home" | "saved">("home");
   const [preset, setPreset] = useState<TripPreset | null>(null);
   const dreams = useDreams();
   const [dreamEdit, setDreamEdit] = useState<Dream | "new" | null>(null);
+  const [dreamPrefill, setDreamPrefill] = useState("");
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
@@ -98,6 +101,12 @@ export default function ProjectsPage() {
       .eq("data->>favorite", "true")
       .limit(20)
       .then(({ data }) => setFavIdeas((data as FavIdea[]) || []));
+    supabase
+      .from("items")
+      .select("project_id, section, data")
+      .in("section", ["route", "unterkunft"])
+      .limit(500)
+      .then(({ data }) => setPlaces(data || []));
   }, [user]);
 
   const covers = useCovers(projects.map((p) => p.id));
@@ -126,13 +135,32 @@ export default function ProjectsPage() {
     return list.sort((a, b) => Number(favs.includes(b.id)) - Number(favs.includes(a.id)));
   }, [upcoming, hero?.id, category, favs]);
 
-  const searchHits = useMemo(() => {
+  type Hit = { key: string; title: string; sub: string; spot: SpotName; onSelect: () => void };
+  const searchHits = useMemo((): Hit[] | null => {
     const q = query.trim().toLowerCase();
     if (!q) return null;
-    const trips = projects.filter((p) => p.name.toLowerCase().includes(q)).map((p) => ({ key: p.id, title: p.name, sub: p.start_date ? fmtRange(p.start_date, p.end_date) : "Reise", href: `/projects/${p.id}`, spot: categoryOf(p.emoji) }));
-    const ideas = favIdeas.filter((it) => (it.data?.name || "").toLowerCase().includes(q)).map((it) => ({ key: it.id, title: it.data.name, sub: `Gemerkt · ${projects.find((p) => p.id === it.project_id)?.name || ""}`, href: `/projects/${it.project_id}?tab=${IDEA_SECTIONS[it.section]?.tab || "uebersicht"}`, spot: IDEA_SECTIONS[it.section]?.spot || "ideen" }));
-    return [...trips, ...ideas].slice(0, 6);
-  }, [query, projects, favIdeas]);
+    const has = (v: unknown) => typeof v === "string" && v.toLowerCase().includes(q);
+    const hits: Hit[] = [];
+    projects.filter((p) => has(p.name)).forEach((p) => hits.push({ key: "p" + p.id, title: p.name, sub: p.start_date ? `Reise · ${fmtRange(p.start_date, p.end_date)}` : "Reise", spot: categoryOf(p.emoji), onSelect: () => router.push(`/projects/${p.id}`) }));
+    // Orte in deinen Reisen (z. B. "Hyères" in "Sommer in Südfrankreich")
+    const seen = new Set<string>();
+    places.forEach((it) => {
+      const d = it.data || {};
+      const names = it.section === "unterkunft" ? [d.station, d.name, d.country] : [d.from, d.to, d.fromCountry, d.toCountry];
+      const name = names.find(has);
+      const trip = projects.find((p) => p.id === it.project_id);
+      if (!name || !trip) return;
+      const key = trip.id + "|" + String(name).toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      hits.push({ key: "o" + key, title: String(name), sub: `Ort in „${trip.name}“`, spot: it.section === "unterkunft" ? "unterkunft" : "route", onSelect: () => router.push(`/projects/${trip.id}?tab=${it.section === "unterkunft" ? "unterkuenfte" : "route"}`) });
+    });
+    dreams.dreams.filter((d) => has(d.name) || has(d.note)).forEach((d) => hits.push({ key: "d" + d.id, title: d.name, sub: "Traumziel", spot: d.category, onSelect: () => { setQuery(""); setDreamEdit(d); } }));
+    favIdeas.filter((it) => has(it.data?.name)).forEach((it) => hits.push({ key: "i" + it.id, title: it.data.name, sub: `Gemerkt · ${projects.find((p) => p.id === it.project_id)?.name || ""}`, spot: IDEA_SECTIONS[it.section]?.spot || "ideen", onSelect: () => router.push(`/projects/${it.project_id}?tab=${IDEA_SECTIONS[it.section]?.tab || "uebersicht"}`) }));
+    return hits.slice(0, 6);
+  }, [query, projects, favIdeas, places, dreams.dreams]);
+  const searchTerm = query.trim();
+  const searchTermNice = searchTerm.charAt(0).toUpperCase() + searchTerm.slice(1);
 
   if (loading || !user) {
     return <div style={{ minHeight: "100vh", background: STYLE.paperDim }} />;
@@ -218,10 +246,11 @@ export default function ProjectsPage() {
           </label>
           {searchHits && (
             <div className="fade-up" style={{ position: "absolute", left: 0, right: 0, top: 70, zIndex: 20, ...cardStyle, padding: 6, color: "var(--ink)" }}>
-              {searchHits.length === 0 ? (
-                <div style={{ padding: 14, fontSize: 14, color: "var(--muted)" }}>Nichts gefunden – probier einen anderen Begriff.</div>
-              ) : searchHits.map((h) => (
-                <button key={h.key} onClick={() => router.push(h.href)} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: 10, border: "none", background: "none", borderRadius: 12, textAlign: "left", color: "var(--ink)" }}>
+              {searchHits.length > 0 && (
+                <div style={{ padding: "6px 10px 2px", fontSize: 12, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", color: "var(--muted)" }}>Bei dir gefunden</div>
+              )}
+              {searchHits.map((h) => (
+                <button key={h.key} onClick={h.onSelect} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: 10, border: "none", background: "none", borderRadius: 12, textAlign: "left", color: "var(--ink)" }}>
                   <Spot name={h.spot} size={38} />
                   <span style={{ minWidth: 0, flex: 1 }}>
                     <span style={{ display: "block", fontWeight: 700, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.title}</span>
@@ -230,6 +259,27 @@ export default function ProjectsPage() {
                   <ChevronRight size={17} color="var(--faint)" />
                 </button>
               ))}
+              {/* Für neue Ziele: direkt merken oder planen */}
+              <div style={{ borderTop: searchHits.length ? "1px solid var(--line)" : "none", marginTop: searchHits.length ? 4 : 0, paddingTop: 4 }}>
+                <button onClick={() => { setDreamPrefill(searchTermNice); setDreamEdit("new"); setQuery(""); }} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: 10, border: "none", background: "none", borderRadius: 12, textAlign: "left", color: "var(--ink)" }}>
+                  <span style={{ width: 38, height: 38, borderRadius: "50%", background: "#FFD8B0", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="#3A2412" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.2 22 12 18l-6.2 4 1.5-7.7L2 9.6 9 9z" /></svg>
+                  </span>
+                  <span style={{ minWidth: 0, flex: 1 }}>
+                    <span style={{ display: "block", fontWeight: 700, fontSize: 15 }}>„{searchTermNice}“ als Traumziel merken</span>
+                    <span style={{ display: "block", fontSize: 12.5, color: "var(--muted)" }}>Auf deine Wunschliste setzen</span>
+                  </span>
+                </button>
+                <button onClick={() => { setPreset({ title: searchTermNice, emoji: "✈️" }); setQuery(""); }} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: 10, border: "none", background: "none", borderRadius: 12, textAlign: "left", color: "var(--ink)" }}>
+                  <span style={{ width: 38, height: 38, borderRadius: "50%", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <Plus size={20} color="var(--primary-t)" strokeWidth={2.6} />
+                  </span>
+                  <span style={{ minWidth: 0, flex: 1 }}>
+                    <span style={{ display: "block", fontWeight: 700, fontSize: 15 }}>Reise nach „{searchTermNice}“ planen</span>
+                    <span style={{ display: "block", fontSize: 12.5, color: "var(--muted)" }}>Neue Reise mit diesem Namen anlegen</span>
+                  </span>
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -426,10 +476,11 @@ export default function ProjectsPage() {
       {dreamEdit && (
         <DreamSheet
           initial={dreamEdit === "new" ? undefined : dreamEdit}
+          prefillName={dreamEdit === "new" ? dreamPrefill : undefined}
           onUpload={dreams.uploadImage}
           onSave={async (d) => { if (dreamEdit === "new") await dreams.add(d); else await dreams.update(dreamEdit.id, d); }}
           onDelete={dreamEdit === "new" ? undefined : async () => { await dreams.remove(dreamEdit.id); }}
-          onClose={() => setDreamEdit(null)}
+          onClose={() => { setDreamEdit(null); setDreamPrefill(""); }}
         />
       )}
       {showJoin && <JoinProjectSheet onClose={() => setShowJoin(false)} onJoined={(id) => (id ? router.push(`/projects/${id}`) : loadProjects())} />}
