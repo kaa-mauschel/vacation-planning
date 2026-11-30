@@ -11,6 +11,8 @@ import FloatingNav from "@/components/FloatingNav";
 import { Leaf } from "lucide-react";
 import { useDreams, DREAM_CATEGORIES, type Dream } from "@/lib/dreams";
 import DreamSheet from "@/components/DreamSheet";
+import MerkSheet from "@/components/MerkSheet";
+import { useMerkliste, MERK_ARTEN, type Merk } from "@/lib/merkliste";
 
 // Vorbelegung für "Neue Reise" (z. B. aus einem Traumziel)
 type TripPreset = { title: string; emoji: string; image?: string; dreamId?: string };
@@ -66,6 +68,8 @@ export default function ProjectsPage() {
   const dreams = useDreams();
   const [dreamEdit, setDreamEdit] = useState<Dream | "new" | null>(null);
   const [dreamPrefill, setDreamPrefill] = useState("");
+  const merk = useMerkliste();
+  const [merkEdit, setMerkEdit] = useState<Merk | "new" | null>(null);
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
@@ -155,10 +159,11 @@ export default function ProjectsPage() {
       seen.add(key);
       hits.push({ key: "o" + key, title: String(name), sub: `Ort in „${trip.name}“`, spot: it.section === "unterkunft" ? "unterkunft" : "route", onSelect: () => router.push(`/projects/${trip.id}?tab=${it.section === "unterkunft" ? "unterkuenfte" : "route"}`) });
     });
+    merk.items.filter((m) => has(m.name) || has(m.ort)).forEach((m) => hits.push({ key: "m" + m.id, title: m.name, sub: `Merkliste${m.ort ? " · " + m.ort : ""}`, spot: MERK_ARTEN.find((a) => a.id === m.art)?.spot || "ideen", onSelect: () => { setQuery(""); setMerkEdit(m); } }));
     dreams.dreams.filter((d) => has(d.name) || has(d.note)).forEach((d) => hits.push({ key: "d" + d.id, title: d.name, sub: "Traumziel", spot: d.category, onSelect: () => { setQuery(""); setDreamEdit(d); } }));
-    favIdeas.filter((it) => has(it.data?.name)).forEach((it) => hits.push({ key: "i" + it.id, title: it.data.name, sub: `Gemerkt · ${projects.find((p) => p.id === it.project_id)?.name || ""}`, spot: IDEA_SECTIONS[it.section]?.spot || "ideen", onSelect: () => router.push(`/projects/${it.project_id}?tab=${IDEA_SECTIONS[it.section]?.tab || "uebersicht"}`) }));
+    favIdeas.filter((it) => has(it.data?.name)).forEach((it) => hits.push({ key: "i" + it.id, title: it.data.name, sub: `Favorit in „${projects.find((p) => p.id === it.project_id)?.name || ""}“`, spot: IDEA_SECTIONS[it.section]?.spot || "ideen", onSelect: () => router.push(`/projects/${it.project_id}?tab=${IDEA_SECTIONS[it.section]?.tab || "uebersicht"}`) }));
     return hits.slice(0, 6);
-  }, [query, projects, favIdeas, places, dreams.dreams]);
+  }, [query, projects, favIdeas, places, dreams.dreams, merk.items]);
   const searchTerm = query.trim();
   const searchTermNice = searchTerm.charAt(0).toUpperCase() + searchTerm.slice(1);
 
@@ -361,10 +366,15 @@ export default function ProjectsPage() {
             {view === "saved" && (
               <section style={{ marginTop: 8 }}>
                 <SectionHead title="Gespeichert" icon={<Spot name="favorit" size={28} />} />
-                {favIdeas.length === 0 && favs.length === 0 && (
+                {merk.items.length === 0 && favs.length === 0 && (
                   <div style={{ ...cardStyle, display: "flex", alignItems: "center", gap: 14, padding: 16 }}>
                     <Spot name="favorit" size={46} />
-                    <span style={{ fontSize: 14.5, color: "var(--sub)", lineHeight: 1.45 }}>Tippe auf ein Herz – bei einer Reise oder einer Idee –, dann findest du sie hier wieder.</span>
+                    <span style={{ fontSize: 14.5, color: "var(--sub)", lineHeight: 1.45 }}>Tippe auf das Herz einer Reise oder setz Empfehlungen auf deine Merkliste – dann findest du sie hier.</span>
+                  </div>
+                )}
+                {merk.items.length > 0 && (
+                  <div style={{ marginBottom: 14 }}>
+                    <MerkRow items={merk.items} loaded onAdd={() => setMerkEdit("new")} onOpen={(m) => setMerkEdit(m)} />
                   </div>
                 )}
                 {projects.some((p) => favs.includes(p.id)) && (
@@ -400,28 +410,18 @@ export default function ProjectsPage() {
             </section>
             )}
 
-            {/* ---------- Gemerkt (Herz) ---------- */}
-            {favIdeas.length > 0 && category === "alle" && view === "home" && (
+            {/* ---------- Merkliste (Empfehlungen ohne Reise) ---------- */}
+            {view === "home" && category === "alle" && (
               <section style={{ marginTop: 26 }}>
-                <SectionHead title="Gemerkt" icon={<span className="floaty" style={{ display: "inline-flex" }}><svg width="17" height="17" viewBox="0 0 24 24" fill="var(--heart)" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" /></svg></span>} />
-                <div className="hscroll" style={{ margin: "0 -20px", padding: "2px 20px 8px" }}>
-                  {favIdeas.map((it) => {
-                    const meta = IDEA_SECTIONS[it.section];
-                    const trip = projects.find((p) => p.id === it.project_id);
-                    return (
-                      <button key={it.id} onClick={() => router.push(`/projects/${it.project_id}?tab=${meta?.tab || "uebersicht"}`)} className="lift" style={{ ...cardStyle, width: 200, padding: 14, textAlign: "left", display: "flex", flexDirection: "column", gap: 10 }}>
-                        <span style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", width: "100%" }}>
-                          <Spot name={meta?.spot || "ideen"} size={42} />
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--heart)" aria-label="Gemerkt" role="img"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" /></svg>
-                        </span>
-                        <span style={{ minWidth: 0, width: "100%" }}>
-                          <span style={{ display: "block", fontWeight: 700, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.data?.name}</span>
-                          <span style={{ display: "block", fontSize: 12.5, color: "var(--muted)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{meta?.label} · {trip?.name}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <SectionHead
+                  title="Merkliste"
+                  action={
+                    <button onClick={() => setMerkEdit("new")} style={{ border: "none", background: "none", padding: "6px 0", color: "var(--aqua)", fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
+                      <Plus size={17} strokeWidth={2.6} /> Hinzufügen
+                    </button>
+                  }
+                />
+                <MerkRow items={merk.items} loaded={merk.loaded} onAdd={() => setMerkEdit("new")} onOpen={(m) => setMerkEdit(m)} />
               </section>
             )}
 
@@ -471,6 +471,16 @@ export default function ProjectsPage() {
             router.push(`/projects/${id}`);
           }}
           userId={user.id}
+        />
+      )}
+      {merkEdit && (
+        <MerkSheet
+          initial={merkEdit === "new" ? undefined : merkEdit}
+          trips={[...upcoming, ...past]}
+          onSave={async (m) => { if (merkEdit === "new") await merk.add(m); else await merk.update(merkEdit.id, m); }}
+          onDelete={merkEdit === "new" ? undefined : async () => { await merk.remove(merkEdit.id); }}
+          onMove={merkEdit === "new" ? undefined : async (pid, m) => { await merk.moveToTrip({ ...merkEdit, ...m }, pid); router.push(`/projects/${pid}?tab=${MERK_ARTEN.find((a) => a.id === m.art)?.tab || "uebersicht"}`); }}
+          onClose={() => setMerkEdit(null)}
         />
       )}
       {dreamEdit && (
@@ -682,6 +692,47 @@ function DreamCarousel({ dreams, loaded, onAdd, onEdit, onPlan }: { dreams: Drea
           <span key={d?.id || "add"} style={{ width: n === index ? 20 : 7, height: 7, borderRadius: 7, background: n === index ? "var(--aqua)" : "var(--faint)", transition: "all 0.25s ease" }} />
         ))}
       </div>
+    </div>
+  );
+}
+
+// Merkliste: kompakte Karten zum Wischen
+function MerkRow({ items, loaded, onAdd, onOpen }: { items: Merk[]; loaded: boolean; onAdd: () => void; onOpen: (m: Merk) => void }) {
+  if (!loaded) return <div className="skeleton" style={{ height: 120 }} />;
+  if (items.length === 0) {
+    return (
+      <button onClick={onAdd} className="lift" style={{ ...cardStyle, width: "100%", padding: 16, display: "flex", alignItems: "center", gap: 14, textAlign: "left", color: "var(--ink)" }}>
+        <Spot name="tipps" size={48} />
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontWeight: 800, fontSize: 15.5 }}>Tipps von Freunden?</span>
+          <span style={{ display: "block", fontSize: 13.5, color: "var(--muted)", marginTop: 3, lineHeight: 1.4 }}>Merk dir Restaurants, Orte oder Ausflüge – und übernimm sie später in eine Reise.</span>
+        </span>
+        <Plus size={22} color="var(--aqua)" />
+      </button>
+    );
+  }
+  return (
+    <div className="hscroll stagger" style={{ margin: "0 -20px", padding: "2px 20px 8px" }}>
+      {items.map((m) => {
+        const art = MERK_ARTEN.find((a) => a.id === m.art);
+        return (
+          <button key={m.id} onClick={() => onOpen(m)} className="lift" style={{ ...cardStyle, width: 210, padding: 14, textAlign: "left", display: "flex", flexDirection: "column", gap: 10, color: "var(--ink)" }}>
+            <span style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", width: "100%" }}>
+              <Spot name={art?.spot || "ideen"} size={42} />
+              <span style={{ fontSize: 11.5, fontWeight: 800, padding: "4px 8px", borderRadius: 99, background: "var(--accent-soft)", color: "var(--accent)" }}>{art?.label}</span>
+            </span>
+            <span style={{ minWidth: 0, width: "100%" }}>
+              <span style={{ display: "block", fontWeight: 800, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}</span>
+              <span style={{ display: "block", fontSize: 12.5, color: "var(--muted)", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {[m.ort, m.von ? `von ${m.von}` : ""].filter(Boolean).join(" · ") || "Noch keinem Ort zugeordnet"}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+      <button onClick={onAdd} className="lift" style={{ width: 120, borderRadius: 22, border: "1.5px dashed var(--soft-b)", background: "transparent", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, color: "var(--ink)", fontSize: 13.5, fontWeight: 700 }}>
+        <Plus size={26} strokeWidth={1.8} /> Merken
+      </button>
     </div>
   );
 }

@@ -39,6 +39,14 @@ export default function Uebersicht({ projectId, startDate, endDate, setTab }: { 
   const { items: ideenA } = useItems(projectId, SECTIONS.AKTIVITAET);
   const { items: ideenM } = useItems(projectId, SECTIONS.MUSTDO);
   const { items: ideenU } = useItems(projectId, SECTIONS.UMGEBUNG);
+  const { items: ideenE } = useItems(projectId, SECTIONS.ESSEN);
+  // Favoriten (Herz) dieser Reise – sie bleiben hier in der Reise
+  const favoriten = [
+    ...ideenM.map((it) => ({ it, tab: "mustdo", spot: "mustdo" as SpotName })),
+    ...ideenA.map((it) => ({ it, tab: "aktivitaeten", spot: "ideen" as SpotName })),
+    ...ideenE.map((it) => ({ it, tab: "essen", spot: "essen" as SpotName })),
+    ...ideenU.map((it) => ({ it, tab: "umgebung", spot: "umgebung" as SpotName })),
+  ].filter(({ it }) => it.data.favorite);
   const { stops: geoStaysAll, stays, sortedRoute, loading: stopsLoading } = useTripStops(projectId);
   const geoStays = geoStaysAll.filter((s) => s.lat && s.lon);
 
@@ -83,8 +91,29 @@ export default function Uebersicht({ projectId, startDate, endDate, setTab }: { 
         stayCount={stays.length}
         stayNights={stays.reduce((sum, it) => sum + (nights(it.data.von, it.data.bis) || 0), 0)}
         kostenSumme={kostenItems.reduce((s, it) => s + (Number(it.data.betrag) || 0), 0)}
-        ideenCount={ideenA.length + ideenM.length + ideenU.length}
+        ideenCount={ideenA.length + ideenM.length + ideenU.length + ideenE.length}
       />
+
+      {favoriten.length > 0 && (
+        <div style={cardStyle}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <SectionTitle spot="favorit" text="Eure Favoriten" />
+            <span style={{ fontSize: 13, fontWeight: 700, color: "var(--heart)" }}>♥ {favoriten.length}</span>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 10 }}>
+            {favoriten.map(({ it, tab, spot }) => (
+              <button key={it.id} onClick={() => setTab?.(tab)} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "8px 4px", border: "none", background: "none", textAlign: "left", color: "var(--ink)", borderRadius: 12 }}>
+                <Spot name={spot} size={38} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "block", fontWeight: 700, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.data.name}</span>
+                  {(it.data.type || it.data.note) && <span style={{ display: "block", fontSize: 12.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.data.type || it.data.note}</span>}
+                </span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--heart)" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" /></svg>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {geoStays.length >= 2 && (
         <div style={cardStyle}>
