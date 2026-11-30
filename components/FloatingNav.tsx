@@ -44,7 +44,7 @@ export default function FloatingNav({ items, label }: { items: NavItem[]; label:
                 display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3,
                 minHeight: 58, borderRadius: 18, border: "none", background: "transparent",
                 color: on ? "var(--aqua)" : "var(--muted)",
-                fontSize: 11, letterSpacing: "-0.01em", fontWeight: on ? 800 : 600, whiteSpace: "nowrap", minWidth: 0,
+                fontSize: 11, letterSpacing: "-0.01em", fontWeight: 700, whiteSpace: "nowrap", minWidth: 0,
                 transition: "color 0.15s ease", touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
               }}
             >
@@ -55,7 +55,7 @@ export default function FloatingNav({ items, label }: { items: NavItem[]; label:
               }}>
                 <Icon size={23} strokeWidth={on ? 2.3 : 1.8} fill={on && (n.id === "start" || n.id === "home") ? "currentColor" : "none"} />
               </span>
-              <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{n.label}</span>
+              <span style={{ overflow: "visible" }}>{n.label}</span>
             </button>
           );
         })}

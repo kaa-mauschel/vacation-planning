@@ -59,7 +59,7 @@ function Merkliste() {
         }
       />
 
-      <main style={{ ...mainPad, marginTop: -6 }}>
+      <main style={{ ...mainPad, marginTop: 12 }}>
         {/* Kategorien */}
         <div className="hscroll" style={{ gap: 8, margin: "0 -20px", padding: "0 20px 4px" }}>
           <FilterChip active={!art} onClick={() => setArt("")}>Alle <Count n={merk.items.length} /></FilterChip>

@@ -181,7 +181,7 @@ input, select, textarea { transition: border-color 0.15s ease, box-shadow 0.15s 
 .stagger > *:nth-child(6) { animation-delay: 0.25s; }
 .stagger > *:nth-child(n+7) { animation-delay: 0.3s; }
 
-.hscroll { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.hscroll { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; }
 .hscroll > * { scroll-snap-align: start; flex-shrink: 0; }
 .hscroll::-webkit-scrollbar { display: none; }
 

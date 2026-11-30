@@ -50,7 +50,7 @@ export default function ReisenPage() {
         }
       />
 
-      <main style={{ ...mainPad, marginTop: -6 }}>
+      <main style={{ ...mainPad, marginTop: 12 }}>
         <div className="hscroll" style={{ gap: 8, margin: "0 -20px", padding: "0 20px 4px" }} role="tablist">
           {FILTERS.map((f) => {
             const active = filter === f.id;
