@@ -5,6 +5,10 @@ import { supabase } from "./supabaseClient";
 import type { Project } from "./types";
 import { defaultCover } from "./covers";
 import { tripPhase } from "./trip";
+import { cacheGet, cacheSet } from "./offline";
+import { prefetchTrips } from "./useItems";
+
+let prefetched = false;
 
 // Alle eigenen Reisen inkl. Titelbild, Vorbereitungs-Fortschritt und Hauptziel –
 // gemeinsam genutzt von Start, Meine Reisen, Merkliste und Entdecken.
@@ -33,7 +37,10 @@ export function useProjects(enabled: boolean) {
   const load = useCallback(async () => {
     const { data, error } = await supabase.from("projects").select("*").order("created_at", { ascending: false });
     if (error) {
-      setError("Deine Reisen konnten nicht geladen werden. Prüfe deine Internetverbindung.");
+      // Ohne Netz: zuletzt gespeicherten Stand zeigen
+      const cached = cacheGet<TripInfo[]>("trips");
+      if (cached) { setTrips(cached); setError(""); }
+      else setError("Deine Reisen konnten nicht geladen werden. Prüfe deine Internetverbindung.");
       setLoading(false);
       return;
     }
@@ -62,17 +69,36 @@ export function useProjects(enabled: boolean) {
         if (r.section === "route" && !e.ziel && r.data?.to) e.ziel = r.data.to;
       });
     }
-    setTrips(projects.map((p) => ({
+    const result = projects.map((p) => ({
       project: p,
       cover: extra[p.id]?.cover || defaultCover(p.emoji),
       prep: { done: extra[p.id]?.done || 0, total: extra[p.id]?.total || 0 },
       ziel: extra[p.id]?.ziel || "",
-    })));
+    }));
+    setTrips(result);
+    cacheSet("trips", result);
+    projects.forEach((p) => cacheSet(`project:${p.id}`, p));
     setError("");
     setLoading(false);
+    // Einmal pro Sitzung: alle anstehenden Reisen komplett aufs Gerät holen (Offline-Modus)
+    if (!prefetched) {
+      prefetched = true;
+      const upcoming = projects.filter((p) => tripPhase(p.start_date, p.end_date) !== "past").map((p) => p.id);
+      prefetchTrips(upcoming).catch(() => {});
+      // Seiten der Reisen vorwärmen, damit sie auch ohne Netz starten
+      if (typeof navigator !== "undefined" && navigator.serviceWorker?.controller) {
+        upcoming.forEach((id) => { fetch(`/projects/${id}`, { credentials: "same-origin" }).catch(() => {}); });
+      }
+    }
   }, []);
 
-  useEffect(() => { if (enabled) load(); }, [enabled, load]);
+  useEffect(() => {
+    if (!enabled) return;
+    // gespeicherten Stand sofort zeigen, dann frisch laden
+    const cached = cacheGet<TripInfo[]>("trips");
+    if (cached) { setTrips(cached); setLoading(false); }
+    load();
+  }, [enabled, load]);
 
   return { trips, loading, error, reload: load };
 }

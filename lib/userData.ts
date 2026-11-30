@@ -1,6 +1,7 @@
 "use client";
 
 import { supabase } from "./supabaseClient";
+import { cacheGet, cacheSet, isNetworkError } from "./offline";
 
 // Persönliche Daten (Merkliste, Sammlungen, Präferenzen) – an genau einer Stelle.
 //
@@ -18,8 +19,14 @@ let cache: Promise<{ data: UserData; useTable: boolean; userId: string | null }>
 const META_KEYS: Record<Field, string> = { merkliste: "merkliste", sammlungen: "merkSammlungen", praeferenzen: "praeferenzen" };
 
 async function loadOnce() {
-  const { data: u } = await supabase.auth.getUser();
-  const user = u.user;
+  // getSession liest lokal (funktioniert auch offline); getUser holt aktuelle Kontodaten
+  const { data: sess } = await supabase.auth.getSession();
+  const { data: u, error: userErr } = await supabase.auth.getUser();
+  const user = u.user || sess.session?.user || null;
+  if (userErr && isNetworkError(userErr)) {
+    const cached = cacheGet<UserData>("userdata");
+    if (cached) return { data: cached, useTable: true, userId: user?.id || null };
+  }
   const meta = user?.user_metadata || {};
   const fromMeta: UserData = {
     merkliste: Array.isArray(meta.merkliste) ? meta.merkliste : [],
@@ -35,7 +42,7 @@ async function loadOnce() {
     // Tabelle (noch) nicht vorhanden -> wie bisher mit Kontodaten arbeiten
     return { data: { ...fromMeta, merkliste: [...fromMeta.merkliste, ...traum.map((t: any) => ({ __traum: true, ...t }))] }, useTable: false, userId: user.id };
   }
-  if (row) return { data: row as UserData, useTable: true, userId: user.id };
+  if (row) { cacheSet("userdata", row); return { data: row as UserData, useTable: true, userId: user.id }; }
 
   // Erste Nutzung der Tabelle: vorhandene Kontodaten übernehmen …
   const initial: UserData = { ...fromMeta, merkliste: [...fromMeta.merkliste, ...traum.map((t: any) => ({ __traum: true, ...t }))] };
@@ -60,6 +67,7 @@ export async function saveUserField<F extends Field>(field: F, value: UserData[F
   if (!cache) cache = loadOnce();
   const c = await cache;
   c.data = { ...c.data, [field]: value };
+  cacheSet("userdata", c.data);
   if (c.useTable && c.userId) {
     const { error } = await supabase.from("user_data").update({ [field]: value, updated_at: new Date().toISOString() }).eq("user_id", c.userId);
     if (error) throw error;

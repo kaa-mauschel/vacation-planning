@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import ThemeSync from "@/components/ThemeSync";
+import OfflineSync from "@/components/OfflineSync";
 
 export const metadata: Metadata = {
   title: "Urlaubsplaner",
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <ThemeSync />
+        <OfflineSync />
         {children}
         <script
           dangerouslySetInnerHTML={{

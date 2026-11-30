@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { useUser } from "@/lib/useUser";
 import { STYLE, FONT_DISPLAY, glassBtn } from "@/lib/style";
 import { useCover } from "@/lib/covers";
+import { cacheGet, cacheSet, isNetworkError } from "@/lib/offline";
 import CoverPicker from "@/components/CoverPicker";
 import ThemeToggle from "@/components/ThemeToggle";
 import FloatingNav from "@/components/FloatingNav";
@@ -87,15 +88,23 @@ export default function ProjectPage() {
   const loadProject = useCallback(async () => {
     const { data, error } = await supabase.from("projects").select("*").eq("id", projectId).single();
     if (error || !data) {
+      // Ohne Netz: zuletzt gespeicherte Reise zeigen statt rauszuwerfen
+      const cached = cacheGet<Project>(`project:${projectId}`);
+      if (cached && (isNetworkError(error) || !navigator.onLine)) { setProject(cached); setLoading(false); return; }
       router.replace("/projects");
       return;
     }
     setProject(data as Project);
+    cacheSet(`project:${projectId}`, data);
     setLoading(false);
   }, [projectId, router]);
 
   useEffect(() => {
-    if (projectId) loadProject();
+    if (!projectId) return;
+    // gespeicherte Reise sofort zeigen (auch offline), dann frisch laden
+    const cached = cacheGet<Project>(`project:${projectId}`);
+    if (cached) { setProject(cached); setLoading(false); }
+    loadProject();
   }, [projectId, loadProject]);
 
   if (loading || !project) {
