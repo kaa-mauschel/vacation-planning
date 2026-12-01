@@ -61,3 +61,19 @@ describe("Regionen in Meine Welt", () => {
     expect(prefsForAi({ weltRegionen: { "it:südtirol": suedtirol } })).toContain("Lieblingsregionen: Südtirol (Italien, zuletzt 2021)");
   });
 });
+
+describe("Städte in Meine Welt", () => {
+  it("eine Lieblingsstadt gilt nur für die Stadt, nicht für die ganze Region", async () => {
+    const { regionNear } = await import("@/lib/welt");
+    const bcn = { "es:barcelona": { name: "Barcelona", land: "es", lat: 41.39, lon: 2.17, status: "liebe" as const, typ: "Stadt" } };
+    expect(regionNear(bcn, 41.4, 2.15)?.name).toBe("Barcelona");
+    expect(regionNear(bcn, 42.0, 3.1)).toBeNull(); // Costa Brava, ca. 100 km entfernt
+    expect(scoreDestination(d("barcelona"), { weltRegionen: bcn }).reason).toContain("Barcelona");
+    expect(scoreDestination(d("andalusien"), { weltRegionen: bcn }).reason).not.toContain("Barcelona");
+  });
+  it("zählt Städte getrennt und nennt sie der KI", () => {
+    const r = { "pt:lissabon": { name: "Lissabon", land: "pt", lat: 38.7, lon: -9.1, status: "liebe" as const, typ: "Stadt" } };
+    expect(weltStats({}, r)).toMatchObject({ staedte: 1, regionen: 0 });
+    expect(prefsForAi({ weltRegionen: r })).toContain("Lieblingsstädte: Lissabon");
+  });
+});

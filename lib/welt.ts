@@ -10,7 +10,8 @@ export type WeltStatus = "besucht" | "liebe" | "will";
 export type WeltEntry = { status: WeltStatus; jahr?: number; wieder?: "gern" | "vielleicht" | "nein"; auto?: boolean };
 export type Welt = Record<string, WeltEntry>;
 // Regionen & Orte (z. B. Südtirol): Schlüssel "land:name", mit Koordinaten für Karte & Empfehlungen
-export type RegionEntry = WeltEntry & { name: string; land: string; lat: number; lon: number };
+export type RegionEntry = WeltEntry & { name: string; land: string; lat: number; lon: number; typ?: string };
+export const isCity = (r: { typ?: string }) => r.typ === "Stadt";
 export type Regionen = Record<string, RegionEntry>;
 export const regionKey = (land: string, name: string) => `${land}:${name.trim().toLowerCase()}`;
 
@@ -40,7 +41,7 @@ export function weltStats(w: Welt = {}, r: Regionen = {}) {
   return {
     besucht, herzen: e.filter((x) => x.status === "liebe").length + rv.filter((x) => x.status === "liebe").length,
     will: e.filter((x) => x.status === "will").length + rv.filter((x) => x.status === "will").length,
-    regionen: rv.filter((x) => x.status !== "will").length, prozent: Math.round((besucht / 195) * 100),
+    regionen: rv.filter((x) => x.status !== "will" && !isCity(x)).length, staedte: rv.filter((x) => x.status !== "will" && isCity(x)).length, prozent: Math.round((besucht / 195) * 100),
   };
 }
 
@@ -59,22 +60,26 @@ export function weltForAi(w: Welt = {}, r: Regionen = {}) {
   const nein = by((x) => x.wieder === "nein"); if (nein.length) parts.push(`eher nicht nochmal: ${nein.join(", ")}`);
   const besucht = by((x) => x.status === "besucht" && x.wieder !== "nein"); if (besucht.length) parts.push(`schon besucht: ${besucht.join(", ")}`);
   const rv = Object.values(r);
-  const rf = (st: WeltStatus) => rv.filter((x) => x.status === st).map((x) => `${x.name} (${countryName(x.land)}${x.jahr ? `, zuletzt ${x.jahr}` : ""})`);
-  if (rf("liebe").length) parts.push(`Lieblingsregionen: ${rf("liebe").join(", ")}`);
-  if (rf("will").length) parts.push(`Wunschregionen: ${rf("will").join(", ")}`);
-  if (rf("besucht").length) parts.push(`besuchte Regionen: ${rf("besucht").join(", ")}`);
+  const rf = (st: WeltStatus, city: boolean) => rv.filter((x) => x.status === st && isCity(x) === city).map((x) => `${x.name} (${countryName(x.land)}${x.jahr ? `, zuletzt ${x.jahr}` : ""})`);
+  if (rf("liebe", false).length) parts.push(`Lieblingsregionen: ${rf("liebe", false).join(", ")}`);
+  if (rf("liebe", true).length) parts.push(`Lieblingsstädte: ${rf("liebe", true).join(", ")}`);
+  if (rf("will", false).length) parts.push(`Wunschregionen: ${rf("will", false).join(", ")}`);
+  if (rf("will", true).length) parts.push(`Wunschstädte: ${rf("will", true).join(", ")}`);
+  if (rf("besucht", false).length) parts.push(`besuchte Regionen: ${rf("besucht", false).join(", ")}`);
+  if (rf("besucht", true).length) parts.push(`besuchte Städte: ${rf("besucht", true).join(", ")}`);
   return parts.join("; ");
 }
 
 // Regionen in der Nähe eines Ziels (für Empfehlungen), nächste zuerst
 export function regionNear(r: Regionen = {}, lat: number, lon: number, maxKm = 120): RegionEntry | null {
-  let best: RegionEntry | null = null, bestD = maxKm;
+  let best: RegionEntry | null = null, bestD = Infinity;
   for (const x of Object.values(r)) {
     const R = 6371, toRad = (v: number) => (v * Math.PI) / 180;
     const dLat = toRad(x.lat - lat), dLon = toRad(x.lon - lon);
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat)) * Math.cos(toRad(x.lat)) * Math.sin(dLon / 2) ** 2;
     const d = 2 * R * Math.asin(Math.sqrt(h));
-    if (d <= bestD) { best = x; bestD = d; }
+    const limit = isCity(x) ? Math.min(35, maxKm) : maxKm; // Städte gelten nur für die Stadt selbst
+    if (d <= limit && d < bestD) { best = x; bestD = d; }
   }
   return best;
 }
@@ -110,5 +115,20 @@ export async function reverseRegion(lat: number, lon: number): Promise<RegionHit
     return { name, land, lat, lon, typ: a.island ? "Insel" : "Region" };
   } catch {
     return null;
+  }
+}
+
+// Städte weltweit suchen (für Städtetrips) – direkt von der Startseite von Meine Welt
+export async function searchCities(q: string): Promise<RegionHit[]> {
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=1&accept-language=de&featureType=city&q=${encodeURIComponent(q)}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    const seen = new Set<string>();
+    return (data || [])
+      .map((r: any) => ({ name: r.name || String(r.display_name).split(",")[0], land: String(r.address?.country_code || "").toLowerCase(), lat: parseFloat(r.lat), lon: parseFloat(r.lon), typ: "Stadt" }))
+      .filter((r: RegionHit) => { const k = `${r.land}:${r.name.toLowerCase()}`; if (!r.land || seen.has(k)) return false; seen.add(k); return true; });
+  } catch {
+    return [];
   }
 }

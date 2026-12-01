@@ -8,7 +8,7 @@ import { useAppPrefs } from "@/lib/prefs";
 import { useProjects, tripStatus } from "@/lib/useProjects";
 import { supabase } from "@/lib/supabaseClient";
 import { DESTINATIONS } from "@/lib/destinations";
-import { toIso2, countryName, flagEmoji, allCountries, weltStats, STATUS_COLOR, STATUS_LABEL, regionKey, searchRegions, reverseRegion, type Welt, type WeltEntry, type WeltStatus, type Regionen, type RegionEntry, type RegionHit } from "@/lib/welt";
+import { toIso2, countryName, flagEmoji, allCountries, weltStats, STATUS_COLOR, STATUS_LABEL, regionKey, searchRegions, reverseRegion, searchCities, isCity, type Welt, type WeltEntry, type WeltStatus, type Regionen, type RegionEntry, type RegionHit } from "@/lib/welt";
 import AppNav from "@/components/AppNav";
 import Sheet from "@/components/Sheet";
 import Spot from "@/components/Illustrations";
@@ -78,6 +78,14 @@ export default function WeltPage() {
   const stats = weltStats(welt, regionen);
   const all = useMemo(() => allCountries(), []);
   const hits = q.trim().length >= 2 ? all.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6) : [];
+  const [cityHits, setCityHits] = useState<RegionHit[]>([]);
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 3) { setCityHits([]); return; }
+    let a = true;
+    const h = setTimeout(() => searchCities(t).then((r) => a && setCityHits(r)), 600);
+    return () => { a = false; clearTimeout(h); };
+  }, [q]);
   const group = (st: WeltStatus) => Object.entries(welt).filter(([, e]) => e.status === st).sort((a, b) => countryName(a[0]).localeCompare(countryName(b[0]), "de"));
 
   if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }}><AppNav /></div>;
@@ -91,7 +99,7 @@ export default function WeltPage() {
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 12 }}>
-          {[{ v: stats.besucht, l: stats.regionen ? `Länder · ${stats.regionen} Regionen` : `Länder · ${stats.prozent} %`, c: STATUS_COLOR.besucht }, { v: stats.herzen, l: "mit Herz", c: STATUS_COLOR.liebe }, { v: stats.will, l: "Wunschziele", c: STATUS_COLOR.will }].map((s) => (
+          {[{ v: stats.besucht, l: stats.regionen || stats.staedte ? `Länder${stats.regionen ? ` · ${stats.regionen} Regionen` : ""}${stats.staedte ? ` · ${stats.staedte} ${stats.staedte === 1 ? "Stadt" : "Städte"}` : ""}` : `Länder · ${stats.prozent} %`, c: STATUS_COLOR.besucht }, { v: stats.herzen, l: "mit Herz", c: STATUS_COLOR.liebe }, { v: stats.will, l: "Wunschziele", c: STATUS_COLOR.will }].map((s) => (
             <div key={s.l} style={{ ...cardStyle, padding: "12px 8px", textAlign: "center" }}>
               <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 24, color: s.c }}>{s.v}</div>
               <div style={{ fontSize: 12, color: "var(--muted)", fontWeight: 700 }}>{s.l}</div>
@@ -102,17 +110,28 @@ export default function WeltPage() {
         <WorldMap welt={welt} regionen={regionen} onPick={(iso, at) => { setTapAt(at || null); setPick(iso); }} onPickRegion={(key) => setPickRegion({ key })} />
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 12.5, color: "var(--sub)", margin: "8px 2px 0" }}>
           {(Object.keys(STATUS_LABEL) as WeltStatus[]).map((st) => <span key={st} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 5, background: STATUS_COLOR[st] }} /> {STATUS_LABEL[st]}</span>)}
-          <span style={{ color: "var(--muted)" }}>Land antippen – darin auch Regionen wie „Südtirol“ eintragen (Punkte)</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 5, background: "#FFFFFF", border: "2px solid var(--muted)" }} /> Stadt</span>
+          <span style={{ color: "var(--muted)" }}>Land antippen – darin auch Regionen wie „Südtirol“ eintragen · Städte über die Suche</span>
         </div>
         {imported > 0 && <p style={{ fontSize: 13, color: "var(--aqua)", margin: "10px 2px 0" }}>✓ {imported} {imported === 1 ? "Land" : "Länder"} aus deinen vergangenen Reisen übernommen – vergib jetzt deine Herzen.</p>}
 
         <div style={{ position: "relative", marginTop: 16 }}>
           <label style={{ display: "flex", alignItems: "center", gap: 8, height: 48, borderRadius: 24, padding: "0 16px", background: "var(--card)", border: "1px solid var(--line)" }}>
             <Search size={17} color="var(--muted)" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Land suchen (auch kleine wie Malta)" aria-label="Land suchen" style={{ flex: 1, border: "none", background: "transparent", color: "var(--ink)", fontSize: 15, outline: "none" }} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Land oder Stadt suchen (z. B. Lissabon)" aria-label="Land oder Stadt suchen" style={{ flex: 1, border: "none", background: "transparent", color: "var(--ink)", fontSize: 15, outline: "none" }} />
           </label>
-          {hits.length > 0 && (
+          {(hits.length > 0 || cityHits.length > 0) && (
             <div style={{ ...cardStyle, padding: 6, marginTop: 6 }}>
+              {cityHits.map((c) => {
+                const k = regionKey(c.land, c.name);
+                const ex = regionen[k];
+                return (
+                  <button key={k} onClick={() => { setPickRegion({ key: k, draft: ex || { ...c, status: "besucht" } }); setQ(""); }} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: 10, border: "none", background: "none", color: "var(--ink)", fontSize: 15, textAlign: "left" }}>
+                    <span style={{ fontSize: 20 }}>🏙️</span> {c.name} <span style={{ fontSize: 13, color: "var(--muted)" }}>{flagEmoji(c.land)} {countryName(c.land)}</span>
+                    {ex && <span style={{ marginLeft: "auto", fontSize: 12, fontWeight: 800, color: STATUS_COLOR[ex.status] }}>{STATUS_LABEL[ex.status]}</span>}
+                  </button>
+                );
+              })}
               {hits.map((c) => (
                 <button key={c.iso2} onClick={() => { setTapAt(null); setPick(c.iso2); setQ(""); }} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: 10, border: "none", background: "none", color: "var(--ink)", fontSize: 15, textAlign: "left" }}>
                   <span style={{ fontSize: 20 }}>{flagEmoji(c.iso2)}</span> {c.name}
@@ -138,7 +157,7 @@ export default function WeltPage() {
                 ))}
                 {regs.map(([k, r]) => (
                   <button key={k} onClick={() => setPickRegion({ key: k })} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 36, padding: "0 12px", borderRadius: 99, border: `1px dashed color-mix(in srgb, ${STATUS_COLOR[st]} 60%, transparent)`, background: "var(--card)", color: "var(--ink)", fontSize: 13.5, fontWeight: 700 }}>
-                    📍 {r.name} <span style={{ color: "var(--muted)", fontWeight: 600 }}>{flagEmoji(r.land)}{r.jahr ? ` · ${r.jahr}` : ""}</span>{r.wieder === "nein" ? " 👎" : ""}
+                    {isCity(r) ? "🏙️" : "📍"} {r.name} <span style={{ color: "var(--muted)", fontWeight: 600 }}>{flagEmoji(r.land)}{r.jahr ? ` · ${r.jahr}` : ""}</span>{r.wieder === "nein" ? " 👎" : ""}
                   </button>
                 ))}
               </div>
@@ -230,17 +249,17 @@ function RegionPicker({ iso, regionen, onOpen }: { iso: string; regionen: Region
   const mine = Object.entries(regionen).filter(([, r]) => r.land === iso);
   return (
     <div style={{ padding: 14, borderRadius: 16, background: "var(--bg2)", marginBottom: 16 }}>
-      <div style={{ fontWeight: 800, fontSize: 14.5, marginBottom: 8 }}>📍 Regionen & Orte</div>
+      <div style={{ fontWeight: 800, fontSize: 14.5, marginBottom: 8 }}>📍 Regionen, Inseln & Städte</div>
       {mine.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
           {mine.map(([k, r]) => (
             <button key={k} onClick={() => onOpen(k)} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 32, padding: "0 11px", borderRadius: 99, border: "none", background: `color-mix(in srgb, ${STATUS_COLOR[r.status]} 22%, var(--card))`, color: "var(--ink)", fontSize: 13, fontWeight: 700 }}>
-              <span style={{ width: 8, height: 8, borderRadius: 4, background: STATUS_COLOR[r.status] }} /> {r.name}
+              <span style={{ width: 8, height: 8, borderRadius: 4, background: STATUS_COLOR[r.status] }} /> {isCity(r) ? "🏙️ " : ""}{r.name}
             </button>
           ))}
         </div>
       )}
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={iso === "it" ? "z. B. Südtirol, Toskana, Sizilien" : "Region, Insel oder Stadt suchen"} aria-label="Region suchen" style={{ ...inputStyle, width: "100%" }} />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={iso === "it" ? "z. B. Südtirol, Sizilien, Rom" : "Region, Insel oder Stadt suchen"} aria-label="Region suchen" style={{ ...inputStyle, width: "100%" }} />
       {busy && <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "6px 0 0" }}>sucht …</p>}
       {hits.map((h) => {
         const k = regionKey(iso, h.name);
@@ -261,8 +280,8 @@ function RegionSheet({ entry, isNew, onSave, onClose }: { entry: RegionEntry; is
   const chip = (on: boolean, color?: string) => ({ height: 42, padding: "0 14px", borderRadius: 99, border: on ? "1px solid transparent" : "1px solid var(--line)", background: on ? (color || "var(--primary)") : "var(--field)", color: on ? "#0B1A26" : "var(--ink)", fontSize: 14, fontWeight: 800 }) as const;
   const near = DESTINATIONS.filter((d) => d.iso2 === entry.land);
   return (
-    <Sheet title={`📍 ${entry.name}`} onClose={onClose}>
-      <p style={{ fontSize: 13.5, color: "var(--sub)", margin: "-8px 0 14px" }}>{flagEmoji(entry.land)} {countryName(entry.land)}</p>
+    <Sheet title={`${isCity(entry) ? "🏙️" : "📍"} ${entry.name}`} onClose={onClose}>
+      <p style={{ fontSize: 13.5, color: "var(--sub)", margin: "-8px 0 14px" }}>{flagEmoji(entry.land)} {countryName(entry.land)}{isCity(entry) ? " · Städtetrip" : entry.typ ? ` · ${entry.typ}` : ""}</p>
       <span style={labelStyle}>Status</span>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
         {(["besucht", "liebe", "will"] as WeltStatus[]).map((s) => <button key={s} onClick={() => setSt(s)} aria-pressed={st === s} style={chip(st === s, STATUS_COLOR[s])}>{STATUS_LABEL[s]}</button>)}
@@ -278,8 +297,8 @@ function RegionSheet({ entry, isNew, onSave, onClose }: { entry: RegionEntry; is
         </>
       )}
       {near.length > 0 && <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 14px" }}>Ziele im Reiseführer in der Nähe werden entsprechend öfter oder seltener vorgeschlagen.</p>}
-      <button onClick={async () => { const y = Number(jahr); const { jahr: _j, wieder: _w, ...base } = entry; void _j; void _w; await onSave({ ...base, status: st, ...(y > 1900 && st !== "will" ? { jahr: y } : {}), ...(wieder && st !== "will" ? { wieder } : {}) }); onClose(); }} style={{ ...btnPrimary, width: "100%" }}>{isNew ? "Region eintragen" : "Speichern"}</button>
-      {!isNew && <button onClick={async () => { await onSave(null); onClose(); }} style={{ width: "100%", marginTop: 10, padding: 12, border: "none", background: "none", color: "var(--danger)", fontSize: 14.5, fontWeight: 700 }}>Region entfernen</button>}
+      <button onClick={async () => { const y = Number(jahr); const { jahr: _j, wieder: _w, ...base } = entry; void _j; void _w; await onSave({ ...base, status: st, ...(y > 1900 && st !== "will" ? { jahr: y } : {}), ...(wieder && st !== "will" ? { wieder } : {}) }); onClose(); }} style={{ ...btnPrimary, width: "100%" }}>{isNew ? (isCity(entry) ? "Stadt eintragen" : "Region eintragen") : "Speichern"}</button>
+      {!isNew && <button onClick={async () => { await onSave(null); onClose(); }} style={{ width: "100%", marginTop: 10, padding: 12, border: "none", background: "none", color: "var(--danger)", fontSize: 14.5, fontWeight: 700 }}>{isCity(entry) ? "Stadt entfernen" : "Region entfernen"}</button>}
     </Sheet>
   );
 }
