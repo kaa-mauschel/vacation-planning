@@ -14,6 +14,7 @@ export type Prefs = {
   mitreisende?: string[]; // Namen von Familie & Freunden
   ausschluesse?: string[]; // langstrecke | grossstadt | massen
   ernaehrung?: string[];
+  welt?: Record<string, { status: "besucht" | "liebe" | "will"; jahr?: number; wieder?: "gern" | "vielleicht" | "nein"; auto?: boolean }>; // Meine Welt
   heimat?: { name: string; lat: number; lon: number }; // Wohnort für Anreise-Schätzungen   // vegetarisch | vegan | glutenfrei | laktosefrei | halal
 };
 

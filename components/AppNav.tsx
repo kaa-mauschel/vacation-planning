@@ -27,7 +27,7 @@ export default function AppNav() {
         id: t.id,
         label: t.label,
         icon: t.icon,
-        active: path === t.href || path.startsWith(t.href + "/"),
+        active: path === t.href || path.startsWith(t.href + "/") || (t.id === "reisen" && path.startsWith("/welt")),
         onClick: () => { if (path !== t.href) router.push(t.href); else window.scrollTo({ top: 0, behavior: "smooth" }); },
       }))}
     />

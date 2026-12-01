@@ -18,7 +18,7 @@ export function trackView(destId: string) {
 }
 
 // Gewicht je Interesse/Kategorie aus angesehenen (1) und gemerkten (3) Zielen, 0–1 normiert
-export function learnedWeights(savedIds: string[] = []): Record<string, number> {
+export function learnedWeights(savedIds: string[] = [], lovedIso: string[] = []): Record<string, number> {
   if (typeof window === "undefined") return {};
   const views = read<Record<string, number>>(VIEWS, {});
   const w: Record<string, number> = {};
@@ -29,6 +29,8 @@ export function learnedWeights(savedIds: string[] = []): Record<string, number> 
   };
   Object.entries(views).forEach(([id, n]) => add(id, Math.min(n, 5)));
   savedIds.forEach((id) => add(id, 3));
+  // Lieblingsländer aus „Meine Welt“: deren Ziele prägen, was „ähnlich“ ist
+  DESTINATIONS.filter((d) => lovedIso.includes(d.iso2)).forEach((d) => add(d.id, 2));
   const max = Math.max(0, ...Object.values(w));
   if (!max) return {};
   Object.keys(w).forEach((k) => { w[k] = w[k] / max; });

@@ -17,6 +17,7 @@ import { useMerkliste } from "@/lib/merkliste";
 import { useAppPrefs } from "@/lib/prefs";
 import { learnedWeights } from "@/lib/signals";
 import { personalPicks } from "@/lib/personalize";
+import { malWiederLaender } from "@/lib/welt";
 import { DESTINATIONS, THEMES, metaOf, searchDestinations, monatName, type Destination, type Interesse } from "@/lib/destinations";
 
 // Kategorien (gleiche Illustrationen wie auf dem Dashboard)
@@ -91,8 +92,10 @@ function Entdecken() {
 
   // "Passend für dich" – aus den Reisepräferenzen im Profil (lib/personalize.ts)
   const savedIds = merk.items.map((m) => m.destId).filter(Boolean) as string[];
-  const forYouPicks = useMemo(() => personalPicks(prefs.prefs, 10, undefined, learnedWeights(savedIds)), [prefs.prefs, savedIds.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const forYouPicks = useMemo(() => personalPicks(prefs.prefs, 10, undefined, learnedWeights(savedIds, Object.entries(prefs.prefs.welt || {}).filter(([, e]) => e.status === "liebe").map(([k]) => k))), [prefs.prefs, savedIds.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   const forYou = forYouPicks.map((x) => x.d);
+  // „Mal wieder?“ aus Meine Welt
+  const malWieder = useMemo(() => { const l = malWiederLaender(prefs.prefs.welt); return DESTINATIONS.filter((d) => l.includes(d.iso2)).slice(0, 10); }, [prefs.prefs.welt]);
 
   if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }}><AppNav /></div>;
   const toggleI = (i: Interesse) => setF({ ...f, interessen: f.interessen.includes(i) ? f.interessen.filter((x) => x !== i) : [...f.interessen, i] });
@@ -196,6 +199,10 @@ function Entdecken() {
           <>
             {forYou.length > 0 && (
               <ThemeRow title="Passend für dich" sub="Nach deinen Reisepräferenzen im Profil" items={forYou} merk={merk} onOpen={setDest} badgeFor={(d) => forYouPicks.find((x) => x.d.id === d.id)?.reason || ""} />
+            )}
+            {malWieder.length > 0 && (
+              <ThemeRow title="Mal wieder?" sub="Länder mit Herz, in denen du länger nicht warst" items={malWieder} merk={merk} onOpen={setDest}
+                badgeFor={(d) => { const j = prefs.prefs.welt?.[d.iso2]?.jahr; return j ? `Zuletzt ${j}` : "Lieblingsland"; }} />
             )}
             {THEMES.map((t) => (
               <ThemeRow key={t.id} title={t.title} sub={t.sub} items={t.ids.map((id) => DESTINATIONS.find((d) => d.id === id)!).filter(Boolean)} merk={merk} onOpen={setDest}

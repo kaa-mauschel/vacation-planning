@@ -9,6 +9,10 @@ import Spot from "@/components/Illustrations";
 import AppNav from "@/components/AppNav";
 import { NewProjectSheet, JoinProjectSheet } from "@/components/TripSheets";
 import { PageHero, mainPad, pageBottom } from "@/components/ui";
+import dynamic from "next/dynamic";
+import { useAppPrefs } from "@/lib/prefs";
+import { weltStats } from "@/lib/welt";
+const WorldMapPreview = dynamic(() => import("@/components/WorldMap"), { ssr: false, loading: () => <div className="skeleton" style={{ height: 160, borderRadius: 20 }} /> });
 import { useProjects, tripStatus, type TripInfo, type TripStatus } from "@/lib/useProjects";
 import { fmtRange, daysBetween, daysUntil, tripPhase } from "@/lib/trip";
 import { photoScrimBottom } from "@/lib/style";
@@ -51,6 +55,7 @@ export default function ReisenPage() {
       />
 
       <main style={{ ...mainPad, marginTop: 12 }}>
+        <MeineWeltCard onOpen={() => router.push("/welt")} />
         <div className="hscroll" style={{ gap: 8, margin: "0 -20px", padding: "0 20px 4px" }} role="tablist">
           {FILTERS.map((f) => {
             const active = filter === f.id;
@@ -139,5 +144,20 @@ function TripLibraryCard({ t, onClick }: { t: TripInfo; onClick: () => void }) {
         )}
       </span>
     </div>
+  );
+}
+
+// Einstieg „Meine Welt“: Mini-Weltkarte mit Zahlen
+function MeineWeltCard({ onOpen }: { onOpen: () => void }) {
+  const { prefs } = useAppPrefs();
+  const st = weltStats(prefs.welt);
+  return (
+    <button onClick={onOpen} className="lift" style={{ ...cardStyle, width: "100%", padding: 14, marginBottom: 16, textAlign: "left", color: "var(--ink)", display: "block" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+        <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 18 }}>🌍 Meine Welt</span>
+        <span style={{ fontSize: 13, color: "var(--aqua)", fontWeight: 800 }}>{st.besucht ? `${st.besucht} Länder · ${st.herzen} ♥` : "Länder eintragen"} ›</span>
+      </div>
+      <div style={{ pointerEvents: "none" }}><WorldMapPreview welt={prefs.welt || {}} onPick={() => {}} compact /></div>
+    </button>
   );
 }

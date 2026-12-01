@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { toIso2, countryName, numericToIso2, weltStats, malWiederLaender, weltForAi } from "@/lib/welt";
+import { scoreDestination, personalPicks, prefsForAi } from "@/lib/personalize";
+import { DESTINATIONS } from "@/lib/destinations";
+
+const d = (id: string) => DESTINATIONS.find((x) => x.id === id)!;
+
+describe("Meine Welt", () => {
+  it("übersetzt Ländernamen und Codes", () => {
+    expect(toIso2("Portugal")).toBe("pt");
+    expect(toIso2("España")).toBe("es");
+    expect(toIso2("Vereinigte Staaten")).toBe("us");
+    expect(numericToIso2("620")).toBe("pt");
+    expect(countryName("pt")).toBe("Portugal");
+  });
+
+  it("zählt Länder, Herzen und Wunschziele", () => {
+    expect(weltStats({ pt: { status: "liebe" }, es: { status: "besucht" }, jp: { status: "will" } })).toMatchObject({ besucht: 2, herzen: 1, will: 1 });
+  });
+
+  it("Herz macht ein Land beliebter – besucht allein ist neutral", () => {
+    const base = scoreDestination(d("lissabon"), {}).score;
+    expect(scoreDestination(d("lissabon"), { welt: { pt: { status: "besucht" } } }).score).toBe(base);
+    const love = scoreDestination(d("lissabon"), { welt: { pt: { status: "liebe", jahr: 2019 } } });
+    expect(love.score).toBeGreaterThan(base + 3);
+    expect(love.reason).toContain("liebst");
+    expect(scoreDestination(d("lissabon"), { welt: { pt: { status: "besucht", wieder: "nein" } } }).score).toBeLessThan(base);
+  });
+
+  it("Lieblingsländer erscheinen in den persönlichen Empfehlungen", () => {
+    const picks = personalPicks({ welt: { pt: { status: "liebe" } } }, 5).map((p) => p.d.iso2);
+    expect(picks).toContain("pt");
+  });
+
+  it("„Mal wieder?“ nur bei Herz, länger her und nicht „eher nicht“", () => {
+    const w = { pt: { status: "liebe" as const, jahr: 2019 }, it: { status: "liebe" as const, jahr: 2026 }, gr: { status: "liebe" as const, wieder: "nein" as const }, es: { status: "besucht" as const, jahr: 2010 } };
+    expect(malWiederLaender(w, 2026)).toEqual(["pt"]);
+  });
+
+  it("die KI erfährt Lieblings- und Wunschländer", () => {
+    const t = prefsForAi({ welt: { pt: { status: "liebe", jahr: 2019 }, jp: { status: "will" } } });
+    expect(t).toContain("Portugal (zuletzt 2019)");
+    expect(t).toContain("Japan");
+    expect(weltForAi({})).toBe("");
+  });
+});

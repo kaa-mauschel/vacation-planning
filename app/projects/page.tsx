@@ -69,7 +69,7 @@ export default function StartPage() {
   // sonst Ziele mit Saison in den nächsten Wochen, dann Top-Tipps & Geheimtipps
   const { prefs } = useAppPrefs();
   const inspo = useMemo(() => {
-    const personal = personalPicks(prefs, 6, undefined, learnedWeights(merk.items.map((m) => m.destId).filter(Boolean) as string[]));
+    const personal = personalPicks(prefs, 6, undefined, learnedWeights(merk.items.map((m) => m.destId).filter(Boolean) as string[], Object.entries(prefs.welt || {}).filter(([, e]) => e.status === "liebe").map(([k]) => k)));
     if (personal.length >= 3) return personal.map(({ d, reason }) => ({ d, badge: reason }));
     const seasonal = DESTINATIONS.filter((d) => inSaison(d) && metaOf(d).label && !isExcluded(d, prefs)).slice(0, 4);
     const rest = DESTINATIONS.filter((d) => !seasonal.includes(d) && !isExcluded(d, prefs) && (metaOf(d).label === "Geheimtipp" || metaOf(d).label === "Top Tipp")).slice(0, 6 - seasonal.length);

@@ -1,5 +1,6 @@
 import { DESTINATIONS, metaOf, inSaison, type Destination } from "./destinations";
 import type { Prefs } from "./prefs";
+import { weltForAi } from "./welt";
 
 // Persönliche Empfehlungen aus den Reisepräferenzen im Profil.
 // Genutzt von Start ("Für dich entdeckt"), Entdecken ("Passend für dich"),
@@ -24,7 +25,7 @@ export const ERNAEHRUNG = [
 ] as const;
 
 export function hasPrefs(p: Prefs) {
-  return !!(p.urlaubsarten?.length || p.interessen?.length || p.budget || p.reisezeiten?.length || p.familie || p.ausschluesse?.length);
+  return !!(Object.values(p.welt || {}).some((x) => x.status !== "besucht" || x.wieder === "nein") || p.urlaubsarten?.length || p.interessen?.length || p.budget || p.reisezeiten?.length || p.familie || p.ausschluesse?.length);
 }
 
 export function isExcluded(d: Destination, p: Prefs) {
@@ -49,11 +50,18 @@ export function scoreDestination(d: Destination, p: Prefs, learned: Record<strin
   if (zeit) score += 1;
   if ((p.ausschluesse || []).includes("massen")) { if (m.label === "Beliebt") score -= 2; if (m.label === "Geheimtipp") score += 1; }
   if (inSaison(d)) score += 0.5;
+  // Meine Welt: Herz und Wunschland stark nach vorn, „eher nicht wieder“ nach hinten –
+  // „schon besucht“ allein ist neutral (wer ein Land liebt, fährt oft gern wieder hin)
+  const w = p.welt?.[d.iso2];
+  let weltReason = "";
+  if (w?.status === "liebe" && w.wieder !== "nein") { score += 4; weltReason = `Du liebst ${d.land} ♥`; }
+  else if (w?.status === "will") { score += 3; weltReason = "Auf deiner Wunschliste"; }
+  if (w?.wieder === "nein") score -= 3;
   // Gelerntes aus angesehenen & gemerkten Zielen (max. +2)
   const lw = [...(m.interessen as string[]), d.kategorie].reduce((acc, i) => Math.max(acc, learned[i] || 0), 0);
   score += lw * 2;
   const learnedReason = lw >= 0.6 && !reasons.length ? "Ähnlich wie deine Favoriten" : "";
-  const reason = learnedReason || (reasons.length ? `Passt zu ${reasons.slice(0, 2).join(" & ")}` : zeit ? `Ideal im ${SAISON_LABEL[zeit]}` : p.familie && m.familie ? "Familienfreundlich" : "Passt zu dir");
+  const reason = weltReason || learnedReason || (reasons.length ? `Passt zu ${reasons.slice(0, 2).join(" & ")}` : zeit ? `Ideal im ${SAISON_LABEL[zeit]}` : p.familie && m.familie ? "Familienfreundlich" : "Passt zu dir");
   return { score, reason };
 }
 
@@ -76,5 +84,7 @@ export function prefsForAi(p: Prefs, peopleCount = 0): string {
   if (peopleCount > 1) parts.push(`${peopleCount} Personen`);
   if (p.ernaehrung?.length) parts.push(`Ernährung: ${p.ernaehrung.join(", ")} – Restaurants mit passenden Gerichten bevorzugen`);
   if ((p.ausschluesse || []).includes("massen")) parts.push("lieber ruhigere Orte abseits großer Touristenmassen");
+  const welt = weltForAi(p.welt);
+  if (welt) parts.push(welt);
   return parts.join("; ");
 }
