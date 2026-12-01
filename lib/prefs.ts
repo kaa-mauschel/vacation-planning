@@ -16,7 +16,7 @@ export type Prefs = {
   ernaehrung?: string[];
   welt?: Record<string, { status: "besucht" | "liebe" | "will"; jahr?: number; wieder?: "gern" | "vielleicht" | "nein"; auto?: boolean; ausRegion?: boolean }>; // Meine Welt
   weltIgnoriert?: string[]; // Länder, die nicht automatisch aus vergangenen Reisen übernommen werden sollen
-  weltRegionen?: Record<string, { name: string; land: string; lat: number; lon: number; status: "besucht" | "liebe" | "will"; jahr?: number; wieder?: "gern" | "vielleicht" | "nein" }>; // Regionen & Orte in Meine Welt
+  weltRegionen?: Record<string, { name: string; land: string; lat: number; lon: number; status: "besucht" | "liebe" | "will"; jahr?: number; wieder?: "gern" | "vielleicht" | "nein"; typ?: string; auto?: boolean }>; // Regionen & Orte in Meine Welt
   heimat?: { name: string; lat: number; lon: number }; // Wohnort für Anreise-Schätzungen   // vegetarisch | vegan | glutenfrei | laktosefrei | halal
 };
 

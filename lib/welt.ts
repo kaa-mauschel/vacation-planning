@@ -1,6 +1,7 @@
 import countries from "i18n-iso-countries";
 import de from "i18n-iso-countries/langs/de.json";
 import { countryInfo } from "./countries";
+import { searchLocalRegions } from "./regions";
 
 // „Meine Welt“: wo du schon warst, was du liebst und wo du hinwillst.
 // Gespeichert in den Reisepräferenzen (prefs.welt, Schlüssel = ISO-Code klein, z. B. "pt").
@@ -37,7 +38,8 @@ export function allCountries(): { iso2: string; name: string }[] {
 export function weltStats(w: Welt = {}, r: Regionen = {}) {
   const e = Object.values(w);
   const rv = Object.values(r);
-  const besucht = e.filter((x) => x.status === "besucht" || x.status === "liebe").length;
+  // Länder, in denen du warst: ganz markierte + Länder mit besuchten Pins
+  const besucht = new Set([...Object.entries(w).filter(([, x]) => x.status !== "will").map(([k]) => k), ...rv.filter((x) => x.status !== "will").map((x) => x.land)]).size;
   return {
     besucht, herzen: e.filter((x) => x.status === "liebe").length + rv.filter((x) => x.status === "liebe").length,
     will: e.filter((x) => x.status === "will").length + rv.filter((x) => x.status === "will").length,
@@ -87,6 +89,12 @@ export function regionNear(r: Regionen = {}, lat: number, lon: number, maxKm = 1
 // Region/Ort innerhalb eines Landes suchen (OpenStreetMap)
 export type RegionHit = { name: string; land: string; lat: number; lon: number; typ: string };
 export async function searchRegions(q: string, land: string): Promise<RegionHit[]> {
+  const local = searchLocalRegions(q, land);
+  const online = await searchRegionsOnline(q, land);
+  const seen = new Set(local.map((x) => x.name.toLowerCase()));
+  return [...local, ...online.filter((x) => !seen.has(x.name.toLowerCase()))].slice(0, 10);
+}
+async function searchRegionsOnline(q: string, land: string): Promise<RegionHit[]> {
   try {
     const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&accept-language=de&countrycodes=${land}&q=${encodeURIComponent(q)}`);
     if (!res.ok) return [];
@@ -119,16 +127,20 @@ export async function reverseRegion(lat: number, lon: number): Promise<RegionHit
 }
 
 // Städte weltweit suchen (für Städtetrips) – direkt von der Startseite von Meine Welt
+// Orte weltweit (Regionen, Inseln, Küsten, Städte) – eingebaute Liste zuerst, dann online
 export async function searchCities(q: string): Promise<RegionHit[]> {
+  const local = searchLocalRegions(q, undefined, 6);
+  let online: RegionHit[] = [];
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=1&accept-language=de&featureType=city&q=${encodeURIComponent(q)}`);
-    if (!res.ok) return [];
-    const data = await res.json();
-    const seen = new Set<string>();
-    return (data || [])
-      .map((r: any) => ({ name: r.name || String(r.display_name).split(",")[0], land: String(r.address?.country_code || "").toLowerCase(), lat: parseFloat(r.lat), lon: parseFloat(r.lon), typ: "Stadt" }))
-      .filter((r: RegionHit) => { const k = `${r.land}:${r.name.toLowerCase()}`; if (!r.land || seen.has(k)) return false; seen.add(k); return true; });
-  } catch {
-    return [];
-  }
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&accept-language=de&q=${encodeURIComponent(q)}`);
+    if (res.ok) {
+      const data = await res.json();
+      online = (data || [])
+        .filter((r: any) => ["boundary", "place", "natural"].includes(r.category || r.class) && r.addresstype !== "country")
+        .map((r: any) => ({ name: r.name || String(r.display_name).split(",")[0], land: String(r.address?.country_code || "").toLowerCase(), lat: parseFloat(r.lat), lon: parseFloat(r.lon), typ: ONLINE_TYP[r.addresstype] || ONLINE_TYP[r.type] || "Ort" }));
+    }
+  } catch { /* offline: nur eingebaute Liste */ }
+  const seen = new Set<string>();
+  return [...local, ...online].filter((r) => { const k = `${r.land}:${r.name.toLowerCase()}`; if (!r.land || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
 }
+const ONLINE_TYP: Record<string, string> = { state: "Region", province: "Region", region: "Region", county: "Region", city: "Stadt", town: "Stadt", village: "Ort", island: "Insel", archipelago: "Insel", municipality: "Ort", peninsula: "Region", bay: "Küste", coastline: "Küste" };

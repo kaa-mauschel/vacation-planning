@@ -16,7 +16,7 @@ import { useProjects, tripStatus } from "@/lib/useProjects";
 import { useMerkliste } from "@/lib/merkliste";
 import { useAppPrefs } from "@/lib/prefs";
 import { learnedWeights } from "@/lib/signals";
-import { personalPicks } from "@/lib/personalize";
+import { personalPicks, unentdeckt } from "@/lib/personalize";
 import { malWiederLaender, regionNear } from "@/lib/welt";
 import { DESTINATIONS, THEMES, metaOf, searchDestinations, monatName, type Destination, type Interesse } from "@/lib/destinations";
 
@@ -65,7 +65,7 @@ function Entdecken() {
   const [place, setPlace] = useState<Place | null>(null);
 
   useEffect(() => { if (!loading && !user) router.replace("/login"); }, [loading, user, router]);
-  useEffect(() => { const k = params.get("kat"); if (k) setCat(k); }, [params]);
+  useEffect(() => { const k = params.get("kat"); if (k) setCat(k); const z = params.get("ziel"); if (z) { const d = DESTINATIONS.find((x) => x.id === z); if (d) setDest(d); } }, [params]);
 
   const lands = useMemo(() => Array.from(new Set(DESTINATIONS.map((d) => d.land))).sort((a, b) => a.localeCompare(b, "de")), []);
   const activeFilters = (f.region !== "alle" ? 1 : 0) + (f.land ? 1 : 0) + (f.saison ? 1 : 0) + (f.budget ? 1 : 0) + (f.anreise ? 1 : 0) + f.interessen.length + (f.familie ? 1 : 0);
@@ -94,6 +94,8 @@ function Entdecken() {
   const savedIds = merk.items.map((m) => m.destId).filter(Boolean) as string[];
   const forYouPicks = useMemo(() => personalPicks(prefs.prefs, 10, undefined, learnedWeights(savedIds, Object.entries(prefs.prefs.welt || {}).filter(([, e]) => e.status === "liebe").map(([k]) => k))), [prefs.prefs, savedIds.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   const forYou = forYouPicks.map((x) => x.d);
+  // „Neu für dich“: noch nicht entdeckte Ziele (nur wenn Meine Welt gepflegt ist)
+  const neuFuerDich = useMemo(() => (Object.keys(prefs.prefs.welt || {}).length || Object.keys(prefs.prefs.weltRegionen || {}).length ? unentdeckt(prefs.prefs, 10) : []), [prefs.prefs]);
   // „Mal wieder?“ aus Meine Welt
   const malWieder = useMemo(() => {
     const l = malWiederLaender(prefs.prefs.welt);
@@ -205,6 +207,9 @@ function Entdecken() {
           <>
             {forYou.length > 0 && (
               <ThemeRow title="Passend für dich" sub="Nach deinen Reisepräferenzen im Profil" items={forYou} merk={merk} onOpen={setDest} badgeFor={(d) => forYouPicks.find((x) => x.d.id === d.id)?.reason || ""} />
+            )}
+            {neuFuerDich.length > 0 && (
+              <ThemeRow title="Neu für dich" sub="Noch nicht entdeckt – und passt zu dir" items={neuFuerDich.map((x) => x.d)} merk={merk} onOpen={setDest} badgeFor={(d) => neuFuerDich.find((x) => x.d.id === d.id)?.reason || ""} />
             )}
             {malWieder.length > 0 && (
               <ThemeRow title="Mal wieder?" sub="Länder & Regionen mit Herz, in denen du länger nicht warst" items={malWieder} merk={merk} onOpen={setDest}

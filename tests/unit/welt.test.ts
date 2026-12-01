@@ -77,3 +77,21 @@ describe("Städte in Meine Welt", () => {
     expect(prefsForAi({ weltRegionen: r })).toContain("Lieblingsstädte: Lissabon");
   });
 });
+
+describe("Eingebaute Regionensuche", () => {
+  it("findet Südtirol, Andalusien, Korsika, Sardinien, Sizilien und Pag ohne Internet", async () => {
+    const { searchLocalRegions } = await import("@/lib/regions");
+    for (const [q, land] of [["Südtirol", "it"], ["Andalusien", "es"], ["Korsika", "fr"], ["Sardinien", "it"], ["Sizilien", "it"], ["Pag", "hr"]]) {
+      const hit = searchLocalRegions(q)[0];
+      expect(hit?.land, q).toBe(land);
+    }
+    expect(searchLocalRegions("Oslo")[0]).toMatchObject({ typ: "Stadt", land: "no" });
+  });
+  it("noch nicht entdeckte Ziele schließen besuchte Pins und Länder aus", async () => {
+    const { unentdeckt } = await import("@/lib/personalize");
+    const ids = unentdeckt({ welt: { it: { status: "besucht" } }, weltRegionen: { "pt:lissabon": { name: "Lissabon", land: "pt", lat: 38.72, lon: -9.14, status: "besucht", typ: "Stadt" } } }, 200).map((x) => x.d.id);
+    expect(ids).not.toContain("rom");
+    expect(ids).not.toContain("lissabon");
+    expect(ids).toContain("algarve"); // Portugal ist nicht „viel gesehen“, nur Lissabon
+  });
+});

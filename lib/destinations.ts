@@ -1,4 +1,5 @@
 import type { SpotName } from "@/components/Illustrations";
+import { MORE_DESTINATIONS, MORE_META } from "./destinations2";
 
 // Eingebauter Reiseführer: typische Reiseziele mit Highlights, Gerichten und Tipps.
 // Die Daten liegen direkt in der App (keine Datenbank nötig) und können hier
@@ -23,7 +24,7 @@ export type Destination = {
   stichworte?: string[]; // weitere Suchbegriffe
 };
 
-export const DESTINATIONS: Destination[] = [
+const BASE_DESTINATIONS: Destination[] = [
   // ---------- Spanien & Portugal ----------
   {
     id: "mallorca", name: "Mallorca", land: "Spanien", iso2: "es", region: "Europa", kategorie: "strand", emoji: "🏝️",
@@ -574,6 +575,10 @@ export const DESTINATIONS: Destination[] = [
   },
 ];
 
+// Weitere Ziele (Regionen, Inseln, Städte) – siehe lib/destinations2.ts
+export const DESTINATIONS: Destination[] = [...BASE_DESTINATIONS, ...MORE_DESTINATIONS];
+
+
 // ---------- Zusatzmerkmale für Filter & Empfehlungen ----------
 // monate: beste Reisemonate (1–12) · budget: 1 günstig – 3 teuer ·
 // anreise: ungefähre Reisezeit ab Berlin in Stunden · familie: gut mit Kindern
@@ -582,7 +587,7 @@ export type DestMeta = { monate: number[]; budget: 1 | 2 | 3; anreise: number; f
 
 const M = (monate: number[], budget: 1 | 2 | 3, anreise: number, familie: boolean, interessen: Interesse[], label?: DestMeta["label"]): DestMeta => ({ monate, budget, anreise, familie, interessen, label });
 
-export const META: Record<string, DestMeta> = {
+const BASE_META: Record<string, DestMeta> = {
   mallorca: M([5, 6, 9, 10], 2, 2.5, true, ["strand", "natur", "aktiv"], "Beliebt"),
   andalusien: M([3, 4, 5, 10, 11], 2, 3.5, true, ["kultur", "kulinarik", "roadtrip"], "Top Tipp"),
   barcelona: M([4, 5, 6, 9, 10], 2, 2.5, true, ["kultur", "strand", "kulinarik"], "Beliebt"),
@@ -623,18 +628,20 @@ export const META: Record<string, DestMeta> = {
   kanada: M([6, 7, 8, 9], 3, 12, true, ["natur", "roadtrip", "abenteuer"]),
   malediven: M([11, 12, 1, 2, 3, 4], 3, 11, false, ["wellness", "strand"], "Top Tipp"),
 };
+export const META: Record<string, DestMeta> = { ...BASE_META, ...MORE_META };
+
 
 export const metaOf = (d: Destination): DestMeta => META[d.id] || M([], 2, 5, true, []);
 
 // Themenwelten für "Entdecken"
 export const THEMES: { id: string; title: string; sub: string; spot: SpotName; ids: string[] }[] = [
-  { id: "buchten", title: "Die schönsten Buchten Europas", sub: "Türkises Wasser, feiner Sand", spot: "strand", ids: ["sardinien", "albanien", "algarve", "mallorca", "kreta", "dalmatien", "amalfi"] },
-  { id: "weihnachten", title: "Besondere Ziele für Weihnachten", sub: "Winterzauber oder Sonne tanken", spot: "ski", ids: ["lappland", "wien", "prag", "madeira", "teneriffa", "new-york", "island"] },
-  { id: "roadtrips", title: "Die schönsten Roadtrips", sub: "Unterwegs ist das Ziel", spot: "roadtrip", ids: ["island", "schottland", "norwegen", "provence", "kanada", "toskana", "andalusien"] },
-  { id: "geheim", title: "Geheimtipps abseits der Massen", sub: "Noch nicht überlaufen", spot: "karte", ids: ["azoren", "albanien", "kotor", "slowenien", "madeira", "sardinien", "schottland"] },
-  { id: "wasserfaelle", title: "Naturhighlights & Wasserfälle", sub: "Für Naturliebhaber", spot: "natur", ids: ["island", "slowenien", "azoren", "norwegen", "dalmatien", "madeira", "kanada"] },
-  { id: "familie", title: "Besondere Orte für Familien", sub: "Kurze Wege, viel zu erleben", spot: "camping", ids: ["gardasee", "ostsee", "mallorca", "kreta", "teneriffa", "alpen-schweiz", "slowenien"] },
-  { id: "neu", title: "Neue Reiseinspirationen", sub: "Einmal im Leben", spot: "ideen", ids: ["japan", "bali", "marrakesch", "kanada", "malediven", "thailand", "lappland"] },
+  { id: "buchten", title: "Die schönsten Buchten Europas", sub: "Türkises Wasser, feiner Sand", spot: "strand", ids: ["sardinien", "korsika", "menorca", "pag", "albanien", "algarve", "mallorca", "kreta", "dalmatien", "amalfi", "naxos"] },
+  { id: "weihnachten", title: "Besondere Ziele für Weihnachten", sub: "Winterzauber oder Sonne tanken", spot: "ski", ids: ["lappland", "elsass", "wien", "prag", "budapest", "madeira", "teneriffa", "gran-canaria", "dubai", "new-york", "kapstadt"] },
+  { id: "roadtrips", title: "Die schönsten Roadtrips", sub: "Unterwegs ist das Ziel", spot: "roadtrip", ids: ["island", "irland-west", "schottland", "norwegen", "bretagne", "peloponnes", "kalifornien", "kapstadt", "provence", "kanada", "toskana", "andalusien"] },
+  { id: "geheim", title: "Geheimtipps abseits der Massen", sub: "Noch nicht überlaufen", spot: "karte", ids: ["azoren", "pag", "albanien", "kotor", "slowenien", "peloponnes", "naxos", "baskenland", "elsass", "sri-lanka", "madeira", "schottland"] },
+  { id: "wasserfaelle", title: "Naturhighlights & Wasserfälle", sub: "Für Naturliebhaber", spot: "natur", ids: ["island", "plitvice", "lofoten", "slowenien", "azoren", "norwegen", "costa-rica", "madeira", "kanada", "kappadokien"] },
+  { id: "familie", title: "Besondere Orte für Familien", sub: "Kurze Wege, viel zu erleben", spot: "camping", ids: ["gardasee", "kvarner", "ostsee", "allgaeu", "fuerteventura", "mallorca", "kreta", "teneriffa", "tirol", "slowenien"] },
+  { id: "neu", title: "Neue Reiseinspirationen", sub: "Einmal im Leben", spot: "ideen", ids: ["japan", "vietnam", "costa-rica", "bali", "mauritius", "seychellen", "marrakesch", "kanada", "malediven", "thailand", "lappland"] },
 ];
 
 const MONATE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];

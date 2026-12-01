@@ -92,3 +92,20 @@ export function prefsForAi(p: Prefs, peopleCount = 0): string {
   if (welt) parts.push(welt);
   return parts.join("; ");
 }
+
+// Noch nicht entdeckt: Ziele, bei denen weder das Land „viel gesehen“ ist noch ein
+// besuchter Pin in der Nähe liegt – sortiert nach persönlicher Passung
+export function unentdeckt(p: Prefs, limit = 10, learned: Record<string, number> = {}) {
+  const seenPins = Object.fromEntries(Object.entries(p.weltRegionen || {}).filter(([, r]) => r.status !== "will"));
+  return DESTINATIONS
+    .filter((d) => {
+      const w = p.welt?.[d.iso2];
+      if (w && w.status !== "will") return false;
+      const c = COORDS[d.id];
+      return !(c && regionNear(seenPins, c[0], c[1], 60));
+    })
+    .map((d) => ({ d, ...scoreDestination(d, p, learned) }))
+    .filter((x) => x.score > -50)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit);
+}

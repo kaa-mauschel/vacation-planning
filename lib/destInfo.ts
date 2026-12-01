@@ -1,11 +1,12 @@
 import { DESTINATIONS, metaOf, type Destination } from "./destinations";
+import { MORE_COORDS } from "./destinations2";
 import { distanceKm } from "./geo";
 import { cacheGet, cacheSet } from "./offline";
 
 // Zusatzwissen zum Reiseführer: Lage, Anreise ab deinem Wohnort, Klima,
 // geschätzte Kosten und ähnliche Ziele.
 
-export const COORDS: Record<string, [number, number]> = {
+const BASE_COORDS: Record<string, [number, number]> = {
   mallorca: [39.62, 2.98], andalusien: [37.39, -5.98], barcelona: [41.39, 2.17], teneriffa: [28.29, -16.63],
   algarve: [37.09, -8.25], lissabon: [38.72, -9.14], toskana: [43.47, 11.25], rom: [41.9, 12.5],
   gardasee: [45.65, 10.65], amalfi: [40.63, 14.6], sardinien: [40.12, 9.01], dolomiten: [46.5, 11.8],
@@ -17,6 +18,8 @@ export const COORDS: Record<string, [number, number]> = {
   marrakesch: [31.63, -7.99], "new-york": [40.71, -74.0], thailand: [7.88, 98.39], bali: [-8.4, 115.19],
   japan: [35.68, 139.69], kanada: [51.18, -115.57], malediven: [3.2, 73.22],
 };
+export const COORDS: Record<string, [number, number]> = { ...BASE_COORDS, ...MORE_COORDS };
+
 
 export type Heimat = { name: string; lat: number; lon: number };
 const BERLIN: Heimat = { name: "Berlin", lat: 52.52, lon: 13.4 };

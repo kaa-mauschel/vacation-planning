@@ -39,6 +39,11 @@ const FEATURES = splitOverseas((feature(topo, topo.objects.countries) as unknown
 
 export default function WorldMap({ welt, regionen = {}, onPick, onPickRegion, compact }: { welt: Welt; regionen?: Regionen; onPick: (iso2: string, at?: [number, number]) => void; onPickRegion?: (key: string) => void; compact?: boolean }) {
   const [zoom, setZoom] = useState(1);
+  const { paths, project } = useMemo(() => {
+    const projection = geoNaturalEarth1().fitExtent([[4, 4], [W - 4, H - 4]], { type: "FeatureCollection", features: FEATURES } as GeoJSON.FeatureCollection);
+    const path = geoPath(projection);
+    return { paths: FEATURES.map((f) => ({ iso2: numericToIso2(f.id as string), d: path(f) || "", name: f.properties.name })), project: projection };
+  }, []);
   const box = useRef<HTMLDivElement>(null);
   const prevZoom = useRef(1);
   // Beim Zoomen die Bildmitte beibehalten (sonst springt die Ansicht nach Amerika)
@@ -48,20 +53,17 @@ export default function WorldMap({ welt, regionen = {}, onPick, onPickRegion, co
     const f = zoom / prevZoom.current;
     const cx = el.scrollLeft + el.clientWidth / 2, cy = el.scrollTop + el.clientHeight / 2;
     if (prevZoom.current === 1) {
-      // erster Zoom: auf Europa ausrichten
-      el.scrollLeft = el.scrollWidth * 0.5 - el.clientWidth / 2;
-      el.scrollTop = el.scrollHeight * 0.22 - el.clientHeight / 2;
+      // erster Zoom: Mitteleuropa in die Bildmitte
+      const eu = project([11, 47]);
+      const k = el.scrollWidth / W;
+      if (eu) { el.scrollLeft = eu[0] * k - el.clientWidth / 2; el.scrollTop = eu[1] * k - el.clientHeight / 2; }
     } else {
       el.scrollLeft = cx * f - el.clientWidth / 2;
       el.scrollTop = cy * f - el.clientHeight / 2;
     }
     prevZoom.current = zoom;
-  }, [zoom]);
-  const { paths, project } = useMemo(() => {
-    const projection = geoNaturalEarth1().fitExtent([[4, 4], [W - 4, H - 4]], { type: "FeatureCollection", features: FEATURES } as GeoJSON.FeatureCollection);
-    const path = geoPath(projection);
-    return { paths: FEATURES.map((f) => ({ iso2: numericToIso2(f.id as string), d: path(f) || "", name: f.properties.name })), project: projection };
-  }, []);
+  }, [zoom, project]);
+
 
   return (
     <div style={{ position: "relative", borderRadius: 20, border: "1px solid var(--line)", background: "color-mix(in srgb, #3E8FE0 16%, var(--card))", overflow: "hidden" }}>
@@ -84,15 +86,22 @@ export default function WorldMap({ welt, regionen = {}, onPick, onPickRegion, co
               </path>
             );
           })}
-          {/* Regionen & Orte als Punkte */}
+          {/* Regionen, Inseln & Städte als Pins (Regionen mit zartem Umkreis) */}
           {Object.entries(regionen).map(([k, r]) => {
             const pt = project([r.lon, r.lat]);
             if (!pt) return null;
-            const rad = (compact ? 4 : 5.5) / Math.sqrt(zoom);
+            const sc = (compact ? 0.7 : 1) / Math.sqrt(zoom);
+            const color = STATUS_COLOR[r.status];
+            const area = r.typ === "Region" || r.typ === "Insel" || r.typ === "Küste";
             return (
-              <circle key={k} cx={pt[0]} cy={pt[1]} r={r.typ === "Stadt" ? rad * 0.85 : rad} fill={r.typ === "Stadt" ? "#FFFFFF" : STATUS_COLOR[r.status]} stroke={r.typ === "Stadt" ? STATUS_COLOR[r.status] : "#FFFFFF"} strokeWidth={(r.typ === "Stadt" ? 2.4 : 1.4) / Math.sqrt(zoom)} onClick={(e) => { e.stopPropagation(); onPickRegion?.(k); }} style={{ cursor: "pointer" }}>
+              <g key={k} onClick={(e) => { e.stopPropagation(); onPickRegion?.(k); }} style={{ cursor: "pointer" }}>
                 <title>{r.name}</title>
-              </circle>
+                {area && <circle cx={pt[0]} cy={pt[1]} r={14 * sc} fill={color} fillOpacity={0.22} stroke={color} strokeOpacity={0.5} strokeWidth={1 * sc} />}
+                <g transform={`translate(${pt[0]} ${pt[1]}) scale(${sc})`}>
+                  <path d="M0 0 C -2 -5 -7 -8 -7 -13 A 7 7 0 1 1 7 -13 C 7 -8 2 -5 0 0 Z" fill={color} stroke="#FFFFFF" strokeWidth={1.6} />
+                  <circle cx={0} cy={-13} r={2.6} fill="#FFFFFF" />
+                </g>
+              </g>
             );
           })}
         </svg>

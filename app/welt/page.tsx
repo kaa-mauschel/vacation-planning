@@ -8,6 +8,7 @@ import { useAppPrefs } from "@/lib/prefs";
 import { useProjects, tripStatus } from "@/lib/useProjects";
 import { supabase } from "@/lib/supabaseClient";
 import { DESTINATIONS } from "@/lib/destinations";
+import { unentdeckt } from "@/lib/personalize";
 import { toIso2, countryName, flagEmoji, allCountries, weltStats, STATUS_COLOR, STATUS_LABEL, regionKey, searchRegions, reverseRegion, searchCities, isCity, type Welt, type WeltEntry, type WeltStatus, type Regionen, type RegionEntry, type RegionHit } from "@/lib/welt";
 import AppNav from "@/components/AppNav";
 import Sheet from "@/components/Sheet";
@@ -36,29 +37,39 @@ export default function WeltPage() {
 
   useEffect(() => { if (!loading && !user) router.replace("/login"); }, [loading, user, router]);
 
-  // Länder aus vergangenen Reisen automatisch als „besucht“ übernehmen (einmal pro Besuch der Seite)
+  // Vergangene Reisen als Pins übernehmen (Unterkünfte & Etappenziele) – nicht als ganze Länder.
+  // Früher automatisch markierte Länder (aus Reisen oder Regionen) werden dabei in Pins umgewandelt.
   useEffect(() => {
     if (!loaded || did.current) return;
-    const past = trips.filter((t) => tripStatus(t.project) === "vergangen");
-    if (!past.length) return;
     did.current = true;
     (async () => {
-      const ids = past.map((t) => t.project.id);
-      const { data } = await supabase.from("items").select("project_id, data").in("project_id", ids).in("section", ["unterkunft", "route"]);
-      const found: Record<string, number> = {};
-      (data || []).forEach((r: any) => {
-        const year = Number((past.find((t) => t.project.id === r.project_id)?.project.end_date || "").slice(0, 4)) || undefined;
-        [r.data?.country, r.data?.toCountry, r.data?.fromCountry].map(toIso2).filter(Boolean).forEach((iso) => { if (!found[iso] || (year && year > found[iso])) found[iso] = year || 0; });
-      });
-      const next: Welt = { ...welt };
-      let n = 0;
-      Object.entries(found).forEach(([iso, year]) => {
-        if (!next[iso] && !(prefs.weltIgnoriert || []).includes(iso)) { next[iso] = { status: "besucht", ...(year ? { jahr: year } : {}), auto: true }; n++; }
-        else if (year && next[iso].status !== "will" && (!next[iso].jahr || year > next[iso].jahr!)) next[iso] = { ...next[iso], jahr: year };
-      });
-      if (n) { await save({ ...prefs, welt: next }); setImported(n); }
+      const past = trips.filter((t) => tripStatus(t.project) === "vergangen");
+      const ign = new Set(prefs.weltIgnoriert || []);
+      const nextW: Welt = { ...welt };
+      const nextR: Regionen = { ...regionen };
+      let changed = false, n = 0;
+      // alte Automatik-Länder entfernen
+      Object.entries(nextW).forEach(([iso, e]) => { if (e.auto || e.ausRegion) { delete nextW[iso]; changed = true; } });
+      if (past.length) {
+        const ids = past.map((t) => t.project.id);
+        const { data } = await supabase.from("items").select("project_id, section, data, position").in("project_id", ids).in("section", ["unterkunft", "route"]);
+        const homes = new Set<string>([String(prefs.heimat?.name || "").toLowerCase()]);
+        // Startort der ersten Etappe je Reise ist meist das Zuhause
+        ids.forEach((id) => { const first = (data || []).filter((r: any) => r.project_id === id && r.section === "route").sort((a: any, b: any) => a.position - b.position)[0]; if (first?.data?.from) homes.add(String(first.data.from).toLowerCase()); });
+        (data || []).forEach((r: any) => {
+          const year = Number((past.find((t) => t.project.id === r.project_id)?.project.end_date || "").slice(0, 4)) || undefined;
+          const d = r.data || {};
+          const place = r.section === "unterkunft" ? { name: d.station, lat: d.lat, lon: d.lon, land: toIso2(d.country) } : { name: d.to, lat: d.toLat, lon: d.toLon, land: toIso2(d.toCountry) };
+          if (!place.name || !place.lat || !place.land || homes.has(String(place.name).toLowerCase())) return;
+          const key = regionKey(place.land, place.name);
+          if (ign.has(key)) return;
+          if (!nextR[key]) { nextR[key] = { name: place.name, land: place.land, lat: parseFloat(place.lat), lon: parseFloat(place.lon), typ: "Ort", status: "besucht", ...(year ? { jahr: year } : {}), auto: true }; n++; changed = true; }
+          else if (year && nextR[key].status !== "will" && (!nextR[key].jahr || year > nextR[key].jahr!)) { nextR[key] = { ...nextR[key], jahr: year }; changed = true; }
+        });
+      }
+      if (changed) { await save({ ...prefs, welt: nextW, weltRegionen: nextR }); if (n) setImported(n); }
     })().catch(() => {});
-  }, [loaded, trips, welt, prefs, save]);
+  }, [loaded, trips, welt, regionen, prefs, save]);
 
   const setEntry = async (iso: string, e: WeltEntry | null) => {
     const next = { ...welt };
@@ -71,20 +82,13 @@ export default function WeltPage() {
     await save({ ...prefs, welt: next, weltRegionen: nextR, weltIgnoriert: Array.from(ign) });
   };
 
-  // Region speichern; ein besuchtes Land wird dabei automatisch als „besucht“ markiert
+  // Region/Stadt speichern – setzt nur einen Pin, das Land selbst bleibt unverändert
   const setRegion = async (key: string, e: RegionEntry | null) => {
     const nextR = { ...regionen };
-    if (e) nextR[key] = e; else delete nextR[key];
-    const nextW = { ...welt };
-    if (e && e.status !== "will" && !nextW[e.land]) nextW[e.land] = { status: "besucht", ...(e.jahr ? { jahr: e.jahr } : {}), ausRegion: true };
-    // Region entfernt und das Land war nur deswegen markiert? Dann Land ebenfalls zurücknehmen
-    const old = regionen[key];
-    if (!e && old) {
-      const land = old.land;
-      const stillThere = Object.values(nextR).some((r) => r.land === land && r.status !== "will");
-      if (!stillThere && nextW[land]?.ausRegion) delete nextW[land];
-    }
-    await save({ ...prefs, welt: nextW, weltRegionen: nextR });
+    const ign = new Set(prefs.weltIgnoriert || []);
+    if (e) { nextR[key] = { ...e, auto: undefined }; ign.delete(key); }
+    else { if (nextR[key]?.auto) ign.add(key); delete nextR[key]; }
+    await save({ ...prefs, weltRegionen: nextR, weltIgnoriert: Array.from(ign) });
   };
 
   const stats = weltStats(welt, regionen);
@@ -93,7 +97,7 @@ export default function WeltPage() {
   const [cityHits, setCityHits] = useState<RegionHit[]>([]);
   useEffect(() => {
     const t = q.trim();
-    if (t.length < 3) { setCityHits([]); return; }
+    if (t.length < 2) { setCityHits([]); return; }
     let a = true;
     const h = setTimeout(() => searchCities(t).then((r) => a && setCityHits(r)), 600);
     return () => { a = false; clearTimeout(h); };
@@ -122,15 +126,15 @@ export default function WeltPage() {
         <WorldMap welt={welt} regionen={regionen} onPick={(iso, at) => { setTapAt(at || null); setPick(iso); }} onPickRegion={(key) => setPickRegion({ key })} />
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 12.5, color: "var(--sub)", margin: "8px 2px 0" }}>
           {(Object.keys(STATUS_LABEL) as WeltStatus[]).map((st) => <span key={st} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 5, background: STATUS_COLOR[st] }} /> {STATUS_LABEL[st]}</span>)}
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 5, background: "#FFFFFF", border: "2px solid var(--muted)" }} /> Stadt</span>
-          <span style={{ color: "var(--muted)" }}>Land antippen – darin auch Regionen wie „Südtirol“ eintragen · Städte über die Suche</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>📍 Pin = Stadt/Region (Land eingefärbt = viel gesehen)</span>
+          <span style={{ color: "var(--muted)" }}>Suche oben oder Land antippen – Städte, Regionen & Inseln werden als Pin gesetzt</span>
         </div>
-        {imported > 0 && <p style={{ fontSize: 13, color: "var(--aqua)", margin: "10px 2px 0" }}>✓ {imported} {imported === 1 ? "Land" : "Länder"} aus deinen vergangenen Reisen übernommen – vergib jetzt deine Herzen.</p>}
+        {imported > 0 && <p style={{ fontSize: 13, color: "var(--aqua)", margin: "10px 2px 0" }}>✓ {imported} {imported === 1 ? "Ort" : "Orte"} aus deinen vergangenen Reisen als Pins übernommen – vergib jetzt deine Herzen.</p>}
 
         <div style={{ position: "relative", marginTop: 16 }}>
           <label style={{ display: "flex", alignItems: "center", gap: 8, height: 48, borderRadius: 24, padding: "0 16px", background: "var(--card)", border: "1px solid var(--line)" }}>
             <Search size={17} color="var(--muted)" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Land oder Stadt suchen (z. B. Lissabon)" aria-label="Land oder Stadt suchen" style={{ flex: 1, border: "none", background: "transparent", color: "var(--ink)", fontSize: 15, outline: "none" }} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Land, Region, Insel oder Stadt suchen" aria-label="Land, Region, Insel oder Stadt suchen" style={{ flex: 1, border: "none", background: "transparent", color: "var(--ink)", fontSize: 15, outline: "none" }} />
           </label>
           {(hits.length > 0 || cityHits.length > 0) && (
             <div style={{ ...cardStyle, padding: 6, marginTop: 6 }}>
@@ -139,7 +143,7 @@ export default function WeltPage() {
                 const ex = regionen[k];
                 return (
                   <button key={k} onClick={() => { setPickRegion({ key: k, draft: ex || { ...c, status: "besucht" } }); setQ(""); }} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: 10, border: "none", background: "none", color: "var(--ink)", fontSize: 15, textAlign: "left" }}>
-                    <span style={{ fontSize: 20 }}>🏙️</span> {c.name} <span style={{ fontSize: 13, color: "var(--muted)" }}>{flagEmoji(c.land)} {countryName(c.land)}</span>
+                    <span style={{ fontSize: 20 }}>{placeIcon(c.typ)}</span> {c.name} <span style={{ fontSize: 13, color: "var(--muted)" }}>{c.typ} · {flagEmoji(c.land)} {countryName(c.land)}</span>
                     {ex && <span style={{ marginLeft: "auto", fontSize: 12, fontWeight: 800, color: STATUS_COLOR[ex.status] }}>{STATUS_LABEL[ex.status]}</span>}
                   </button>
                 );
@@ -160,7 +164,7 @@ export default function WeltPage() {
           if (!list.length && !regs.length) return null;
           return (
             <section key={st} style={{ marginTop: 18 }}>
-              <div style={{ fontSize: 12.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.5, color: "var(--muted)", marginBottom: 8 }}>{STATUS_LABEL[st]} ({list.length})</div>
+              <div style={{ fontSize: 12.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.5, color: "var(--muted)", marginBottom: 8 }}>{STATUS_LABEL[st]} ({list.length + regs.length})</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
                 {list.map(([iso, e]) => (
                   <button key={iso} onClick={() => setPick(iso)} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 36, padding: "0 12px", borderRadius: 99, border: `1px solid color-mix(in srgb, ${STATUS_COLOR[st]} 50%, transparent)`, background: `color-mix(in srgb, ${STATUS_COLOR[st]} 14%, var(--card))`, color: "var(--ink)", fontSize: 13.5, fontWeight: 700 }}>
@@ -169,13 +173,15 @@ export default function WeltPage() {
                 ))}
                 {regs.map(([k, r]) => (
                   <button key={k} onClick={() => setPickRegion({ key: k })} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 36, padding: "0 12px", borderRadius: 99, border: `1px dashed color-mix(in srgb, ${STATUS_COLOR[st]} 60%, transparent)`, background: "var(--card)", color: "var(--ink)", fontSize: 13.5, fontWeight: 700 }}>
-                    {isCity(r) ? "🏙️" : "📍"} {r.name} <span style={{ color: "var(--muted)", fontWeight: 600 }}>{flagEmoji(r.land)}{r.jahr ? ` · ${r.jahr}` : ""}</span>{r.wieder === "nein" ? " 👎" : ""}
+                    {placeIcon(r.typ)} {r.name} <span style={{ color: "var(--muted)", fontWeight: 600 }}>{flagEmoji(r.land)}{r.jahr ? ` · ${r.jahr}` : ""}</span>{r.wieder === "nein" ? " 👎" : ""}
                   </button>
                 ))}
               </div>
             </section>
           );
         })}
+
+        <Unentdeckt onOpen={(id) => router.push(`/entdecken?ziel=${id}`)} />
 
         {!Object.keys(welt).length && (
           <div style={{ ...cardStyle, display: "flex", gap: 12, alignItems: "center", marginTop: 18 }}>
@@ -222,7 +228,8 @@ function CountrySheet({ iso, entry, regionen, tapAt, onSave, onClose, onOpenRegi
           </button>
         );
       })()}
-      <span style={labelStyle}>Status von {countryName(iso)}</span>
+      <span style={labelStyle}>Ganzes Land</span>
+      <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "-2px 0 8px" }}>Nur markieren, wenn du viel von {countryName(iso)} gesehen hast – einzelne Städte & Regionen trägst du unten als Pin ein.</p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
         {(["besucht", "liebe", "will"] as WeltStatus[]).map((s) => <button key={s} onClick={() => setSt(st === s ? null : s)} aria-pressed={st === s} style={chip(st === s, STATUS_COLOR[s])}>{STATUS_LABEL[s]}</button>)}
       </div>
@@ -273,7 +280,7 @@ function RegionPicker({ iso, regionen, onOpen, onRemove }: { iso: string; region
           {mine.map(([k, r]) => (
             <span key={k} style={{ display: "inline-flex", alignItems: "center", height: 32, borderRadius: 99, background: `color-mix(in srgb, ${STATUS_COLOR[r.status]} 22%, var(--card))` }}>
               <button onClick={() => onOpen(k)} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 32, padding: "0 4px 0 11px", border: "none", background: "none", color: "var(--ink)", fontSize: 13, fontWeight: 700 }}>
-                <span style={{ width: 8, height: 8, borderRadius: 4, background: STATUS_COLOR[r.status] }} /> {isCity(r) ? "🏙️ " : ""}{r.name}
+                <span style={{ width: 8, height: 8, borderRadius: 4, background: STATUS_COLOR[r.status] }} /> {placeIcon(r.typ)} {r.name}
               </button>
               <button onClick={() => onRemove(k)} aria-label={`${r.name} entfernen`} style={{ width: 28, height: 32, border: "none", background: "none", color: "var(--muted)", fontSize: 15, lineHeight: 1 }}>✕</button>
             </span>
@@ -301,7 +308,7 @@ function RegionSheet({ entry, isNew, onSave, onClose }: { entry: RegionEntry; is
   const chip = (on: boolean, color?: string) => ({ height: 42, padding: "0 14px", borderRadius: 99, border: on ? "1px solid transparent" : "1px solid var(--line)", background: on ? (color || "var(--primary)") : "var(--field)", color: on ? "#0B1A26" : "var(--ink)", fontSize: 14, fontWeight: 800 }) as const;
   const near = DESTINATIONS.filter((d) => d.iso2 === entry.land);
   return (
-    <Sheet title={`${isCity(entry) ? "🏙️" : "📍"} ${entry.name}`} onClose={onClose}>
+    <Sheet title={`${placeIcon(entry.typ)} ${entry.name}`} onClose={onClose}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "-8px 0 14px" }}>
         <p style={{ flex: 1, fontSize: 13.5, color: "var(--sub)", margin: 0 }}>{flagEmoji(entry.land)} {countryName(entry.land)}{isCity(entry) ? " · Städtetrip" : entry.typ ? ` · ${entry.typ}` : ""}</p>
         {!isNew && (
@@ -328,5 +335,32 @@ function RegionSheet({ entry, isNew, onSave, onClose }: { entry: RegionEntry; is
       <button onClick={async () => { const y = Number(jahr); const { jahr: _j, wieder: _w, ...base } = entry; void _j; void _w; await onSave({ ...base, status: st, ...(y > 1900 && st !== "will" ? { jahr: y } : {}), ...(wieder && st !== "will" ? { wieder } : {}) }); onClose(); }} style={{ ...btnPrimary, width: "100%" }}>{isNew ? (isCity(entry) ? "Stadt eintragen" : "Region eintragen") : "Speichern"}</button>
       {!isNew && <button onClick={async () => { await onSave(null); onClose(); }} style={{ width: "100%", marginTop: 10, height: 44, borderRadius: 99, border: "1px solid color-mix(in srgb, var(--danger) 45%, transparent)", background: "transparent", color: "var(--danger)", fontSize: 14.5, fontWeight: 700 }}>🗑 {isCity(entry) ? "Stadt entfernen" : "Region entfernen"}</button>}
     </Sheet>
+  );
+}
+
+const placeIcon = (typ?: string) => (typ === "Stadt" ? "🏙️" : typ === "Insel" ? "🏝️" : typ === "Küste" ? "🏖️" : "📍");
+
+// Noch nicht entdeckt – Empfehlungen aus dem Reiseführer, die zu dir passen
+function Unentdeckt({ onOpen }: { onOpen: (id: string) => void }) {
+  const { prefs } = useAppPrefs();
+  const list = unentdeckt(prefs, 8);
+  if (!list.length) return null;
+  return (
+    <section style={{ marginTop: 22 }}>
+      <div style={{ fontSize: 12.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.5, color: "var(--muted)", marginBottom: 4 }}>Noch nicht entdeckt</div>
+      <p style={{ fontSize: 13, color: "var(--sub)", margin: "0 0 10px" }}>Weiße Flecken auf deiner Karte, die zu dir passen:</p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {list.map(({ d, reason }) => (
+          <button key={d.id} onClick={() => onOpen(d.id)} className="lift" style={{ ...cardStyle, display: "flex", alignItems: "center", gap: 12, padding: 12, textAlign: "left", color: "var(--ink)", width: "100%" }}>
+            <Spot name={d.kategorie} size={40} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontWeight: 800, fontSize: 15 }}>{d.name}</span>
+              <span style={{ display: "block", fontSize: 12.5, color: "var(--muted)" }}>{flagEmoji(d.iso2)} {d.land} · {reason}</span>
+            </span>
+            <span style={{ color: "var(--aqua)", fontWeight: 800 }}>›</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
