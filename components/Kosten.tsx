@@ -5,6 +5,9 @@ import Spot from "./Illustrations";
 import dynamic from "next/dynamic";
 import { useItems } from "@/lib/useItems";
 import { useTripPeople } from "@/lib/useTripPeople";
+import { rate, CURRENCIES, fmtMoney } from "@/lib/fx";
+import { countryInfo } from "@/lib/countries";
+import { todayISO } from "@/lib/dateUtils";
 import Ausgleich, { personsOf } from "./Ausgleich";
 import { STYLE, cardStyle } from "@/lib/style";
 import { personStyle } from "@/lib/personStyle";
@@ -24,7 +27,7 @@ const KATEGORIEN = [
 ];
 const iconFor = (kat: string) => KATEGORIEN.find((k) => k.name === kat)?.icon || "📦";
 
-const EMPTY: { kategorie: string; betrag: string; ort: string; beschreibung: string; wer: string; datum: string; fuer: string[]; geplant: boolean } = { kategorie: "", betrag: "", ort: "", beschreibung: "", wer: "", datum: "", fuer: [], geplant: false };
+const EMPTY: { kategorie: string; betrag: string; ort: string; beschreibung: string; wer: string; datum: string; fuer: string[]; geplant: boolean; waehrung: string } = { kategorie: "", betrag: "", ort: "", beschreibung: "", wer: "", datum: "", fuer: [], geplant: false, waehrung: "EUR" };
 const eur = (n: number) => `${Math.round(n).toLocaleString("de-DE")} €`;
 
 function fmtKurz(d: string) {
@@ -32,9 +35,15 @@ function fmtKurz(d: string) {
   return new Date(d + "T00:00:00").toLocaleDateString("de-DE", { day: "2-digit", month: "long" });
 }
 
-export default function Kosten({ projectId }: { projectId: string }) {
+export default function Kosten({ projectId, startDate = null, endDate = null }: { projectId: string; startDate?: string | null; endDate?: string | null }) {
   const { items, loading, addItem, updateItem, deleteItem } = useItems(projectId, "kosten");
   const { items: unterkuenfte } = useItems(projectId, "unterkunft");
+  const { items: routeItems } = useItems(projectId, "route");
+  const [rates, setRates] = useState<Record<string, number | null>>({});
+  // Währungen der Reiseländer zuerst anbieten
+  const tripCurrencies = Array.from(new Set([...unterkuenfte.map((u) => u.data.country), ...routeItems.flatMap((r) => [r.data.toCountry, r.data.fromCountry])].map((c) => countryInfo(c)?.waehrung).filter((c): c is string => !!c && c !== "EUR")));
+  const currencyList = ["EUR", ...tripCurrencies, ...CURRENCIES.filter((c) => c !== "EUR" && !tripCurrencies.includes(c))];
+  const needRate = (code: string) => { if (code !== "EUR" && !(code in rates)) { setRates((r) => ({ ...r, [code]: null })); rate(code).then((v) => setRates((r) => ({ ...r, [code]: v }))); } };
   const { items: budgetItems, addItem: addBudget, updateItem: updateBudget } = useItems(projectId, "budget");
   const { people, names: tripNames } = useTripPeople(projectId);
   const [form, setForm] = useState(EMPTY);
@@ -47,6 +56,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
     key in collapsed ? collapsed[key] : defaultCollapsed;
   const [budgetInput, setBudgetInput] = useState("");
   const [katInput, setKatInput] = useState<Record<string, string>>({});
+  const [fxErr, setFxErr] = useState("");
 
   if (loading) return <p style={{ color: "var(--muted)", fontSize: 14 }}>Lädt…</p>;
 
@@ -93,22 +103,37 @@ export default function Kosten({ projectId }: { projectId: string }) {
     setEditingBudget(false);
   };
 
+  // Fremdwährung: Originalbetrag + Kurs merken, gerechnet wird in Euro
+  const toEuro = (f: typeof EMPTY) => {
+    if (!f.waehrung || f.waehrung === "EUR") { const { waehrung: _w, ...rest } = f; void _w; return { ...rest, betragOrig: undefined, kurs: undefined }; }
+    const k = rates[f.waehrung];
+    const orig = Number(String(f.betrag).replace(",", "."));
+    if (!k || !orig) return null;
+    return { ...f, betragOrig: orig, kurs: k, betrag: String(Math.round((orig / k) * 100) / 100) };
+  };
   const submit = () => {
     if (!form.kategorie.trim() || !form.betrag) return;
-    addItem(form);
-    setForm(EMPTY);
+    const data = toEuro(form);
+    if (!data) { setFxErr("Wechselkurs nicht verfügbar – bitte in Euro eintragen oder später nochmal."); return; }
+    setFxErr("");
+    addItem(Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)));
+    setForm({ ...EMPTY, waehrung: form.waehrung });
   };
 
   const startEdit = (it: any) => {
     setEditingId(it.id);
+    if (it.data.waehrung) needRate(it.data.waehrung);
     setEditForm({
       kategorie: it.data.kategorie || "", betrag: it.data.betrag || "", ort: it.data.ort || "",
       beschreibung: it.data.beschreibung || "", wer: it.data.wer || "", datum: it.data.datum || "", fuer: it.data.fuer || [], geplant: !!it.data.geplant,
+      waehrung: it.data.waehrung || "EUR", ...(it.data.waehrung && it.data.waehrung !== "EUR" && it.data.betragOrig ? { betrag: String(it.data.betragOrig) } : {}),
     });
   };
 
   const saveEdit = (id: string) => {
-    updateItem(id, editForm);
+    const data = toEuro(editForm);
+    if (!data) { setFxErr("Wechselkurs nicht verfügbar."); return; }
+    updateItem(id, Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)));
     setEditingId(null);
   };
 
@@ -134,6 +159,23 @@ export default function Kosten({ projectId }: { projectId: string }) {
       ))}
     </div>
   );
+
+  // als Funktion (nicht als Komponente), damit das Eingabefeld beim Tippen den Fokus behält
+  const amountInput = (f: typeof EMPTY, set: (v: typeof EMPTY) => void) => {
+    const k = rates[f.waehrung];
+    const num = Number(String(f.betrag).replace(",", "."));
+    return (
+      <div style={{ flex: 1.3, minWidth: 0 }}>
+        <div style={{ display: "flex", gap: 4 }}>
+          <input placeholder={f.waehrung === "EUR" ? "€" : f.waehrung} inputMode="decimal" value={f.betrag} onChange={(e) => set({ ...f, betrag: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
+          <select aria-label="Währung" value={f.waehrung} onChange={(e) => { needRate(e.target.value); set({ ...f, waehrung: e.target.value }); }} style={{ ...inputStyle, width: 74, flex: "none", padding: "9px 4px" }}>
+            {currencyList.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+        {f.waehrung !== "EUR" && <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 3 }}>{k ? (num ? `≈ ${(num / k).toLocaleString("de-DE", { maximumFractionDigits: 2 })} € (1 € = ${k.toLocaleString("de-DE")} ${f.waehrung})` : `1 € = ${k.toLocaleString("de-DE")} ${f.waehrung}`) : k === null ? "Kurs wird geladen …" : ""}</div>}
+      </div>
+    );
+  };
 
   const StatusPicker = ({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) => (
     <div style={{ display: "flex", gap: 6 }}>
@@ -161,7 +203,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
               {filterOrt ? `Kosten – ${filterOrt}` : "Gesamtkosten"}
             </span>
             <div style={{ fontFamily: "var(--font-display)", fontSize: 32, fontWeight: 800, marginTop: 8 }}>
-              {total.toLocaleString("de-DE")} €
+              {total.toLocaleString("de-DE", { minimumFractionDigits: total % 1 ? 2 : 0, maximumFractionDigits: 2 })} €
             </div>
             <p style={{ fontSize: 13, color: "var(--sub)", margin: "2px 0 0" }}>
               bezahlt{planned > 0 ? <> · <b style={{ color: "var(--ink)" }}>+ {eur(planned)}</b> geplant (gesamt {eur(total + planned)})</> : ""}
@@ -211,6 +253,39 @@ export default function Kosten({ projectId }: { projectId: string }) {
           </select>
         )}
       </div>
+
+      {!filterOrt && total > 0 && (() => {
+        // Kosten pro Person und Tag + Prognose bis Reiseende
+        const persons = Math.max(1, people.length || personsOf(items, []).length);
+        const today = todayISO();
+        const days = (a: string, b: string) => Math.round((new Date(b + "T00:00:00").getTime() - new Date(a + "T00:00:00").getTime()) / 86400000) + 1;
+        const tripDays = startDate && endDate ? days(startDate, endDate) : 0;
+        const ongoing = startDate && endDate && today >= startDate && today <= endDate;
+        const elapsed = ongoing ? days(startDate!, today) : tripDays;
+        const paid = items.filter((it) => !it.data.geplant);
+        const during = paid.filter((it) => it.data.datum && startDate && endDate && it.data.datum >= startDate && it.data.datum <= endDate);
+        const duringSum = sum(during);
+        const fixed = total - duringSum; // vorab bezahlt (Flüge, Hotels …)
+        const perDay = elapsed ? duringSum / elapsed : 0;
+        const forecast = ongoing ? fixed + planned + perDay * tripDays : total + planned;
+        const ppd = tripDays ? (ongoing ? forecast : total + planned) / tripDays / persons : 0;
+        const box = { padding: "10px 8px", borderRadius: 14, background: "var(--bg2)", textAlign: "center" } as const;
+        return (
+          <div style={cardStyle}>
+            <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 10 }}>📈 Pro Person & Prognose</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+              <div style={box}><div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 17 }}>{eur((total + planned) / persons)}</div><div style={{ fontSize: 11.5, color: "var(--muted)", fontWeight: 700 }}>pro Person</div></div>
+              <div style={box}><div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 17 }}>{ppd ? eur(ppd) : "–"}</div><div style={{ fontSize: 11.5, color: "var(--muted)", fontWeight: 700 }}>pro Person & Tag</div></div>
+              <div style={box}><div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 17, color: budget && forecast > budget ? "var(--danger)" : "var(--ink)" }}>{eur(forecast)}</div><div style={{ fontSize: 11.5, color: "var(--muted)", fontWeight: 700 }}>{ongoing ? "Prognose gesamt" : "gesamt inkl. geplant"}</div></div>
+            </div>
+            <p style={{ fontSize: 12.5, color: "var(--sub)", margin: "10px 0 0", lineHeight: 1.45 }}>
+              {ongoing
+                ? <>Unterwegs gebt ihr bisher ca. <b>{eur(perDay)}</b> pro Tag aus. {budget ? (forecast > budget ? <>Bei diesem Tempo liegt ihr am Ende <b style={{ color: "var(--danger)" }}>{eur(forecast - budget)} über</b> dem Budget.</> : <>Bei diesem Tempo bleiben am Ende ca. <b>{eur(budget - forecast)}</b> vom Budget übrig.</>) : "Lege ein Budget fest, um zu sehen, ob ihr im Rahmen bleibt."}</>
+                : `${persons} ${persons === 1 ? "Person" : "Personen"}${tripDays ? ` · ${tripDays} Tage` : ""}. Während der Reise rechnet die App hier eine Prognose aus euren Tagesausgaben.`}
+            </p>
+          </div>
+        );
+      })()}
 
       {items.length > 0 && orte.length > 0 && (
         <div style={cardStyle}>
@@ -281,7 +356,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
                       <CategoryPicker value={editForm.kategorie} onChange={(v) => setEditForm({ ...editForm, kategorie: v })} />
                       <input placeholder="Beschreibung (z. B. Fähre nach Irland)" value={editForm.beschreibung} onChange={(e) => setEditForm({ ...editForm, beschreibung: e.target.value })} style={inputStyle} />
                       <div style={{ display: "flex", gap: 6 }}>
-                        <input placeholder="€" type="number" value={editForm.betrag} onChange={(e) => setEditForm({ ...editForm, betrag: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
+                        {amountInput(editForm, setEditForm)}
                         <input placeholder="Wer" list="kosten-personen" value={editForm.wer} onChange={(e) => setEditForm({ ...editForm, wer: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
                       </div>
                       <StatusPicker value={editForm.geplant} onChange={(v) => setEditForm({ ...editForm, geplant: v })} />
@@ -310,7 +385,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
                           style={{ marginLeft: 6, padding: "1px 8px", borderRadius: 99, border: "1px dashed var(--soft-b)", background: "transparent", color: "var(--sub)", fontSize: 11.5, fontWeight: 700 }}>geplant · ✓ bezahlt</button>
                       )}
                     </span>
-                    <span style={{ fontFamily: "inherit", fontSize: 13.5, fontWeight: 600 }}>{Number(it.data.betrag).toLocaleString("de-DE")} €</span>
+                    <span style={{ fontFamily: "inherit", fontSize: 13.5, fontWeight: 600, textAlign: "right" }}>{Number(it.data.betrag).toLocaleString("de-DE")} €{it.data.waehrung && it.data.waehrung !== "EUR" && it.data.betragOrig ? <span style={{ display: "block", fontSize: 11, color: "var(--muted)", fontWeight: 500 }}>{fmtMoney(Number(it.data.betragOrig), it.data.waehrung)}</span> : null}</span>
                     <button onClick={() => startEdit(it)} style={{ background: "none", border: "none", color: "var(--muted)" }}><Pencil size={14} /></button>
                     <button onClick={() => deleteItem(it.id)} style={{ background: "none", border: "none", color: "var(--faint)" }}><X size={15} /></button>
                   </div>
@@ -331,7 +406,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
           <CategoryPicker value={form.kategorie} onChange={(v) => setForm({ ...form, kategorie: v })} />
           <input placeholder="Beschreibung (z. B. Fähre nach Irland)" value={form.beschreibung} onChange={(e) => setForm({ ...form, beschreibung: e.target.value })} style={inputStyle} />
           <div style={{ display: "flex", gap: 8 }}>
-            <input placeholder="€" type="number" value={form.betrag} onChange={(e) => setForm({ ...form, betrag: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
+            {amountInput(form, setForm)}
             <input placeholder="Wer hat bezahlt?" list="kosten-personen" value={form.wer} onChange={(e) => setForm({ ...form, wer: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
             <datalist id="kosten-personen">{persons.map((n) => <option key={n} value={n} />)}</datalist>
           </div>
@@ -344,6 +419,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
           {form.ort === "__custom__" && (
             <input placeholder="Ort eingeben" value="" onChange={(e) => setForm({ ...form, ort: e.target.value })} style={inputStyle} />
           )}
+          {fxErr && <p role="alert" style={{ color: "var(--danger)", fontSize: 12.5, margin: 0 }}>{fxErr}</p>}
           <button onClick={submit} style={{ padding: "10px 0", borderRadius: 9, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontSize: 13.5, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
             <Plus size={14} /> Speichern
           </button>

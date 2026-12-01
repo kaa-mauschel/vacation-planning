@@ -11,6 +11,7 @@ import { distanceKm } from "@/lib/geo";
 import Spot, { type SpotName } from "./Illustrations";
 import Sheet from "./Sheet";
 import AutoPlanSheet from "./AutoPlanSheet";
+import PerfectDaySheet from "./PerfectDaySheet";
 import { Plus, Clock, MapPin, Pencil, Trash2, Sparkles, GripVertical, Check, Umbrella, Link2, Wand2 } from "lucide-react";
 
 // Tagesplanung: ein Abschnitt pro Reisetag. Einträge können mit Highlights
@@ -71,6 +72,7 @@ export default function DayPlan({ projectId, startDate, endDate }: { projectId: 
   const [edit, setEdit] = useState<{ item?: Item; date: string } | null>(null);
   const [pick, setPick] = useState<{ date: string; indoor?: boolean } | null>(null);
   const [auto, setAuto] = useState(false);
+  const [perfect, setPerfect] = useState<string | null>(null);
   const today = todayISO();
 
   const days = useMemo(() => {
@@ -191,6 +193,12 @@ export default function DayPlan({ projectId, startDate, endDate }: { projectId: 
               </button>
             )}
 
+            {w && w.isForecast && w.tempMax >= 30 && (
+              <button onClick={() => setPerfect(d)} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", marginTop: 10, padding: "8px 10px", borderRadius: 12, border: "none", background: "color-mix(in srgb, #F0A03C 16%, transparent)", color: "var(--ink)", fontSize: 13.5, textAlign: "left" }}>
+                <span>🔥</span> <span><b>{Math.round(w.tempMax)} °C erwartet</b> – Tag hitzefreundlich planen (draußen morgens & abends)</span>
+              </button>
+            )}
+
             <div style={{ marginTop: entries.length || isTarget ? 12 : 0, display: "flex", flexDirection: "column", gap: 2, borderLeft: entries.length ? "2px dashed var(--soft-b)" : "none", marginLeft: 22, paddingLeft: 18, minHeight: isTarget && !entries.length ? 40 : undefined }}>
               {entries.map((it, idx) => {
                 const e = it.data as Entry;
@@ -235,11 +243,16 @@ export default function DayPlan({ projectId, startDate, endDate }: { projectId: 
               })}
               {isTarget && drag!.index >= entries.filter((x) => x.id !== drag!.id).length && <div style={{ height: 3, borderRadius: 2, background: "var(--aqua)", margin: "2px 0" }} />}
             </div>
-            {highlightPool.length > 0 && (
-              <button onClick={() => setPick({ date: d })} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 10, border: "none", background: "none", padding: 0, color: "var(--aqua)", fontSize: 13.5, fontWeight: 700 }}>
-                <Sparkles size={15} /> Highlight einplanen
+            <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginTop: 10 }}>
+              {highlightPool.length > 0 && (
+                <button onClick={() => setPick({ date: d })} style={{ display: "flex", alignItems: "center", gap: 6, border: "none", background: "none", padding: 0, color: "var(--aqua)", fontSize: 13.5, fontWeight: 700 }}>
+                  <Sparkles size={15} /> Highlight einplanen
+                </button>
+              )}
+              <button onClick={() => setPerfect(d)} style={{ display: "flex", alignItems: "center", gap: 6, border: "none", background: "none", padding: 0, color: "#9B84FF", fontSize: 13.5, fontWeight: 800 }}>
+                <Wand2 size={15} /> Perfekten Tag planen
               </button>
-            )}
+            </div>
           </section>
         );
       })}
@@ -287,6 +300,9 @@ export default function DayPlan({ projectId, startDate, endDate }: { projectId: 
         );
       })()}
 
+      {perfect && (
+        <PerfectDaySheet projectId={projectId} date={perfect} stay={stayFor(perfect)} wx={wx[perfect]} pool={highlightPool} planned={items} onClose={() => setPerfect(null)} />
+      )}
       {auto && (
         <AutoPlanSheet days={days} stays={stays} pool={highlightPool} planned={items} wx={wx}
           onApply={async (plan) => { for (const p of plan) await addItem({ date: p.date, title: p.it.data.name, ort: p.it.data.context || p.it.data.group || "", ref: { section: p.section, id: p.it.id }, order: p.order, ...(p.time ? { time: p.time } : {}) }, items.length); }}

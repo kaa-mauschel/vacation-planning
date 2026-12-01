@@ -5,7 +5,8 @@ import Spot from "./Illustrations";
 import { useItems } from "@/lib/useItems";
 import { STYLE, cardStyle } from "@/lib/style";
 import { guessFlag, PLACE_SYMBOLS } from "@/lib/types";
-import { MapPin, Plus, X, Pencil, GripVertical, Route as RouteIcon, Loader2 } from "lucide-react";
+import { MapPin, Plus, X, Pencil, GripVertical, Route as RouteIcon, Loader2, Utensils } from "lucide-react";
+import RouteFoodSheet from "./RouteFoodSheet";
 import { calculateLeg } from "@/lib/routing";
 
 function mapsDirectionsLink(from: string, to: string) {
@@ -22,6 +23,7 @@ export default function RouteTab({ projectId }: { projectId: string }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState(EMPTY_FORM);
   const normalizedOnce = useRef(false);
+  const [food, setFood] = useState<{ from: [number, number]; to: [number, number]; label: string } | null>(null);
 
   // Lokale Reihenfolge fürs Drag & Drop (optimistisch, wird beim Loslassen gespeichert)
   const [order, setOrder] = useState<typeof items>([]);
@@ -279,6 +281,9 @@ export default function RouteTab({ projectId }: { projectId: string }) {
                     </span>
                   )}
                 </a>
+                {it.data.lat && it.data.toLat && (
+                  <button onClick={() => setFood({ from: [parseFloat(it.data.lat), parseFloat(it.data.lon)], to: [parseFloat(it.data.toLat), parseFloat(it.data.toLon)], label: `${it.data.from} → ${it.data.to}` })} aria-label="Essen unterwegs" title="Essen unterwegs" style={{ background: "none", border: "none", color: "var(--aqua)", flexShrink: 0, padding: "0 4px" }}><Utensils size={15} /></button>
+                )}
                 <button onClick={() => startEdit(it)} style={{ background: "none", border: "none", color: "var(--muted)", flexShrink: 0 }}><Pencil size={14} /></button>
                 <button onClick={() => deleteItem(it.id)} style={{ background: "none", border: "none", color: "var(--faint)", flexShrink: 0 }}><X size={15} /></button>
               </div>
@@ -335,6 +340,7 @@ export default function RouteTab({ projectId }: { projectId: string }) {
           </button>
         </div>
       </div>
+      {food && <RouteFoodSheet from={food.from} to={food.to} label={food.label} onClose={() => setFood(null)} />}
     </div>
   );
 }

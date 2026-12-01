@@ -37,6 +37,7 @@ import RemoveTripSheet from "@/components/RemoveTripSheet";
 import TripAssistant from "@/components/TripAssistant";
 import Nearby from "@/components/Nearby";
 import Journal from "@/components/Journal";
+import HiddenGems from "@/components/HiddenGems";
 import {
   Camera, Image as ImageIcon, ChevronLeft, LayoutGrid, Map as MapIcon, Backpack, Compass, Wallet, UserPlus, MoreHorizontal, Pencil, Copy, Users, Trash2, LogOut, Sparkles,
 } from "lucide-react";
@@ -56,6 +57,7 @@ const TABS: Record<string, string> = {
   aktivitaeten: "Ausflüge & Aktivitäten",
   essen: "Essen & Trinken",
   nahe: "In der Nähe",
+  gems: "Geheimtipps",
   reiseinfos: "Buchungen",
   kosten: "Kosten",
 };
@@ -64,7 +66,7 @@ const TABS: Record<string, string> = {
 const TAB_SPOTS: Record<string, SpotName> = {
   uebersicht: "koffer", journal: "tipps", route: "route", unterkuenfte: "unterkunft", wetter: "wetter",
   packliste: "packen", vorabreise: "vorabreise", mustdo: "mustdo", aktivitaeten: "ideen",
-  essen: "essen", kosten: "kosten", karte: "karte", nahe: "karte",
+  essen: "essen", kosten: "kosten", karte: "karte", nahe: "karte", gems: "natur",
   tagesplan: "tagesplan", reiseinfos: "reiseinfo",
 };
 
@@ -74,7 +76,7 @@ const TAB_SPOTS: Record<string, SpotName> = {
 const GROUPS = [
   { id: "home", label: "Übersicht", icon: LayoutGrid, tabs: ["uebersicht", "journal"] },
   { id: "planung", label: "Planung", icon: MapIcon, tabs: ["karte", "tagesplan", "route", "wetter"] },
-  { id: "highlights", label: "Highlights", icon: Compass, tabs: ["mustdo", "aktivitaeten", "essen", "nahe"] },
+  { id: "highlights", label: "Highlights", icon: Compass, tabs: ["mustdo", "aktivitaeten", "essen", "gems", "nahe"] },
   { id: "packen", label: "Packen", icon: Backpack, tabs: ["packliste", "vorabreise"] },
   { id: "infos", label: "Buchungen", icon: Wallet, tabs: ["reiseinfos", "unterkuenfte", "kosten"] },
 ];
@@ -276,11 +278,12 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
         {tab === "vorabreise" && <GenericChecklist projectId={project.id} section={SECTIONS.VORABREISE} />}
         {tab === "route" && <RouteTab projectId={project.id} />}
         {tab === "journal" && <Journal projectId={project.id} startDate={project.start_date} endDate={project.end_date} />}
+        {tab === "gems" && <HiddenGems projectId={project.id} projectName={project.name} routeContext={routeContext} />}
         {tab === "nahe" && <Nearby projectId={project.id} startDate={project.start_date} endDate={project.end_date} />}
         {tab === "karte" && <TripMap projectId={project.id} startDate={project.start_date} endDate={project.end_date} />}
         {tab === "wetter" && <WeatherTab projectId={project.id} />}
         {tab === "unterkuenfte" && <Unterkuenfte projectId={project.id} />}
-        {tab === "kosten" && <Kosten projectId={project.id} />}
+        {tab === "kosten" && <Kosten projectId={project.id} startDate={project.start_date} endDate={project.end_date} />}
         {tab === "essen" && (
           <GenericCardList projectId={project.id} section={SECTIONS.ESSEN} groupLabel="Ort/Station" extraFieldLabel="Adresse/Kontext für Maps" aiKind="essen" projectName={project.name} routeContext={routeContext} />
         )}

@@ -11,7 +11,8 @@ import { geocodeQueued, placeQuery, roadRoute, distanceKm } from "@/lib/geo";
 import { cardStyle, btnPrimary, FONT_DISPLAY } from "@/lib/style";
 import { toLocalISODate } from "@/lib/dateUtils";
 import Sheet from "./Sheet";
-import { Heart, Navigation, CalendarPlus, Loader2, Check } from "lucide-react";
+import { Heart, Navigation, CalendarPlus, Loader2, Check, Download } from "lucide-react";
+import { tilesFor, countCached, saveTiles } from "@/lib/offlineMap";
 
 // Große Reisekarte: Stationen (mit echter Straßenroute), Sehenswürdigkeiten,
 // Aktivitäten und Restaurants in Farben, Favoriten markiert, Filter, Tagesrouten
@@ -75,6 +76,7 @@ export default function TripMap({ projectId, startDate, endDate }: { projectId: 
   const [stopLine, setStopLine] = useState<[number, number][] | null>(null);
   const [dayLine, setDayLine] = useState<[number, number][] | null>(null);
   const running = useRef(false);
+  const [offline, setOffline] = useState<{ cached: number; total: number; saving?: boolean } | null>(null);
 
   // Alle Orte mit Koordinaten
   const pois: Poi[] = useMemo(() => CATS.flatMap((cat) =>
@@ -177,7 +179,7 @@ export default function TripMap({ projectId, startDate, endDate }: { projectId: 
 
       <div style={{ position: "relative", isolation: "isolate", zIndex: 0, borderRadius: 20, overflow: "hidden", border: "1px solid var(--line)" }}>
         <MapContainer center={center} zoom={6} scrollWheelZoom={false} style={{ height: "58vh", minHeight: 340, width: "100%" }}>
-          <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+          <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
           <FitBounds points={fitPts} dep={`${day}|${fitPts.length}|${onlyFav}|${JSON.stringify(show)}`} />
 
           {!day && show.stops && (
@@ -221,6 +223,8 @@ export default function TripMap({ projectId, startDate, endDate }: { projectId: 
           )}
         </MapContainer>
       </div>
+
+      <OfflineMapButton points={[...stays.filter((s) => s.data.lat).map((s) => [parseFloat(s.data.lat), parseFloat(s.data.lon)] as [number, number]), ...stopPts]} state={offline} setState={setOffline} />
 
       {geoProgress && (
         <p style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--muted)", margin: 0 }}>
@@ -277,5 +281,23 @@ function PlanSheet({ poi, days, onPick, onClose }: { poi: Poi; days: string[]; o
       )}
       <button onClick={onClose} style={{ ...btnPrimary, width: "100%", marginTop: 16, background: "var(--bg2)", color: "var(--ink)" }}>Schließen</button>
     </Sheet>
+  );
+}
+
+// „Karte offline speichern“: Kacheln rund um Unterkünfte & Stationen aufs Gerät
+function OfflineMapButton({ points, state, setState }: { points: [number, number][]; state: { cached: number; total: number; saving?: boolean } | null; setState: (s: { cached: number; total: number; saving?: boolean } | null) => void }) {
+  const uniq = points.filter((p, i) => points.findIndex((q) => distanceKm(p, q) < 2) === i);
+  const urls = useMemo(() => tilesFor(uniq), [JSON.stringify(uniq)]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (urls.length) countCached(urls).then((c) => setState({ cached: c, total: urls.length })); }, [urls]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!urls.length || typeof window === "undefined" || !("caches" in window)) return null;
+  const complete = state && state.cached >= state.total;
+  return (
+    <button disabled={!!state?.saving || !!complete || !navigator.onLine}
+      onClick={async () => { setState({ cached: state?.cached || 0, total: urls.length, saving: true }); await saveTiles(urls, (d, t) => setState({ cached: d, total: t, saving: d < t })); setState({ cached: await countCached(urls), total: urls.length }); }}
+      style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 44, marginRight: 64, borderRadius: 99, border: "1px solid var(--line)", background: complete ? "var(--soft)" : "var(--card)", color: complete ? "var(--aqua)" : "var(--ink)", fontSize: 14, fontWeight: 700 }}>
+      {complete ? <><Check size={16} /> Karte offline gespeichert</>
+        : state?.saving ? <><Loader2 size={16} className="animate-spin" /> Speichert Karte … {Math.round((state.cached / state.total) * 100)} %</>
+        : <><Download size={16} /> Karte offline speichern{state && state.cached > 0 ? ` (${Math.round((state.cached / state.total) * 100)} % da)` : ""}</>}
+    </button>
   );
 }

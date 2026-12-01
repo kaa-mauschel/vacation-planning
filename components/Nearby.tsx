@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useItems } from "@/lib/useItems";
 import { SECTIONS } from "@/lib/types";
-import { loadNearby, isOpenNow, NEAR_CATS, type NearCat, type NearPlace } from "@/lib/nearby";
+import { loadNearby, isOpenNow, NEAR_CATS, cuisineLabel, type NearCat, type NearPlace } from "@/lib/nearby";
+import { useAppPrefs } from "@/lib/prefs";
 import { distanceKm } from "@/lib/geo";
 import { todayISO } from "@/lib/dateUtils";
 import { cardStyle, btnPrimary, FONT_DISPLAY } from "@/lib/style";
@@ -31,6 +32,12 @@ export default function Nearby({ projectId, startDate, endDate }: { projectId: s
   const [radius, setRadius] = useState(5);
   const [cats, setCats] = useState<NearCat[]>([]);
   const [flags, setFlags] = useState({ free: false, family: false, open: false, rain: false });
+  const [food, setFood] = useState({ veg: false, vegan: false, breakfast: false, cuisine: "" });
+  const { prefs } = useAppPrefs();
+  useEffect(() => {
+    if (prefs.ernaehrung?.includes("vegan")) setFood((x) => ({ ...x, vegan: true }));
+    else if (prefs.ernaehrung?.includes("vegetarisch")) setFood((x) => ({ ...x, veg: true }));
+  }, [prefs.ernaehrung]);
   const [places, setPlaces] = useState<NearPlace[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [locErr, setLocErr] = useState("");
@@ -58,9 +65,16 @@ export default function Nearby({ projectId, startDate, endDate }: { projectId: s
     );
   };
 
+  const foodActive = cats.length === 0 || cats.includes("essen");
   const filtered = useMemo(() => (places || []).filter((p) =>
-    (!cats.length || cats.includes(p.cat)) && (!flags.free || p.free) && (!flags.family || p.family) && (!flags.rain || p.indoor) && (!flags.open || isOpenNow(p.hours) === true)
-  ), [places, cats, flags]);
+    (!cats.length || cats.includes(p.cat)) && (!flags.free || p.free) && (!flags.family || p.family) && (!flags.rain || p.indoor) && (!flags.open || isOpenNow(p.hours) === true) &&
+    (p.cat !== "essen" || ((!food.veg || p.veg) && (!food.vegan || p.vegan) && (!food.breakfast || p.breakfast) && (!food.cuisine || p.cuisine?.includes(food.cuisine))))
+  ), [places, cats, flags, food]);
+  const topCuisines = useMemo(() => {
+    const c: Record<string, number> = {};
+    (places || []).forEach((p) => p.cuisine?.forEach((x) => { if (!["vegetarian", "vegan", "breakfast"].includes(x)) c[x] = (c[x] || 0) + 1; }));
+    return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k]) => k);
+  }, [places]);
 
   const mine = center ? [...mustdo.items, ...akt.items, ...essen.items]
     .filter((it) => it.data.lat && it.data.lon && !it.data.done)
@@ -99,7 +113,7 @@ export default function Nearby({ projectId, startDate, endDate }: { projectId: s
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: "block", fontWeight: 800, fontSize: 15 }}>{p.name}</span>
           <span style={{ display: "block", fontSize: 12.5, color: "var(--muted)", marginTop: 2 }}>
-            {p.sub} · {fmtKm(p.km)}{p.free ? " · kostenlos" : ""}{open === true ? " · " : ""}{open === true && <b style={{ color: "var(--aqua)" }}>geöffnet</b>}{open === false && <> · <span style={{ color: "var(--danger)" }}>geschlossen</span></>}
+            {p.sub} · {fmtKm(p.km)}{p.vegan ? " · 🥗 vegan" : p.veg ? " · 🌱 vegetarisch" : ""}{p.free ? " · kostenlos" : ""}{open === true ? " · " : ""}{open === true && <b style={{ color: "var(--aqua)" }}>geöffnet</b>}{open === false && <> · <span style={{ color: "var(--danger)" }}>geschlossen</span></>}
           </span>
           <span style={{ display: "flex", gap: 12, marginTop: 8, flexWrap: "wrap" }}>
             <button onClick={() => save(p, false)} disabled={known} style={{ border: "none", background: "none", padding: 0, color: known ? "var(--muted)" : "var(--aqua)", fontSize: 13, fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 4 }}>{known ? <><Check size={14} /> in der Reise</> : <><Plus size={14} /> Merken</>}</button>
@@ -139,6 +153,16 @@ export default function Nearby({ projectId, startDate, endDate }: { projectId: s
         <button onClick={() => setFlags({ ...flags, family: !flags.family })} style={chip(flags.family)}>Familienfreundlich</button>
         <button onClick={() => setFlags({ ...flags, rain: !flags.rain })} style={chip(flags.rain)}><Umbrella size={13} /> Bei Regen</button>
       </div>
+
+      {foodActive && places && places.some((p) => p.cat === "essen") && (
+        <div className="hscroll" style={{ gap: 8, margin: "0 -16px", padding: "0 16px" }}>
+          <button onClick={() => setFood({ ...food, veg: !food.veg })} style={chip(food.veg)}>🌱 Vegetarisch</button>
+          <button onClick={() => setFood({ ...food, vegan: !food.vegan })} style={chip(food.vegan)}>🥗 Vegan</button>
+          <button onClick={() => setFood({ ...food, breakfast: !food.breakfast })} style={chip(food.breakfast)}>☕ Frühstück</button>
+          {topCuisines.map((c) => <button key={c} onClick={() => setFood({ ...food, cuisine: food.cuisine === c ? "" : c })} style={chip(food.cuisine === c)}>{cuisineLabel(c)}</button>)}
+        </div>
+      )}
+      {(food.veg || food.vegan) && foodActive && <p style={{ fontSize: 12, color: "var(--muted)", margin: 0 }}>Hinweis: gezeigt werden nur Lokale, bei denen vegetarisch/vegan in OpenStreetMap eingetragen ist.</p>}
 
       {center && (filtered.length > 0 || mine.length > 0) && (
         <button onClick={() => { const pool = filtered.slice(0, 20); setSurprise(pool[Math.floor(Math.random() * pool.length)] || null); }} style={{ ...btnPrimary, width: "100%", background: "linear-gradient(135deg, #5FD6CB, #7C5CFA)", color: "#fff" }}>

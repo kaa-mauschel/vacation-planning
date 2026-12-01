@@ -11,6 +11,7 @@ const KINDS = {
   essen: "Restaurants, Cafés, Bäckereien und Eisdielen",
   aktivitaet: "Freizeitaktivitäten (z. B. Freibäder, Kletterparks, Reiten, Wasseraktivitäten)",
   mustdo: "Sehenswürdigkeiten und Programmpunkte (Must-Dos)",
+  geheimtipp: "echte Geheimtipps abseits der Touristenmassen: versteckte Buchten, kleine Dörfer, ruhige Aussichtspunkte, lokale Lieblingsorte und besondere Erlebnisse (z. B. Sonnenuntergang-Spot, Markt der Einheimischen). Keine bekannten Hauptattraktionen. In 'note' kurz begründen, warum es ein Geheimtipp ist und wann man am besten hingeht",
 } as const;
 type Kind = keyof typeof KINDS;
 

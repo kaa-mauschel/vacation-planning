@@ -2,26 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { countryInfo, type CountryInfo } from "@/lib/countries";
-import { cacheGet, cacheSet } from "@/lib/offline";
+import { rate } from "@/lib/fx";
 import { cardStyle, FONT_DISPLAY } from "@/lib/style";
 import { Flag } from "./DestinationSheet";
 import { Phone, Clock, Plug, Coins, HandCoins, Languages, ChevronDown } from "lucide-react";
 
 // Länder-Infopaket für alle Länder der Reise: Notruf, Ortszeit, Währung mit
 // Umrechner (EZB-Kurs), Steckdose, Trinkgeld und ein paar Sätze.
-
-async function rate(code: string): Promise<number | null> {
-  const k = `fx:${code}`;
-  const hit = cacheGet<{ t: number; r: number }>(k);
-  if (hit && Date.now() - hit.t < 12 * 3600e3) return hit.r;
-  try {
-    const res = await fetch(`https://api.frankfurter.app/latest?from=EUR&to=${code}`);
-    const j = await res.json();
-    const r = j?.rates?.[code];
-    if (r) { cacheSet(k, { t: Date.now(), r }); return r; }
-  } catch {}
-  return hit?.r ?? null; // offline: letzter bekannter Kurs
-}
 
 function timeIn(tz: string) {
   const now = new Date();

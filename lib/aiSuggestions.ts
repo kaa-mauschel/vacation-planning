@@ -20,7 +20,7 @@ export type Suggestion = {
 export async function getAiSuggestions(opts: {
   projectName: string;
   routeContext: string; // z. B. "Berlin -> Bramberg am Wildkogel -> Soragna"
-  kind: "essen" | "aktivitaet" | "mustdo";
+  kind: "essen" | "aktivitaet" | "mustdo" | "geheimtipp";
 }): Promise<{ suggestions: Suggestion[]; error?: string }> {
   try {
     const { data } = await supabase.auth.getSession();

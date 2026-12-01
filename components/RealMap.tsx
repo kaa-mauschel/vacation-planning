@@ -55,7 +55,7 @@ export default function RealMap({ stops, accentColor }: { stops: any[]; accentCo
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <Polyline positions={positions} pathOptions={{ color: "var(--ink)", weight: 3, dashArray: "6 8", opacity: 0.55 }} />
       {stops.map((s, i) => {
