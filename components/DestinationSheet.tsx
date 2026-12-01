@@ -5,7 +5,10 @@ import Spot from "./Illustrations";
 import type { Destination } from "@/lib/destinations";
 import { btnPrimary, btnSecondary, FONT_DISPLAY } from "@/lib/style";
 import { CalendarDays, Lightbulb, Plus, Heart, FolderPlus } from "lucide-react";
-import { metaOf } from "@/lib/destinations";
+import { metaOf, type Destination as Dest } from "@/lib/destinations";
+import { COORDS, travelEstimate, fmtHours, costEstimate, similarDestinations } from "@/lib/destInfo";
+import { useAppPrefs } from "@/lib/prefs";
+import ClimateChart from "./ClimateChart";
 
 export const DEST_TINTS: Record<string, string> = {
   strand: "linear-gradient(150deg, #1B8C8C 0%, #0F4C5C 100%)",
@@ -25,13 +28,18 @@ export function Flag({ iso2, size = 20 }: { iso2: string; size?: number }) {
 }
 
 // Detailansicht eines Reiseziels aus dem eingebauten Reiseführer
-export default function DestinationSheet({ d, saved, onToggleSave, onAddToTrip, onPlan, onClose }: { d: Destination; saved: boolean; onToggleSave: () => void; onAddToTrip: () => void; onPlan: () => void; onClose: () => void }) {
+export default function DestinationSheet({ d, saved, onToggleSave, onAddToTrip, onPlan, onClose, onOpenOther }: { d: Destination; saved: boolean; onToggleSave: () => void; onAddToTrip: () => void; onPlan: () => void; onClose: () => void; onOpenOther?: (d: Dest) => void }) {
   const m = metaOf(d);
+  const { prefs } = useAppPrefs();
+  const coords = COORDS[d.id];
+  const trip = travelEstimate(coords, prefs.heimat);
+  const cost = costEstimate(d, prefs.heimat);
+  const similar = similarDestinations(d);
   const facts = [
     m.budget === 1 ? "€ günstig" : m.budget === 2 ? "€€ mittel" : "€€€ gehoben",
-    m.anreise <= 3 ? `ca. ${m.anreise} h ab Berlin` : `ca. ${Math.round(m.anreise)} h ab Berlin`,
     m.familie ? "familienfreundlich" : "eher für Erwachsene",
   ];
+  const h3 = { fontFamily: FONT_DISPLAY, fontSize: 17, fontWeight: 800, margin: "0 0 8px" } as const;
   return (
     <Sheet title={d.name} onClose={onClose}>
       <div style={{ position: "relative", borderRadius: 22, overflow: "hidden", background: DEST_TINTS[d.kategorie] || DEST_TINTS.strand, color: "#FFFFFF", padding: "18px 18px 16px", marginBottom: 16 }}>
@@ -74,6 +82,46 @@ export default function DestinationSheet({ d, saved, onToggleSave, onAddToTrip, 
         <Lightbulb size={18} color="var(--gold)" style={{ flexShrink: 0, marginTop: 2 }} />
         <span>{d.tipp}</span>
       </div>
+
+      {coords && (
+        <>
+          <h3 style={h3}>Klima</h3>
+          <div style={{ marginBottom: 18 }}><ClimateChart lat={coords[0]} lon={coords[1]} best={m.monate} /></div>
+        </>
+      )}
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 18 }}>
+        {trip && (
+          <div style={{ padding: 12, borderRadius: 16, background: "var(--bg2)" }}>
+            <div style={{ fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.4, color: "var(--muted)" }}>Anreise</div>
+            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 17, marginTop: 2 }}>{trip.mode === "Flug" ? "✈️" : "🚗"} {fmtHours(trip.hours)}</div>
+            <div style={{ fontSize: 12.5, color: "var(--sub)" }}>{trip.mode === "Flug" ? "Flugzeit" : "Fahrzeit"} · ca. {trip.km.toLocaleString("de-DE")} km ab {trip.from}</div>
+          </div>
+        )}
+        <div style={{ padding: 12, borderRadius: 16, background: "var(--bg2)" }}>
+          <div style={{ fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.4, color: "var(--muted)" }}>Kosten</div>
+          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 17, marginTop: 2 }}>{cost.min.toLocaleString("de-DE")}–{cost.max.toLocaleString("de-DE")} €</div>
+          <div style={{ fontSize: 12.5, color: "var(--sub)" }}>pro Person & Woche inkl. Anreise (grob geschätzt)</div>
+        </div>
+      </div>
+      {!prefs.heimat && <p style={{ fontSize: 12, color: "var(--muted)", margin: "-10px 0 16px" }}>Tipp: Im Profil deinen Wohnort eintragen – dann rechnet die Anreise ab dort.</p>}
+
+      {onOpenOther && similar.length > 0 && (
+        <>
+          <h3 style={h3}>Ähnliche Ziele</h3>
+          <div className="hscroll" style={{ gap: 8, marginBottom: 18 }}>
+            {similar.map((x) => (
+              <button key={x.id} onClick={() => onOpenOther(x)} style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 8, padding: "8px 12px 8px 8px", borderRadius: 14, border: "1px solid var(--line)", background: "var(--card2)", color: "var(--ink)" }}>
+                <Spot name={x.kategorie} size={30} />
+                <span style={{ textAlign: "left" }}>
+                  <span style={{ display: "block", fontWeight: 700, fontSize: 14 }}>{x.name}</span>
+                  <span style={{ display: "block", fontSize: 12, color: "var(--muted)" }}>{x.land}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       <button onClick={onPlan} style={{ ...btnPrimary, width: "100%" }}>
         <Plus size={18} strokeWidth={2.6} /> Neue Reise daraus erstellen

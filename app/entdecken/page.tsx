@@ -3,11 +3,14 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@/lib/useUser";
-import { STYLE, FONT_DISPLAY } from "@/lib/style";
+import { cardStyle, STYLE, FONT_DISPLAY } from "@/lib/style";
 import { Search, X, SlidersHorizontal } from "lucide-react";
 import Spot, { type SpotName } from "@/components/Illustrations";
 import AppNav from "@/components/AppNav";
 import DestinationLayer from "@/components/DestinationLayer";
+import { usePlaceSearch, PlaceRow } from "@/components/PlaceSheet";
+import type { Place } from "@/lib/destInfo";
+import { anreiseHours } from "@/lib/destInfo";
 import { PageHero, SectionHead, DestCard, mainPad, pageBottom } from "@/components/ui";
 import { useProjects, tripStatus } from "@/lib/useProjects";
 import { useMerkliste } from "@/lib/merkliste";
@@ -57,6 +60,7 @@ function Entdecken() {
   const [f, setF] = useState<Filters>(EMPTY);
   const [showFilter, setShowFilter] = useState(false);
   const [dest, setDest] = useState<Destination | null>(null);
+  const [place, setPlace] = useState<Place | null>(null);
 
   useEffect(() => { if (!loading && !user) router.replace("/login"); }, [loading, user, router]);
   useEffect(() => { const k = params.get("kat"); if (k) setCat(k); }, [params]);
@@ -76,12 +80,13 @@ function Entdecken() {
       if (f.land && d.land !== f.land) return false;
       if (f.saison && !SEASONS.find((s) => s.id === f.saison)!.months.some((x) => m.monate.includes(x))) return false;
       if (f.budget && m.budget > f.budget) return false;
-      if (f.anreise && m.anreise > f.anreise) return false;
+      if (f.anreise && anreiseHours(d, prefs.prefs.heimat) > f.anreise) return false;
       if (f.interessen.length && !f.interessen.some((i) => m.interessen.includes(i))) return false;
       if (f.familie && !m.familie) return false;
       return true;
     });
-  }, [cat, f, query, searching]);
+  }, [cat, f, query, searching, prefs.prefs.heimat]);
+  const { places, loading: placesLoading } = usePlaceSearch(searching ? query : "");
 
   // "Passend für dich" – aus den Reisepräferenzen im Profil (lib/personalize.ts)
   const forYouPicks = useMemo(() => personalPicks(prefs.prefs, 10), [prefs.prefs]);
@@ -128,7 +133,7 @@ function Entdecken() {
             <FilterRow label="Budget">
               {[{ v: 1, l: "€ günstig" }, { v: 2, l: "bis €€" }, { v: 3, l: "egal" }].map((b) => <Chip key={b.v} active={f.budget === b.v} onClick={() => setF({ ...f, budget: f.budget === b.v ? 0 : b.v })}>{b.l}</Chip>)}
             </FilterRow>
-            <FilterRow label="Anreise ab Berlin">
+            <FilterRow label={`Anreise ab ${prefs.prefs.heimat?.name || "Berlin"}`}>
               {[{ v: 3, l: "bis 3 h" }, { v: 6, l: "bis 6 h" }, { v: 10, l: "bis 10 h" }].map((a) => <Chip key={a.v} active={f.anreise === a.v} onClick={() => setF({ ...f, anreise: f.anreise === a.v ? 0 : a.v })}>{a.l}</Chip>)}
             </FilterRow>
             <FilterRow label="Interessen">
@@ -176,6 +181,14 @@ function Entdecken() {
                 {results.map((d) => <DestCard key={d.id} d={d} width="100%" height={210} saved={merk.isSavedDest(d.id)} onSave={() => merk.toggleDest(d)} onOpen={() => setDest(d)} />)}
               </div>
             )}
+            {searching && (places.length > 0 || placesLoading) && (
+              <div style={{ marginTop: 22 }}>
+                <SectionHead title="Weitere Orte weltweit" action={placesLoading ? <span style={{ fontSize: 13, color: "var(--muted)" }}>sucht …</span> : undefined} />
+                <div style={{ ...cardStyle, padding: 6 }}>
+                  {places.filter((p) => !results.some((d) => d.name === p.name)).map((p) => <PlaceRow key={`${p.name}${p.lat}`} p={p} onClick={() => setPlace(p)} />)}
+                </div>
+              </div>
+            )}
           </section>
         ) : (
           <>
@@ -195,12 +208,12 @@ function Entdecken() {
           </>
         )}
         <p style={{ fontSize: 12.5, color: "var(--muted)", textAlign: "center", margin: "28px 0 0", lineHeight: 1.5 }}>
-          Infos aus dem eingebauten Reiseführer. Anreisezeiten sind grobe Richtwerte ab Berlin.
+          Infos aus dem eingebauten Reiseführer. Anreisezeiten sind grobe Richtwerte ab deinem Wohnort (im Profil, sonst Berlin).
         </p>
       </main>
 
       <AppNav />
-      <DestinationLayer dest={dest} onClose={() => setDest(null)} merk={merk} trips={trips.map((t) => t.project).filter((p) => tripStatus(p) !== "vergangen")} userId={user.id} onTripCreated={reload} />
+      <DestinationLayer dest={dest} place={place} onClosePlace={() => setPlace(null)} onClose={() => setDest(null)} merk={merk} trips={trips.map((t) => t.project).filter((p) => tripStatus(p) !== "vergangen")} userId={user.id} onTripCreated={reload} />
     </div>
   );
 }

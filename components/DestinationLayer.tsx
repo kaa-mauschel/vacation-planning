@@ -6,14 +6,19 @@ import type { Destination } from "@/lib/destinations";
 import type { Project } from "@/lib/types";
 import { addDestinationToTrip, type useMerkliste } from "@/lib/merkliste";
 import DestinationSheet from "./DestinationSheet";
+import PlaceSheet from "./PlaceSheet";
+import type { Place } from "@/lib/destInfo";
+import { supabase } from "@/lib/supabaseClient";
 import { NewProjectSheet, TripPickerSheet, type TripPreset } from "./TripSheets";
 
 // Alle Aktionen rund um ein Reiseziel an einer Stelle – genutzt auf Start, Entdecken und Merkliste:
 // Details · Merken · zu bestehender Reise hinzufügen · neue Reise daraus erstellen
 export default function DestinationLayer({
-  dest, onClose, merk, trips, userId, onTripCreated,
+  dest, onClose, merk, trips, userId, onTripCreated, place, onClosePlace,
 }: {
   dest: Destination | null;
+  place?: Place | null;
+  onClosePlace?: () => void;
   onClose: () => void;
   merk: ReturnType<typeof useMerkliste>;
   trips: Project[];
@@ -22,21 +27,49 @@ export default function DestinationLayer({
 }) {
   const router = useRouter();
   const [picker, setPicker] = useState<Destination | null>(null);
+  const [placePicker, setPlacePicker] = useState<Place | null>(null);
   const [preset, setPreset] = useState<TripPreset | null>(null);
   const [toast, setToast] = useState("");
+  const [other, setOther] = useState<Destination | null>(null); // "Ähnliche Ziele" öffnet hier
+  const shown = other || dest;
+  const close = () => { setOther(null); onClose(); };
 
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(""), 2600); };
 
   return (
     <>
-      {dest && (
+      {shown && (
         <DestinationSheet
-          d={dest}
-          saved={merk.isSavedDest(dest.id)}
-          onToggleSave={async () => { const was = merk.isSavedDest(dest.id); await merk.toggleDest(dest); flash(was ? "Von der Merkliste entfernt" : "Auf die Merkliste gesetzt ♥"); }}
-          onAddToTrip={() => { setPicker(dest); onClose(); }}
-          onPlan={() => { setPreset({ title: dest.name, emoji: dest.emoji, destination: dest }); onClose(); }}
-          onClose={onClose}
+          key={shown.id}
+          d={shown}
+          saved={merk.isSavedDest(shown.id)}
+          onToggleSave={async () => { const was = merk.isSavedDest(shown.id); await merk.toggleDest(shown); flash(was ? "Von der Merkliste entfernt" : "Auf die Merkliste gesetzt ♥"); }}
+          onAddToTrip={() => { setPicker(shown); close(); }}
+          onPlan={() => { setPreset({ title: shown.name, emoji: shown.emoji, destination: shown }); close(); }}
+          onOpenOther={setOther}
+          onClose={close}
+        />
+      )}
+      {place && (
+        <PlaceSheet place={place}
+          saved={merk.items.some((m) => m.name === place.name && m.art === "reiseziel")}
+          onSave={async () => { const ex = merk.items.find((m) => m.name === place.name && m.art === "reiseziel"); if (ex) { await merk.remove(ex.id); flash("Von der Merkliste entfernt"); } else { await merk.add({ name: place.name, art: "reiseziel", ort: place.land }); flash("Auf die Merkliste gesetzt ♥"); } }}
+          onPlan={() => { setPreset({ title: place.name, emoji: "✈️" }); onClosePlace?.(); }}
+          onAddToTrip={() => { setPlacePicker(place); onClosePlace?.(); }}
+          onClose={() => onClosePlace?.()} />
+      )}
+      {placePicker && (
+        <TripPickerSheet
+          title={`${placePicker.name} zu Reise hinzufügen`}
+          hint="Der Ort landet unter „Highlights → Sehenswert“ und erscheint auf der Karte."
+          trips={trips}
+          onPick={async (p) => {
+            const { data: s } = await supabase.auth.getSession();
+            await supabase.from("items").insert({ project_id: p.id, section: "mustdo", position: 0, created_by: s.session?.user?.id, data: { name: placePicker.name, type: "Ort", group: placePicker.land, context: `${placePicker.name}, ${placePicker.land}`, note: "", rating: "", lat: String(placePicker.lat), lon: String(placePicker.lon) } });
+            flash(`Zu „${p.name}“ hinzugefügt`);
+          }}
+          onNew={() => setPreset({ title: placePicker.name, emoji: "✈️" })}
+          onClose={() => setPlacePicker(null)}
         />
       )}
       {picker && (

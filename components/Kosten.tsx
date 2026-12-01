@@ -24,7 +24,8 @@ const KATEGORIEN = [
 ];
 const iconFor = (kat: string) => KATEGORIEN.find((k) => k.name === kat)?.icon || "📦";
 
-const EMPTY: { kategorie: string; betrag: string; ort: string; beschreibung: string; wer: string; datum: string; fuer: string[] } = { kategorie: "", betrag: "", ort: "", beschreibung: "", wer: "", datum: "", fuer: [] };
+const EMPTY: { kategorie: string; betrag: string; ort: string; beschreibung: string; wer: string; datum: string; fuer: string[]; geplant: boolean } = { kategorie: "", betrag: "", ort: "", beschreibung: "", wer: "", datum: "", fuer: [], geplant: false };
+const eur = (n: number) => `${Math.round(n).toLocaleString("de-DE")} €`;
 
 function fmtKurz(d: string) {
   if (!d) return "";
@@ -45,6 +46,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
   const isCollapsed = (key: string, defaultCollapsed = false) =>
     key in collapsed ? collapsed[key] : defaultCollapsed;
   const [budgetInput, setBudgetInput] = useState("");
+  const [katInput, setKatInput] = useState<Record<string, string>>({});
 
   if (loading) return <p style={{ color: "var(--muted)", fontSize: 14 }}>Lädt…</p>;
 
@@ -67,11 +69,17 @@ export default function Kosten({ projectId }: { projectId: string }) {
 
   const budgetItem = budgetItems[0];
   const budget = Number(budgetItem?.data?.betrag) || 0;
+  const katBudget: Record<string, number> = budgetItem?.data?.kategorien || {};
 
   const orte = Array.from(new Set(unterkuenfte.map((it) => it.data.station).filter(Boolean)));
   const filteredItems = filterOrt ? items.filter((it) => it.data.ort === filterOrt) : items;
-  const total = filteredItems.reduce((sum, it) => sum + (Number(it.data.betrag) || 0), 0);
+  // Bezahlt vs. geplant (geplante Ausgaben zählen fürs Budget, aber nicht für den Ausgleich)
+  const sum = (list: typeof items) => list.reduce((s2, it) => s2 + (Number(it.data.betrag) || 0), 0);
+  const paidItems = filteredItems.filter((it) => !it.data.geplant);
+  const total = sum(paidItems);
+  const planned = sum(filteredItems.filter((it) => it.data.geplant));
   const budgetPct = budget > 0 ? Math.min(100, (total / budget) * 100) : 0;
+  const plannedPct = budget > 0 ? Math.min(100 - budgetPct, (planned / budget) * 100) : 0;
 
   const recent = [...items]
     .sort((a, b) => (b.data.datum || "").localeCompare(a.data.datum || "") || b.id.localeCompare(a.id))
@@ -79,8 +87,9 @@ export default function Kosten({ projectId }: { projectId: string }) {
 
   const saveBudget = () => {
     const val = budgetInput.trim();
-    if (budgetItem) updateBudget(budgetItem.id, { betrag: val });
-    else if (val) addBudget({ betrag: val });
+    const kategorien = Object.fromEntries(Object.entries(katInput).filter(([, v]) => Number(v) > 0).map(([k, v]) => [k, Number(v)]));
+    if (budgetItem) updateBudget(budgetItem.id, { betrag: val, kategorien });
+    else if (val || Object.keys(kategorien).length) addBudget({ betrag: val, kategorien });
     setEditingBudget(false);
   };
 
@@ -94,7 +103,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
     setEditingId(it.id);
     setEditForm({
       kategorie: it.data.kategorie || "", betrag: it.data.betrag || "", ort: it.data.ort || "",
-      beschreibung: it.data.beschreibung || "", wer: it.data.wer || "", datum: it.data.datum || "", fuer: it.data.fuer || [],
+      beschreibung: it.data.beschreibung || "", wer: it.data.wer || "", datum: it.data.datum || "", fuer: it.data.fuer || [], geplant: !!it.data.geplant,
     });
   };
 
@@ -103,7 +112,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
     setEditingId(null);
   };
 
-  const byKategorie = KATEGORIEN.map((k) => k.name).filter((k) => filteredItems.some((it) => it.data.kategorie === k))
+  const byKategorie = KATEGORIEN.map((k) => k.name).filter((k) => filteredItems.some((it) => it.data.kategorie === k) || (!filterOrt && katBudget[k]))
     .concat(Array.from(new Set(filteredItems.map((it) => it.data.kategorie).filter((k) => !KATEGORIEN.some((kk) => kk.name === k)))));
 
   const CategoryPicker = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
@@ -122,6 +131,14 @@ export default function Kosten({ projectId }: { projectId: string }) {
         >
           <span>{k.icon}</span> {k.name}
         </button>
+      ))}
+    </div>
+  );
+
+  const StatusPicker = ({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) => (
+    <div style={{ display: "flex", gap: 6 }}>
+      {[{ v: false, l: "✓ Bezahlt" }, { v: true, l: "🕓 Geplant / noch offen" }].map((o) => (
+        <button key={String(o.v)} type="button" onClick={() => onChange(o.v)} style={{ flex: 1, padding: "7px 10px", borderRadius: 20, fontSize: 12.5, fontWeight: 700, border: value === o.v ? "1.5px solid var(--aqua)" : "1px solid var(--line)", background: value === o.v ? "var(--soft)" : "var(--field)", color: "var(--ink)" }}>{o.l}</button>
       ))}
     </div>
   );
@@ -146,28 +163,41 @@ export default function Kosten({ projectId }: { projectId: string }) {
             <div style={{ fontFamily: "var(--font-display)", fontSize: 32, fontWeight: 800, marginTop: 8 }}>
               {total.toLocaleString("de-DE")} €
             </div>
-            {budget > 0 && !filterOrt && (
-              <p style={{ fontSize: 13, color: "var(--sub)", margin: "2px 0 0" }}>
-                habt ihr bisher ausgegeben – {budgetPct >= 100 ? "euer Budget ist aufgebraucht" : `rund ${Math.round(budgetPct)}% von eurem Budget (${budget.toLocaleString("de-DE")} €)`}.
-              </p>
-            )}
+            <p style={{ fontSize: 13, color: "var(--sub)", margin: "2px 0 0" }}>
+              bezahlt{planned > 0 ? <> · <b style={{ color: "var(--ink)" }}>+ {eur(planned)}</b> geplant (gesamt {eur(total + planned)})</> : ""}
+              {budget > 0 && !filterOrt && <> · {total + planned >= budget ? <b style={{ color: "var(--danger)" }}>Budget überschritten</b> : `noch ${eur(budget - total - planned)} frei von ${eur(budget)}`}</>}
+            </p>
           </div>
         </div>
 
         {budget > 0 && !filterOrt && (
           <div style={{ height: 12, background: "var(--track, var(--track))", borderRadius: 99, marginTop: 14, overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${budgetPct}%`, background: `linear-gradient(90deg, ${STYLE.accent}, var(--good2, var(--good2)))`, borderRadius: 99, transition: "width 0.3s" }} />
+            <div style={{ display: "flex", height: "100%" }}>
+              <div style={{ height: "100%", width: `${budgetPct}%`, background: `linear-gradient(90deg, ${STYLE.accent}, var(--good2, var(--good2)))`, transition: "width 0.3s" }} />
+              <div style={{ height: "100%", width: `${plannedPct}%`, background: `repeating-linear-gradient(45deg, color-mix(in srgb, ${STYLE.accent} 55%, transparent) 0 6px, transparent 6px 10px)`, transition: "width 0.3s" }} />
+            </div>
           </div>
         )}
 
         {editingBudget ? (
-          <div style={{ display: "flex", gap: 6, marginTop: 12 }}>
-            <input placeholder="Budget in €" type="number" value={budgetInput} onChange={(e) => setBudgetInput(e.target.value)} style={{ ...inputStyle, flex: 1 }} autoFocus />
-            <button onClick={saveBudget} style={{ padding: "0 16px", borderRadius: 9, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontSize: 12.5, fontWeight: 600 }}>OK</button>
+          <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ display: "flex", gap: 6 }}>
+              <input placeholder="Gesamtbudget in €" type="number" value={budgetInput} onChange={(e) => setBudgetInput(e.target.value)} style={{ ...inputStyle, flex: 1 }} autoFocus />
+              <button onClick={saveBudget} style={{ padding: "0 16px", borderRadius: 9, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontSize: 12.5, fontWeight: 700 }}>OK</button>
+            </div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--muted)" }}>Optional je Kategorie</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+              {KATEGORIEN.map((k) => (
+                <label key={k.name} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
+                  <span style={{ width: 22 }}>{k.icon}</span>
+                  <input type="number" placeholder={k.name} value={katInput[k.name] || ""} onChange={(e) => setKatInput({ ...katInput, [k.name]: e.target.value })} style={{ ...inputStyle, padding: "7px 9px" }} />
+                </label>
+              ))}
+            </div>
           </div>
         ) : (
           <button
-            onClick={() => { setBudgetInput(budget ? String(budget) : ""); setEditingBudget(true); }}
+            onClick={() => { setBudgetInput(budget ? String(budget) : ""); setKatInput(Object.fromEntries(Object.entries(katBudget).map(([k, v]) => [k, String(v)]))); setEditingBudget(true); }}
             style={{ display: "flex", alignItems: "center", gap: 5, background: "none", border: "none", color: "var(--muted)", fontSize: 12, marginTop: 10, padding: 0 }}
           >
             <Target size={12} /> {budget > 0 ? "Budget ändern" : "Budget festlegen (optional)"}
@@ -223,7 +253,8 @@ export default function Kosten({ projectId }: { projectId: string }) {
 
       {byKategorie.map((kat) => {
         const katItems = filteredItems.filter((it) => it.data.kategorie === kat);
-        const katTotal = katItems.reduce((sum, it) => sum + (Number(it.data.betrag) || 0), 0);
+        const katTotal = katItems.reduce((s2, it) => s2 + (Number(it.data.betrag) || 0), 0);
+        const kb = !filterOrt ? katBudget[kat] || 0 : 0;
         return (
           <div key={kat} style={cardStyle}>
             <button
@@ -232,10 +263,15 @@ export default function Kosten({ projectId }: { projectId: string }) {
             >
               <span style={{ fontWeight: 700, fontSize: 14.5 }}>{iconFor(kat)} {kat}</span>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ fontFamily: "inherit", fontSize: 13, color: "var(--sub)" }}>{katTotal.toLocaleString("de-DE")} €</span>
+                <span style={{ fontFamily: "inherit", fontSize: 13, color: kb && katTotal > kb ? "var(--danger)" : "var(--sub)", fontWeight: kb && katTotal > kb ? 800 : 400 }}>{katTotal.toLocaleString("de-DE")} €{kb ? ` / ${kb.toLocaleString("de-DE")} €` : ""}</span>
                 {isCollapsed(`kat-${kat}`) ? <ChevronDown size={15} color="var(--muted)" /> : <ChevronUp size={15} color="var(--muted)" />}
               </span>
             </button>
+            {kb > 0 && (
+              <div style={{ height: 6, background: "var(--track)", borderRadius: 99, overflow: "hidden", margin: "-2px 0 8px" }}>
+                <div style={{ height: "100%", width: `${Math.min(100, (katTotal / kb) * 100)}%`, background: katTotal > kb ? "var(--danger)" : "var(--aqua)" }} />
+              </div>
+            )}
             {!isCollapsed(`kat-${kat}`) && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {katItems.map((it) => {
@@ -248,6 +284,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
                         <input placeholder="€" type="number" value={editForm.betrag} onChange={(e) => setEditForm({ ...editForm, betrag: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
                         <input placeholder="Wer" list="kosten-personen" value={editForm.wer} onChange={(e) => setEditForm({ ...editForm, wer: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
                       </div>
+                      <StatusPicker value={editForm.geplant} onChange={(v) => setEditForm({ ...editForm, geplant: v })} />
                       <FuerPicker value={editForm.fuer} onChange={(v) => setEditForm({ ...editForm, fuer: v })} />
                       <div style={{ display: "flex", gap: 6 }}>
                         <input type="date" value={editForm.datum} onChange={(e) => setEditForm({ ...editForm, datum: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
@@ -268,6 +305,10 @@ export default function Kosten({ projectId }: { projectId: string }) {
                     <span style={{ fontSize: 13, flex: 1 }}>
                       {it.data.beschreibung || it.data.ort || <span style={{ color: "var(--faint)" }}>—</span>}
                       {it.data.wer && <span style={{ color: "var(--muted)" }}> · {it.data.wer}</span>}
+                      {it.data.geplant && (
+                        <button onClick={() => updateItem(it.id, { ...it.data, geplant: false, datum: it.data.datum || new Date().toISOString().slice(0, 10) })} title="Als bezahlt markieren"
+                          style={{ marginLeft: 6, padding: "1px 8px", borderRadius: 99, border: "1px dashed var(--soft-b)", background: "transparent", color: "var(--sub)", fontSize: 11.5, fontWeight: 700 }}>geplant · ✓ bezahlt</button>
+                      )}
                     </span>
                     <span style={{ fontFamily: "inherit", fontSize: 13.5, fontWeight: 600 }}>{Number(it.data.betrag).toLocaleString("de-DE")} €</span>
                     <button onClick={() => startEdit(it)} style={{ background: "none", border: "none", color: "var(--muted)" }}><Pencil size={14} /></button>
@@ -281,11 +322,11 @@ export default function Kosten({ projectId }: { projectId: string }) {
         );
       })}
 
-      <Ausgleich projectId={projectId} kosten={items} extraPersons={ausgleichPersons} />
+      <Ausgleich projectId={projectId} kosten={items.filter((it) => !it.data.geplant)} extraPersons={ausgleichPersons} />
 
       <div style={cardStyle}>
         <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 4 }}>➕ Ausgabe eintragen</div>
-        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 10px" }}>Wofür habt ihr Geld ausgegeben?</p>
+        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 10px" }}>Schon bezahlt oder noch geplant (z. B. Hotel vor Ort)?</p>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <CategoryPicker value={form.kategorie} onChange={(v) => setForm({ ...form, kategorie: v })} />
           <input placeholder="Beschreibung (z. B. Fähre nach Irland)" value={form.beschreibung} onChange={(e) => setForm({ ...form, beschreibung: e.target.value })} style={inputStyle} />
@@ -294,6 +335,7 @@ export default function Kosten({ projectId }: { projectId: string }) {
             <input placeholder="Wer hat bezahlt?" list="kosten-personen" value={form.wer} onChange={(e) => setForm({ ...form, wer: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
             <datalist id="kosten-personen">{persons.map((n) => <option key={n} value={n} />)}</datalist>
           </div>
+          <StatusPicker value={form.geplant} onChange={(v) => setForm({ ...form, geplant: v })} />
           <FuerPicker value={form.fuer} onChange={(v) => setForm({ ...form, fuer: v })} />
           <div style={{ display: "flex", gap: 8 }}>
             <input type="date" value={form.datum} onChange={(e) => setForm({ ...form, datum: e.target.value })} style={{ ...inputStyle, flex: 1 }} />

@@ -6,7 +6,8 @@ import { supabase } from "@/lib/supabaseClient";
 import { useUser } from "@/lib/useUser";
 import { STYLE, FONT_DISPLAY, glassBtn } from "@/lib/style";
 import { useCover } from "@/lib/covers";
-import { cacheGet, cacheSet, isNetworkError } from "@/lib/offline";
+import { cacheGet, cacheSet, isNetworkError, SYNCED_EVENT } from "@/lib/offline";
+import { migrateTrip } from "@/lib/migrations";
 import CoverPicker from "@/components/CoverPicker";
 import ThemeToggle from "@/components/ThemeToggle";
 import FloatingNav from "@/components/FloatingNav";
@@ -25,7 +26,8 @@ import GenericCardList from "@/components/GenericCardList";
 import RouteTab from "@/components/RouteTab";
 import Unterkuenfte from "@/components/Unterkuenfte";
 import Kosten from "@/components/Kosten";
-import Tipps from "@/components/Tipps";
+import dynamic from "next/dynamic";
+const TripMap = dynamic(() => import("@/components/TripMap"), { ssr: false, loading: () => <div className="skeleton" style={{ height: 420, borderRadius: 20 }} /> });
 import WeatherTab from "@/components/WeatherTab";
 import DuplicateProjectModal from "@/components/DuplicateProjectModal";
 import ShareProject from "@/components/ShareProject";
@@ -39,17 +41,16 @@ import {
 // Alle Unterseiten eines Urlaubs …
 const TABS: Record<string, string> = {
   uebersicht: "Übersicht",
-  route: "Route & Karte",
+  route: "Route",
+  karte: "Karte",
   tagesplan: "Tagesplanung",
   unterkuenfte: "Unterkünfte",
   wetter: "Wetter",
   packliste: "Packliste",
   vorabreise: "Vor der Abreise",
   mustdo: "Sehenswürdigkeiten",
-  aktivitaeten: "Aktivitäten",
+  aktivitaeten: "Ausflüge & Aktivitäten",
   essen: "Essen & Trinken",
-  umgebung: "Umgebung",
-  tipps: "Tipps",
   reiseinfos: "Buchungen",
   kosten: "Kosten",
 };
@@ -58,7 +59,7 @@ const TABS: Record<string, string> = {
 const TAB_SPOTS: Record<string, SpotName> = {
   uebersicht: "koffer", route: "route", unterkuenfte: "unterkunft", wetter: "wetter",
   packliste: "packen", vorabreise: "vorabreise", mustdo: "mustdo", aktivitaeten: "ideen",
-  essen: "essen", umgebung: "umgebung", tipps: "tipps", kosten: "kosten",
+  essen: "essen", kosten: "kosten", karte: "karte",
   tagesplan: "tagesplan", reiseinfos: "reiseinfo",
 };
 
@@ -67,10 +68,10 @@ const TAB_SPOTS: Record<string, SpotName> = {
 // Eigene Navigation des Reisebereichs (getrennt von der allgemeinen App-Navigation)
 const GROUPS = [
   { id: "home", label: "Übersicht", icon: LayoutGrid, tabs: ["uebersicht"] },
-  { id: "planung", label: "Planung", icon: MapIcon, tabs: ["route", "tagesplan", "unterkuenfte", "wetter"] },
-  { id: "highlights", label: "Highlights", icon: Compass, tabs: ["mustdo", "aktivitaeten", "essen", "umgebung"] },
+  { id: "planung", label: "Planung", icon: MapIcon, tabs: ["karte", "tagesplan", "route", "wetter"] },
+  { id: "highlights", label: "Highlights", icon: Compass, tabs: ["mustdo", "aktivitaeten", "essen"] },
   { id: "packen", label: "Packen", icon: Backpack, tabs: ["packliste", "vorabreise"] },
-  { id: "infos", label: "Infos & Kosten", icon: Wallet, tabs: ["reiseinfos", "kosten", "tipps"] },
+  { id: "infos", label: "Buchungen", icon: Wallet, tabs: ["reiseinfos", "unterkuenfte", "kosten"] },
 ];
 const groupOf = (tab: string) => GROUPS.find((g) => g.tabs.includes(tab)) || GROUPS[0];
 
@@ -139,9 +140,12 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
 
   // Aktiven Reiter in der URL merken (?tab=…), damit Neuladen / Zurück-Taste dort bleibt
   useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get("tab");
+    const raw = new URLSearchParams(window.location.search).get("tab");
+    const fromUrl = raw === "tipps" ? "reiseinfos" : raw === "umgebung" ? "aktivitaeten" : raw;
     if (fromUrl && TABS[fromUrl]) setTabState(fromUrl);
   }, []);
+  // Einmalige Umzüge alter Bereiche (Umgebung, Tipps) – danach Seite frisch laden
+  useEffect(() => { migrateTrip(project.id).then((changed) => { if (changed) window.dispatchEvent(new Event(SYNCED_EVENT)); }).catch(() => {}); }, [project.id]);
   const setTab = (t: string) => {
     setTabState(t);
     const url = new URL(window.location.href);
@@ -265,6 +269,7 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
         {tab === "packliste" && <GenericChecklist projectId={project.id} section={SECTIONS.PACKLISTE} />}
         {tab === "vorabreise" && <GenericChecklist projectId={project.id} section={SECTIONS.VORABREISE} />}
         {tab === "route" && <RouteTab projectId={project.id} />}
+        {tab === "karte" && <TripMap projectId={project.id} startDate={project.start_date} endDate={project.end_date} />}
         {tab === "wetter" && <WeatherTab projectId={project.id} />}
         {tab === "unterkuenfte" && <Unterkuenfte projectId={project.id} />}
         {tab === "kosten" && <Kosten projectId={project.id} />}
@@ -274,13 +279,9 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
         {tab === "aktivitaeten" && (
           <GenericCardList projectId={project.id} section={SECTIONS.AKTIVITAET} groupLabel="Ort/Kategorie (z. B. Freibäder)" extraFieldLabel="Adresse/Kontext für Maps" aiKind="aktivitaet" projectName={project.name} routeContext={routeContext} />
         )}
-        {tab === "umgebung" && (
-          <GenericCardList projectId={project.id} section={SECTIONS.UMGEBUNG} groupLabel="Region" extraFieldLabel="Adresse/Kontext für Maps" />
-        )}
         {tab === "mustdo" && (
           <GenericCardList projectId={project.id} section={SECTIONS.MUSTDO} groupLabel="Region" extraFieldLabel="Adresse/Kontext für Maps" aiKind="mustdo" projectName={project.name} routeContext={routeContext} />
         )}
-        {tab === "tipps" && <Tipps projectId={project.id} />}
         {tab === "tagesplan" && <DayPlan projectId={project.id} startDate={project.start_date} endDate={project.end_date} />}
         {tab === "reiseinfos" && <Reiseinfos projectId={project.id} />}
       </main>

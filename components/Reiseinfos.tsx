@@ -9,7 +9,9 @@ import { uploadDocument, deleteDocument, fmtSize, type DocFile } from "@/lib/doc
 import Spot, { type SpotName } from "./Illustrations";
 import Sheet from "./Sheet";
 import DocViewer from "./DocViewer";
-import { Plus, ExternalLink, Pencil, Trash2, Phone, Copy, Paperclip, FileText, Image as ImageIcon, X, Loader2, AlarmClock, ArrowRight } from "lucide-react";
+import CountryInfoCard from "./CountryInfoCard";
+import { buildIcs, downloadIcs, bookingEvents } from "@/lib/ics";
+import { Plus, ExternalLink, Pencil, Trash2, Phone, Copy, Paperclip, FileText, Image as ImageIcon, X, Loader2, AlarmClock, ArrowRight, CalendarPlus } from "lucide-react";
 
 // Buchungen & Reiseinfos: Flüge, Züge, Fähren, Mietwagen, Tickets, Dokumente,
 // Adressen, Notfallkontakte und Notizen – mit Zeiten, Buchungsnummer,
@@ -80,6 +82,14 @@ export function dueDeadlines(items: Item[]) {
 
 export default function Reiseinfos({ projectId }: { projectId: string }) {
   const { items, loading, addItem, updateItem, deleteItem } = useItems(projectId, "reiseinfo");
+  const { items: stays } = useItems(projectId, "unterkunft");
+  const { items: route } = useItems(projectId, "route");
+  const countries = [...stays.map((s) => s.data.country), ...route.flatMap((r) => [r.data.toCountry, r.data.fromCountry])].filter(Boolean);
+  const exportAll = () => {
+    const ev = items.flatMap((it) => bookingEvents(it.id, it.data, infoTitle(it.data as Info)));
+    if (!ev.length) return;
+    downloadIcs("reise-termine.ics", buildIcs(ev));
+  };
   const [edit, setEdit] = useState<{ item?: Item; typ: Art } | null>(null);
   const [viewing, setViewing] = useState<DocFile | null>(null);
   if (loading) return <div className="skeleton" style={{ height: 200 }} />;
@@ -97,6 +107,12 @@ export default function Reiseinfos({ projectId }: { projectId: string }) {
         </span>
         <button onClick={() => setEdit({ typ: "flug" })} aria-label="Buchung hinzufügen" style={{ width: 42, height: 42, borderRadius: "50%", border: "none", background: "var(--primary)", color: "var(--primary-t)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Plus size={21} strokeWidth={2.6} /></button>
       </div>
+
+      {items.some((it) => it.data.datum || it.data.storno || it.data.checkin) && (
+        <button onClick={exportAll} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 44, borderRadius: 99, border: "1px solid var(--line)", background: "var(--card)", color: "var(--ink)", fontSize: 14, fontWeight: 700 }}>
+          <CalendarPlus size={17} /> Alle Termine & Fristen in den Kalender (mit Erinnerung)
+        </button>
+      )}
 
       {fristen.length > 0 && (
         <div style={{ ...cardStyle, padding: 14, display: "flex", flexDirection: "column", gap: 8, border: "1px solid color-mix(in srgb, var(--accent) 45%, transparent)" }}>
@@ -139,6 +155,8 @@ export default function Reiseinfos({ projectId }: { projectId: string }) {
           </section>
         );
       })}
+
+      <CountryInfoCard countries={countries} />
 
       {edit && (
         <InfoSheet projectId={projectId} initial={edit.item ? (edit.item.data as Info) : { typ: edit.typ, titel: "" }}
@@ -210,7 +228,7 @@ function InfoCard({ d, onEdit, onOpen }: { d: Info; onEdit: () => void; onOpen: 
         </div>
       )}
       {d.details && <p style={{ fontSize: 13.5, color: "var(--sub)", margin: "8px 0 0", whiteSpace: "pre-line", lineHeight: 1.45 }}>{d.details}</p>}
-      {(d.dateien?.length || d.link || d.telefon) ? (
+      {(d.dateien?.length || d.link || d.telefon || ((d.datum || d.storno || d.checkin) && a.kind !== "sonst")) ? (
         <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap", alignItems: "center" }}>
           {(d.dateien || []).map((f) => (
             <button key={f.path} onClick={() => onOpen(f)} style={{ ...chip, border: "1px solid var(--line)", background: "var(--card)", color: "var(--ink)", maxWidth: "100%" }}>
@@ -219,6 +237,7 @@ function InfoCard({ d, onEdit, onOpen }: { d: Info; onEdit: () => void; onOpen: 
             </button>
           ))}
           {d.link && <a href={d.link} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 13.5, fontWeight: 700, color: "var(--aqua)", textDecoration: "none" }}><ExternalLink size={14} /> Link</a>}
+          {(d.datum || d.storno || d.checkin) && a.kind !== "sonst" && <button onClick={() => downloadIcs(`${infoTitle(d)}.ics`, buildIcs(bookingEvents(d.nummer || infoTitle(d), d, infoTitle(d))))} style={{ display: "inline-flex", alignItems: "center", gap: 5, border: "none", background: "none", padding: 0, fontSize: 13.5, fontWeight: 700, color: "var(--aqua)" }}><CalendarPlus size={14} /> Kalender</button>}
           {d.telefon && <a href={`tel:${d.telefon.replace(/\s/g, "")}`} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 13.5, fontWeight: 700, color: "var(--aqua)", textDecoration: "none" }}><Phone size={14} /> {d.telefon}</a>}
         </div>
       ) : null}

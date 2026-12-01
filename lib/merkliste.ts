@@ -35,7 +35,7 @@ export type Sammlung = { id: string; name: string };
 export const MERK_ARTEN: { id: MerkArt; label: string; spot: SpotName; section: string; tab: string }[] = [
   { id: "reiseziel", label: "Reiseziele", spot: "karte", section: "mustdo", tab: "mustdo" },
   { id: "strand", label: "Strände", spot: "strand", section: "mustdo", tab: "mustdo" },
-  { id: "natur", label: "Natur & Wasserfälle", spot: "natur", section: "umgebung", tab: "umgebung" },
+  { id: "natur", label: "Natur & Wasserfälle", spot: "natur", section: "aktivitaet", tab: "aktivitaeten" },
   { id: "sehenswuerdigkeit", label: "Sehenswürdigkeiten", spot: "kultur", section: "mustdo", tab: "mustdo" },
   { id: "essen", label: "Restaurants & Cafés", spot: "essen", section: "essen", tab: "essen" },
   { id: "unterkunft", label: "Unterkünfte", spot: "unterkunft", section: "unterkunft", tab: "unterkuenfte" },
@@ -57,7 +57,7 @@ export async function addDestinationToTrip(d: Destination, projectId: string) {
   const { error } = await supabase.from("items").insert([
     ...d.highlights.map((h) => ({ ...base, section: h.art, data: { name: h.name, type: "", group: d.name, context: `${d.name}, ${d.land}`, note: h.info, rating: "" } })),
     ...d.essen.map((e) => ({ ...base, section: "essen", data: { name: e, type: "Typisch probieren", group: d.name, context: d.land, note: "", rating: "" } })),
-    { ...base, section: "tipp", data: { title: `Tipp für ${d.name}`, text: d.tipp } },
+    { ...base, section: "reiseinfo", data: { typ: "notiz", titel: `Tipp für ${d.name}`, details: d.tipp } },
   ]);
   if (error) throw error;
 }

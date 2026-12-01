@@ -11,6 +11,8 @@ import ThemeToggle from "@/components/ThemeToggle";
 import Spot, { categoryOf, type SpotName } from "@/components/Illustrations";
 import AppNav from "@/components/AppNav";
 import DestinationLayer from "@/components/DestinationLayer";
+import { usePlaceSearch, PlaceRow } from "@/components/PlaceSheet";
+import type { Place } from "@/lib/destInfo";
 import MerkCard from "@/components/MerkCard";
 import { NewProjectSheet, JoinProjectSheet, type TripPreset } from "@/components/TripSheets";
 import { SectionHead, AllLink, PhotoTile, DestCard, Dots, ProgressRing, mainPad, pageBottom } from "@/components/ui";
@@ -73,6 +75,8 @@ export default function StartPage() {
     return [...seasonal.map((d) => ({ d, badge: "Saison-Tipp" })), ...rest.map((d) => ({ d, badge: metaOf(d).label }))];
   }, [prefs]);
 
+  const [place, setPlace] = useState<Place | null>(null);
+  const { places: worldPlaces } = usePlaceSearch(query);
   type Hit = { key: string; title: string; sub: string; spot: SpotName; onSelect: () => void };
   const searchHits = useMemo((): Hit[] | null => {
     const q = query.trim().toLowerCase();
@@ -191,6 +195,7 @@ export default function StartPage() {
                   <ChevronRight size={17} color="var(--faint)" />
                 </button>
               ))}
+              {worldPlaces.filter((p) => !searchHits.some((h) => h.title === p.name)).slice(0, 4).map((p) => <PlaceRow key={`${p.name}${p.lat}`} p={p} onClick={() => { setQuery(""); setPlace(p); }} />)}
               {/* Für neue Ziele: direkt merken oder planen */}
               <div style={{ borderTop: searchHits.length ? "1px solid var(--line)" : "none", marginTop: searchHits.length ? 4 : 0, paddingTop: 4 }}>
                 <button onClick={async () => { const t = searchTermNice; setQuery(""); try { await merk.add({ name: t, art: "reiseziel" }); flash(`„${t}“ ist auf deiner Merkliste ♥`); } catch {} }} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: 10, border: "none", background: "none", borderRadius: 12, textAlign: "left", color: "var(--ink)" }}>
@@ -305,7 +310,7 @@ export default function StartPage() {
 
       <AppNav />
 
-      <DestinationLayer dest={dest} onClose={() => setDest(null)} merk={merk} trips={projects.filter((p) => tripStatus(p) !== "vergangen")} userId={user.id} onTripCreated={reload} />
+      <DestinationLayer dest={dest} place={place} onClosePlace={() => setPlace(null)} onClose={() => setDest(null)} merk={merk} trips={projects.filter((p) => tripStatus(p) !== "vergangen")} userId={user.id} onTripCreated={reload} />
       {(showNew || preset) && <NewProjectSheet preset={preset} userId={user.id} onClose={() => { setShowNew(false); setPreset(null); }} onCreated={(id) => router.push(`/projects/${id}`)} />}
       {showJoin && <JoinProjectSheet onClose={() => setShowJoin(false)} onJoined={(id) => (id ? router.push(`/projects/${id}`) : reload())} />}
       {toast && (

@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { useAppPrefs, type Prefs } from "@/lib/prefs";
 import { cardStyle, inputStyle, btnSecondary, FONT_DISPLAY } from "@/lib/style";
 import { AUSSCHLUESSE, ERNAEHRUNG } from "@/lib/personalize";
+import { geocode } from "@/lib/routing";
 import Spot, { type SpotName } from "./Illustrations";
 import { Plus, X, LogOut, KeyRound, ShieldCheck } from "lucide-react";
 
@@ -52,6 +53,7 @@ export function TravelPrefs() {
 
   return (
     <>
+      <HeimatCard value={prefs.heimat} onSave={(heimat) => upd({ ...prefs, heimat })} />
       <div style={cardStyle}>
         <Title spot="familie">Mitreisende & Familie</Title>
         <p style={{ fontSize: 13.5, color: "var(--sub)", margin: "6px 0 12px" }}>
@@ -148,6 +150,35 @@ export function AccountSection({ email }: { email: string }) {
         style={{ ...btnSecondary, width: "100%", color: "var(--danger)" }}>
         <LogOut size={18} /> Abmelden
       </button>
+    </div>
+  );
+}
+
+// Wohnort – Grundlage für Anreisezeiten und Kosten im Reiseführer
+function HeimatCard({ value, onSave }: { value?: { name: string; lat: number; lon: number }; onSave: (v: { name: string; lat: number; lon: number } | undefined) => void }) {
+  const [q, setQ] = useState(value?.name || "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  return (
+    <div style={cardStyle}>
+      <Title spot="unterkunft">Dein Wohnort</Title>
+      <p style={{ fontSize: 13.5, color: "var(--sub)", margin: "6px 0 12px" }}>Damit Anreisezeiten und Kosten im Reiseführer ab deinem Zuhause berechnet werden.</p>
+      <form onSubmit={async (e) => {
+        e.preventDefault(); setErr("");
+        if (!q.trim()) { onSave(undefined); return; }
+        setBusy(true);
+        const g = await geocode(q.trim()).catch(() => null);
+        setBusy(false);
+        if (!g) { setErr("Ort nicht gefunden – probier z. B. „Leipzig“."); return; }
+        const name = q.trim().split(",")[0];
+        setQ(name);
+        onSave({ name, lat: g.lat, lon: g.lon });
+      }} style={{ display: "flex", gap: 8 }}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="z. B. Leipzig" aria-label="Wohnort" style={{ flex: 1, height: 44, borderRadius: 12, border: "1px solid var(--line)", background: "var(--field)", color: "var(--ink)", padding: "0 12px", fontSize: 15 }} />
+        <button type="submit" disabled={busy} style={{ height: 44, padding: "0 16px", borderRadius: 12, border: "none", background: "var(--primary)", color: "var(--primary-t)", fontWeight: 800, fontSize: 14 }}>{busy ? "…" : "Speichern"}</button>
+      </form>
+      {value && !err && <p style={{ fontSize: 12.5, color: "var(--aqua)", margin: "8px 0 0" }}>✓ Anreise wird ab {value.name} berechnet</p>}
+      {err && <p role="alert" style={{ fontSize: 12.5, color: "var(--danger)", margin: "8px 0 0" }}>{err}</p>}
     </div>
   );
 }

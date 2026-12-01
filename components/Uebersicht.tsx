@@ -40,7 +40,6 @@ export default function Uebersicht({ projectId, startDate, endDate, setTab }: { 
   const { items: kostenItems } = useItems(projectId, SECTIONS.KOSTEN);
   const { items: ideenA } = useItems(projectId, SECTIONS.AKTIVITAET);
   const { items: ideenM } = useItems(projectId, SECTIONS.MUSTDO);
-  const { items: ideenU } = useItems(projectId, SECTIONS.UMGEBUNG);
   const { items: ideenE } = useItems(projectId, SECTIONS.ESSEN);
   const { items: infoItems } = useItems(projectId, "reiseinfo");
   // Favoriten (Herz) dieser Reise – sie bleiben hier in der Reise
@@ -48,7 +47,6 @@ export default function Uebersicht({ projectId, startDate, endDate, setTab }: { 
     ...ideenM.map((it) => ({ it, tab: "mustdo", spot: "mustdo" as SpotName })),
     ...ideenA.map((it) => ({ it, tab: "aktivitaeten", spot: "ideen" as SpotName })),
     ...ideenE.map((it) => ({ it, tab: "essen", spot: "essen" as SpotName })),
-    ...ideenU.map((it) => ({ it, tab: "umgebung", spot: "umgebung" as SpotName })),
   ].filter(({ it }) => it.data.favorite);
   const { stops: geoStaysAll, stays, sortedRoute, loading: stopsLoading } = useTripStops(projectId);
   const geoStays = geoStaysAll.filter((s) => s.lat && s.lon);
@@ -112,7 +110,7 @@ export default function Uebersicht({ projectId, startDate, endDate, setTab }: { 
         stayCount={stays.length}
         stayNights={stays.reduce((sum, it) => sum + (nights(it.data.von, it.data.bis) || 0), 0)}
         kostenSumme={kostenItems.reduce((s, it) => s + (Number(it.data.betrag) || 0), 0)}
-        ideenCount={ideenA.length + ideenM.length + ideenU.length + ideenE.length}
+        ideenCount={ideenA.length + ideenM.length + ideenE.length}
       />
 
       {favoriten.length > 0 && (

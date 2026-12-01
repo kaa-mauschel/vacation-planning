@@ -110,7 +110,10 @@ export default function GenericCardList({
   };
 
   const saveEdit = (it: any) => {
-    updateItem(it.id, { ...it.data, ...editForm });
+    const next: Record<string, any> = { ...it.data, ...editForm };
+    // Name/Ort geändert -> Kartenposition neu suchen lassen
+    if (next.name !== it.data.name || next.context !== it.data.context || next.group !== it.data.group) { delete next.lat; delete next.lon; delete next.geoFail; }
+    updateItem(it.id, next);
     setEditingId(null);
   };
 

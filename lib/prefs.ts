@@ -13,7 +13,8 @@ export type Prefs = {
   familie?: boolean;      // mit Kindern unterwegs
   mitreisende?: string[]; // Namen von Familie & Freunden
   ausschluesse?: string[]; // langstrecke | grossstadt | massen
-  ernaehrung?: string[];   // vegetarisch | vegan | glutenfrei | laktosefrei | halal
+  ernaehrung?: string[];
+  heimat?: { name: string; lat: number; lon: number }; // Wohnort für Anreise-Schätzungen   // vegetarisch | vegan | glutenfrei | laktosefrei | halal
 };
 
 export function useAppPrefs() {
