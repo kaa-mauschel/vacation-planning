@@ -7,7 +7,7 @@ import { countryInfo } from "./countries";
 countries.registerLocale(de);
 
 export type WeltStatus = "besucht" | "liebe" | "will";
-export type WeltEntry = { status: WeltStatus; jahr?: number; wieder?: "gern" | "vielleicht" | "nein"; auto?: boolean };
+export type WeltEntry = { status: WeltStatus; jahr?: number; wieder?: "gern" | "vielleicht" | "nein"; auto?: boolean; ausRegion?: boolean };
 export type Welt = Record<string, WeltEntry>;
 // Regionen & Orte (z. B. Südtirol): Schlüssel "land:name", mit Koordinaten für Karte & Empfehlungen
 export type RegionEntry = WeltEntry & { name: string; land: string; lat: number; lon: number; typ?: string };

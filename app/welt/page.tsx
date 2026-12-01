@@ -53,7 +53,7 @@ export default function WeltPage() {
       const next: Welt = { ...welt };
       let n = 0;
       Object.entries(found).forEach(([iso, year]) => {
-        if (!next[iso]) { next[iso] = { status: "besucht", ...(year ? { jahr: year } : {}), auto: true }; n++; }
+        if (!next[iso] && !(prefs.weltIgnoriert || []).includes(iso)) { next[iso] = { status: "besucht", ...(year ? { jahr: year } : {}), auto: true }; n++; }
         else if (year && next[iso].status !== "will" && (!next[iso].jahr || year > next[iso].jahr!)) next[iso] = { ...next[iso], jahr: year };
       });
       if (n) { await save({ ...prefs, welt: next }); setImported(n); }
@@ -62,8 +62,13 @@ export default function WeltPage() {
 
   const setEntry = async (iso: string, e: WeltEntry | null) => {
     const next = { ...welt };
-    if (e) next[iso] = e; else delete next[iso];
-    await save({ ...prefs, welt: next });
+    const removed = !e && !!next[iso];
+    if (e) next[iso] = { ...e }; else delete next[iso];
+    // Entfernt? Dann nicht wieder automatisch aus vergangenen Reisen eintragen; Regionen des Landes gehen mit
+    const ign = new Set(prefs.weltIgnoriert || []);
+    if (removed) ign.add(iso); else if (e) ign.delete(iso);
+    const nextR = removed ? Object.fromEntries(Object.entries(regionen).filter(([, r]) => r.land !== iso)) : regionen;
+    await save({ ...prefs, welt: next, weltRegionen: nextR, weltIgnoriert: Array.from(ign) });
   };
 
   // Region speichern; ein besuchtes Land wird dabei automatisch als „besucht“ markiert
@@ -71,7 +76,14 @@ export default function WeltPage() {
     const nextR = { ...regionen };
     if (e) nextR[key] = e; else delete nextR[key];
     const nextW = { ...welt };
-    if (e && e.status !== "will" && !nextW[e.land]) nextW[e.land] = { status: "besucht", ...(e.jahr ? { jahr: e.jahr } : {}) };
+    if (e && e.status !== "will" && !nextW[e.land]) nextW[e.land] = { status: "besucht", ...(e.jahr ? { jahr: e.jahr } : {}), ausRegion: true };
+    // Region entfernt und das Land war nur deswegen markiert? Dann Land ebenfalls zurücknehmen
+    const old = regionen[key];
+    if (!e && old) {
+      const land = old.land;
+      const stillThere = Object.values(nextR).some((r) => r.land === land && r.status !== "will");
+      if (!stillThere && nextW[land]?.ausRegion) delete nextW[land];
+    }
     await save({ ...prefs, welt: nextW, weltRegionen: nextR });
   };
 
@@ -174,7 +186,7 @@ export default function WeltPage() {
       </main>
 
       {pick && <CountrySheet iso={pick} entry={welt[pick]} regionen={regionen} tapAt={tapAt} onSave={(e) => setEntry(pick, e)} onClose={() => setPick(null)}
-        onOpenRegion={(key, draft) => { setPick(null); setPickRegion({ key, draft }); }} />}
+        onOpenRegion={(key, draft) => { setPick(null); setPickRegion({ key, draft }); }} onRemoveRegion={(key) => setRegion(key, null)} />}
       {pickRegion && (regionen[pickRegion.key] || pickRegion.draft) && (
         <RegionSheet entry={(regionen[pickRegion.key] || pickRegion.draft)!} isNew={!regionen[pickRegion.key]}
           onSave={(e) => setRegion(pickRegion.key, e)} onClose={() => setPickRegion(null)} />
@@ -184,7 +196,7 @@ export default function WeltPage() {
   );
 }
 
-function CountrySheet({ iso, entry, regionen, tapAt, onSave, onClose, onOpenRegion }: { iso: string; entry?: WeltEntry; regionen: Regionen; tapAt?: [number, number] | null; onSave: (e: WeltEntry | null) => Promise<void>; onClose: () => void; onOpenRegion: (key: string, draft?: RegionEntry) => void }) {
+function CountrySheet({ iso, entry, regionen, tapAt, onSave, onClose, onOpenRegion, onRemoveRegion }: { iso: string; entry?: WeltEntry; regionen: Regionen; tapAt?: [number, number] | null; onSave: (e: WeltEntry | null) => Promise<void>; onClose: () => void; onOpenRegion: (key: string, draft?: RegionEntry) => void; onRemoveRegion: (key: string) => void }) {
   const [st, setSt] = useState<WeltStatus | null>(entry?.status || null);
   const [jahr, setJahr] = useState(entry?.jahr ? String(entry.jahr) : "");
   const [wieder, setWieder] = useState<WeltEntry["wieder"]>(entry?.wieder);
@@ -225,16 +237,22 @@ function CountrySheet({ iso, entry, regionen, tapAt, onSave, onClose, onOpenRegi
         </>
       )}
       {ziele.length > 0 && <p style={{ fontSize: 13, color: "var(--sub)", margin: "0 0 16px" }}>Im Reiseführer: {ziele.map((d) => d.name).join(", ")}</p>}
-      <RegionPicker iso={iso} regionen={regionen} onOpen={onOpenRegion} />
+      <RegionPicker iso={iso} regionen={regionen} onOpen={onOpenRegion} onRemove={onRemoveRegion} />
       <button onClick={async () => { const y = Number(jahr); await onSave(st ? { status: st, ...(y > 1900 && (st !== "will") ? { jahr: y } : {}), ...(wieder && st !== "will" ? { wieder } : {}) } : null); onClose(); }} style={{ ...btnPrimary, width: "100%" }}>
         {st ? "Speichern" : entry ? "Markierung entfernen" : "Schließen"}
       </button>
+      {entry && (
+        <button onClick={async () => { if (window.confirm(`${countryName(iso)} wirklich entfernen?${Object.values(regionen).some((r) => r.land === iso) ? " Die eingetragenen Regionen & Städte dieses Landes werden ebenfalls entfernt." : ""}`)) { await onSave(null); onClose(); } }}
+          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, width: "100%", marginTop: 10, height: 44, borderRadius: 99, border: "1px solid color-mix(in srgb, var(--danger) 45%, transparent)", background: "transparent", color: "var(--danger)", fontSize: 14.5, fontWeight: 700 }}>
+          🗑 {countryName(iso)} entfernen
+        </button>
+      )}
     </Sheet>
   );
 }
 
 // Regionen & Orte eines Landes: vorhandene anzeigen, neue suchen
-function RegionPicker({ iso, regionen, onOpen }: { iso: string; regionen: Regionen; onOpen: (key: string, draft?: RegionEntry) => void }) {
+function RegionPicker({ iso, regionen, onOpen, onRemove }: { iso: string; regionen: Regionen; onOpen: (key: string, draft?: RegionEntry) => void; onRemove: (key: string) => void }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<RegionHit[]>([]);
   const [busy, setBusy] = useState(false);
@@ -253,9 +271,12 @@ function RegionPicker({ iso, regionen, onOpen }: { iso: string; regionen: Region
       {mine.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
           {mine.map(([k, r]) => (
-            <button key={k} onClick={() => onOpen(k)} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 32, padding: "0 11px", borderRadius: 99, border: "none", background: `color-mix(in srgb, ${STATUS_COLOR[r.status]} 22%, var(--card))`, color: "var(--ink)", fontSize: 13, fontWeight: 700 }}>
-              <span style={{ width: 8, height: 8, borderRadius: 4, background: STATUS_COLOR[r.status] }} /> {isCity(r) ? "🏙️ " : ""}{r.name}
-            </button>
+            <span key={k} style={{ display: "inline-flex", alignItems: "center", height: 32, borderRadius: 99, background: `color-mix(in srgb, ${STATUS_COLOR[r.status]} 22%, var(--card))` }}>
+              <button onClick={() => onOpen(k)} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 32, padding: "0 4px 0 11px", border: "none", background: "none", color: "var(--ink)", fontSize: 13, fontWeight: 700 }}>
+                <span style={{ width: 8, height: 8, borderRadius: 4, background: STATUS_COLOR[r.status] }} /> {isCity(r) ? "🏙️ " : ""}{r.name}
+              </button>
+              <button onClick={() => onRemove(k)} aria-label={`${r.name} entfernen`} style={{ width: 28, height: 32, border: "none", background: "none", color: "var(--muted)", fontSize: 15, lineHeight: 1 }}>✕</button>
+            </span>
           ))}
         </div>
       )}
@@ -281,7 +302,14 @@ function RegionSheet({ entry, isNew, onSave, onClose }: { entry: RegionEntry; is
   const near = DESTINATIONS.filter((d) => d.iso2 === entry.land);
   return (
     <Sheet title={`${isCity(entry) ? "🏙️" : "📍"} ${entry.name}`} onClose={onClose}>
-      <p style={{ fontSize: 13.5, color: "var(--sub)", margin: "-8px 0 14px" }}>{flagEmoji(entry.land)} {countryName(entry.land)}{isCity(entry) ? " · Städtetrip" : entry.typ ? ` · ${entry.typ}` : ""}</p>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "-8px 0 14px" }}>
+        <p style={{ flex: 1, fontSize: 13.5, color: "var(--sub)", margin: 0 }}>{flagEmoji(entry.land)} {countryName(entry.land)}{isCity(entry) ? " · Städtetrip" : entry.typ ? ` · ${entry.typ}` : ""}</p>
+        {!isNew && (
+          <button onClick={async () => { await onSave(null); onClose(); }} style={{ height: 34, padding: "0 12px", borderRadius: 99, border: "1px solid color-mix(in srgb, var(--danger) 45%, transparent)", background: "transparent", color: "var(--danger)", fontSize: 13, fontWeight: 800 }}>
+            🗑 Entfernen
+          </button>
+        )}
+      </div>
       <span style={labelStyle}>Status</span>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
         {(["besucht", "liebe", "will"] as WeltStatus[]).map((s) => <button key={s} onClick={() => setSt(s)} aria-pressed={st === s} style={chip(st === s, STATUS_COLOR[s])}>{STATUS_LABEL[s]}</button>)}
@@ -298,7 +326,7 @@ function RegionSheet({ entry, isNew, onSave, onClose }: { entry: RegionEntry; is
       )}
       {near.length > 0 && <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 14px" }}>Ziele im Reiseführer in der Nähe werden entsprechend öfter oder seltener vorgeschlagen.</p>}
       <button onClick={async () => { const y = Number(jahr); const { jahr: _j, wieder: _w, ...base } = entry; void _j; void _w; await onSave({ ...base, status: st, ...(y > 1900 && st !== "will" ? { jahr: y } : {}), ...(wieder && st !== "will" ? { wieder } : {}) }); onClose(); }} style={{ ...btnPrimary, width: "100%" }}>{isNew ? (isCity(entry) ? "Stadt eintragen" : "Region eintragen") : "Speichern"}</button>
-      {!isNew && <button onClick={async () => { await onSave(null); onClose(); }} style={{ width: "100%", marginTop: 10, padding: 12, border: "none", background: "none", color: "var(--danger)", fontSize: 14.5, fontWeight: 700 }}>{isCity(entry) ? "Stadt entfernen" : "Region entfernen"}</button>}
+      {!isNew && <button onClick={async () => { await onSave(null); onClose(); }} style={{ width: "100%", marginTop: 10, height: 44, borderRadius: 99, border: "1px solid color-mix(in srgb, var(--danger) 45%, transparent)", background: "transparent", color: "var(--danger)", fontSize: 14.5, fontWeight: 700 }}>🗑 {isCity(entry) ? "Stadt entfernen" : "Region entfernen"}</button>}
     </Sheet>
   );
 }
