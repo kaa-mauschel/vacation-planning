@@ -105,7 +105,7 @@ export default function StartPage() {
   const searchTermNice = searchTerm.charAt(0).toUpperCase() + searchTerm.slice(1);
   const heroImage = "/covers/wasserfall-see.jpg";
 
-  if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }}><AppNav /></div>;
+  if (loading || !user) return <PlaneLoader />;
 
   return (
     <div style={{ minHeight: "100vh", background: STYLE.paperDim, paddingBottom: pageBottom }}>
@@ -121,7 +121,7 @@ export default function StartPage() {
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
             <svg aria-hidden width="230" height="92" viewBox="0 0 230 92" style={{ marginLeft: -20, overflow: "visible" }}>
               <path d="M0 50C30 40 50 30 70 26M92 24c20 2 26 14 18 18s-14-8-4-14 30-4 48 2 34 18 42 30c4 6-2 10-6 6s4-10 12-6" stroke="#FFFFFF" strokeOpacity="0.8" strokeWidth="2" strokeDasharray="6 7" fill="none" strokeLinecap="round" className="route-dash" />
-              <g transform="translate(82 22) rotate(-10)"><path d="M12 0l-18-6-2 2 10 5-8 2-3-2-2 1 3 3-2 3 2 1 3-2 8 1-9 6 2 2 18-7z" fill="#FFFFFF" /></g>
+              <g transform="translate(68 10) rotate(78 12 12)"><path d={PLANE_PATH} fill="#FFFFFF" /></g>
             </svg>
             <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <ThemeToggle onPhoto />
@@ -358,6 +358,24 @@ function NextTripPanel({ t, onClick }: { t: TripInfo; onClick: () => void }) {
         </span>
         <ProgressRing pct={pct} size={70} label={`Reisevorbereitung ${pct} Prozent`} />
       </span>
+    </div>
+  );
+}
+
+// Kleines weißes Flugzeug (Draufsicht, zeigt nach oben – wird per rotate gedreht)
+const PLANE_PATH = "M21 16v-2l-8-5V3.5C13 2.67 12.33 2 11.5 2S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z";
+
+// Ladebildschirm: Flugzeug fliegt über eine gestrichelte Route
+function PlaneLoader() {
+  return (
+    <div role="status" aria-label="Lädt" style={{ minHeight: "100vh", background: "linear-gradient(180deg, #0B1A26 0%, var(--bg) 100%)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <svg width="220" height="90" viewBox="0 0 220 90" aria-hidden style={{ overflow: "visible" }}>
+        <path id="plane-route" d="M10 70C60 20 150 10 210 40" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="2" strokeDasharray="6 7" fill="none" strokeLinecap="round" className="route-dash" />
+        <g>
+          <path d={PLANE_PATH} fill="#FFFFFF" transform="translate(-12 -12) rotate(90 12 12)" />
+          <animateMotion dur="2.4s" repeatCount="indefinite" rotate="auto" path="M10 70C60 20 150 10 210 40" />
+        </g>
+      </svg>
     </div>
   );
 }
