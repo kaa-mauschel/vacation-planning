@@ -80,8 +80,8 @@ export function setStoredApiKey(value: string) {
 
 // --- Reihenfolge der Reiter in einem Urlaubsprojekt, individuell pro Gerät ---
 export const DEFAULT_TAB_ORDER = [
-  "uebersicht", "karte", "tagesplan", "route", "wetter",
-  "mustdo", "aktivitaeten", "essen",
+  "uebersicht", "journal", "karte", "tagesplan", "route", "wetter",
+  "mustdo", "aktivitaeten", "essen", "nahe",
   "packliste", "vorabreise", "reiseinfos", "unterkuenfte", "kosten",
 ];
 

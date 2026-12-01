@@ -11,6 +11,7 @@ import { FONT_DISPLAY } from "@/lib/style";
 import { useTripStops } from "@/lib/useTripStops";
 import { todayISO } from "@/lib/dateUtils";
 import HeuteCard from "./HeuteCard";
+import { TripRecap } from "./Journal";
 import WeatherWidget from "./WeatherWidget";
 import Spot, { type SpotName } from "./Illustrations";
 
@@ -72,6 +73,7 @@ export default function Uebersicht({ projectId, startDate, endDate, setTab }: { 
         const today = todayISO();
         const isOngoing = startDate && today >= startDate && (!endDate || today <= endDate);
         if (isOngoing) return <HeuteCard projectId={projectId} />;
+        if (endDate && today > endDate) return <TripRecap projectId={projectId} startDate={startDate} endDate={endDate} />;
         if (startDate && today < startDate) return (
           <ReadyCard
             startDate={startDate}

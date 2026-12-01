@@ -15,6 +15,7 @@ import { PageHero, SectionHead, DestCard, mainPad, pageBottom } from "@/componen
 import { useProjects, tripStatus } from "@/lib/useProjects";
 import { useMerkliste } from "@/lib/merkliste";
 import { useAppPrefs } from "@/lib/prefs";
+import { learnedWeights } from "@/lib/signals";
 import { personalPicks } from "@/lib/personalize";
 import { DESTINATIONS, THEMES, metaOf, searchDestinations, monatName, type Destination, type Interesse } from "@/lib/destinations";
 
@@ -89,7 +90,8 @@ function Entdecken() {
   const { places, loading: placesLoading } = usePlaceSearch(searching ? query : "");
 
   // "Passend für dich" – aus den Reisepräferenzen im Profil (lib/personalize.ts)
-  const forYouPicks = useMemo(() => personalPicks(prefs.prefs, 10), [prefs.prefs]);
+  const savedIds = merk.items.map((m) => m.destId).filter(Boolean) as string[];
+  const forYouPicks = useMemo(() => personalPicks(prefs.prefs, 10, undefined, learnedWeights(savedIds)), [prefs.prefs, savedIds.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   const forYou = forYouPicks.map((x) => x.d);
 
   if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }}><AppNav /></div>;

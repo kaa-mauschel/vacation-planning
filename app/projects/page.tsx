@@ -21,6 +21,7 @@ import { timeGreeting } from "@/lib/greeting";
 import { useProjects, tripStatus, type TripInfo } from "@/lib/useProjects";
 import { useMerkliste, artOf } from "@/lib/merkliste";
 import { useAppPrefs } from "@/lib/prefs";
+import { learnedWeights } from "@/lib/signals";
 import { personalPicks, isExcluded } from "@/lib/personalize";
 import { DESTINATIONS, searchDestinations, inSaison, metaOf, type Destination } from "@/lib/destinations";
 import { fmtRange, tripPhase, daysUntil, daysBetween } from "@/lib/trip";
@@ -68,12 +69,12 @@ export default function StartPage() {
   // sonst Ziele mit Saison in den nächsten Wochen, dann Top-Tipps & Geheimtipps
   const { prefs } = useAppPrefs();
   const inspo = useMemo(() => {
-    const personal = personalPicks(prefs, 6);
+    const personal = personalPicks(prefs, 6, undefined, learnedWeights(merk.items.map((m) => m.destId).filter(Boolean) as string[]));
     if (personal.length >= 3) return personal.map(({ d, reason }) => ({ d, badge: reason }));
     const seasonal = DESTINATIONS.filter((d) => inSaison(d) && metaOf(d).label && !isExcluded(d, prefs)).slice(0, 4);
     const rest = DESTINATIONS.filter((d) => !seasonal.includes(d) && !isExcluded(d, prefs) && (metaOf(d).label === "Geheimtipp" || metaOf(d).label === "Top Tipp")).slice(0, 6 - seasonal.length);
     return [...seasonal.map((d) => ({ d, badge: "Saison-Tipp" })), ...rest.map((d) => ({ d, badge: metaOf(d).label }))];
-  }, [prefs]);
+  }, [prefs, merk.items]);
 
   const [place, setPlace] = useState<Place | null>(null);
   const { places: worldPlaces } = usePlaceSearch(query);

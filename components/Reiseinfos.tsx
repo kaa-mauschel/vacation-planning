@@ -10,8 +10,9 @@ import Spot, { type SpotName } from "./Illustrations";
 import Sheet from "./Sheet";
 import DocViewer from "./DocViewer";
 import CountryInfoCard from "./CountryInfoCard";
+import BookingImport from "./BookingImport";
 import { buildIcs, downloadIcs, bookingEvents } from "@/lib/ics";
-import { Plus, ExternalLink, Pencil, Trash2, Phone, Copy, Paperclip, FileText, Image as ImageIcon, X, Loader2, AlarmClock, ArrowRight, CalendarPlus } from "lucide-react";
+import { Plus, ExternalLink, Pencil, Trash2, Phone, Copy, Paperclip, FileText, Image as ImageIcon, X, Loader2, AlarmClock, ArrowRight, CalendarPlus, Wand2 } from "lucide-react";
 
 // Buchungen & Reiseinfos: Flüge, Züge, Fähren, Mietwagen, Tickets, Dokumente,
 // Adressen, Notfallkontakte und Notizen – mit Zeiten, Buchungsnummer,
@@ -92,6 +93,7 @@ export default function Reiseinfos({ projectId }: { projectId: string }) {
   };
   const [edit, setEdit] = useState<{ item?: Item; typ: Art } | null>(null);
   const [viewing, setViewing] = useState<DocFile | null>(null);
+  const [importing, setImporting] = useState(false);
   if (loading) return <div className="skeleton" style={{ height: 200 }} />;
 
   const next = upcomingBookings(items).slice(0, 3);
@@ -107,6 +109,10 @@ export default function Reiseinfos({ projectId }: { projectId: string }) {
         </span>
         <button onClick={() => setEdit({ typ: "flug" })} aria-label="Buchung hinzufügen" style={{ width: 42, height: 42, borderRadius: "50%", border: "none", background: "var(--primary)", color: "var(--primary-t)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Plus size={21} strokeWidth={2.6} /></button>
       </div>
+
+      <button onClick={() => setImporting(true)} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 46, borderRadius: 99, border: "none", background: "linear-gradient(135deg, #5FD6CB, #7C5CFA)", color: "#FFFFFF", fontSize: 14.5, fontWeight: 800 }}>
+        <Wand2 size={17} /> Bestätigung auslesen (Mail, PDF, Foto)
+      </button>
 
       {items.some((it) => it.data.datum || it.data.storno || it.data.checkin) && (
         <button onClick={exportAll} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 44, borderRadius: 99, border: "1px solid var(--line)", background: "var(--card)", color: "var(--ink)", fontSize: 14, fontWeight: 700 }}>
@@ -164,6 +170,7 @@ export default function Reiseinfos({ projectId }: { projectId: string }) {
           onDelete={edit.item ? async () => { const files = (edit.item!.data.dateien || []) as DocFile[]; await deleteItem(edit.item!.id); files.forEach((f) => deleteDocument(f.path).catch(() => {})); } : undefined}
           onClose={() => setEdit(null)} />
       )}
+      {importing && <BookingImport projectId={projectId} onClose={() => setImporting(false)} />}
       {viewing && <DocViewer file={viewing} onClose={() => setViewing(null)} />}
     </div>
   );

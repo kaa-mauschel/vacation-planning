@@ -35,7 +35,7 @@ export function isExcluded(d: Destination, p: Prefs) {
   return false;
 }
 
-export function scoreDestination(d: Destination, p: Prefs): { score: number; reason: string } {
+export function scoreDestination(d: Destination, p: Prefs, learned: Record<string, number> = {}): { score: number; reason: string } {
   if (isExcluded(d, p)) return { score: -99, reason: "" };
   const m = metaOf(d);
   let score = 0;
@@ -49,14 +49,18 @@ export function scoreDestination(d: Destination, p: Prefs): { score: number; rea
   if (zeit) score += 1;
   if ((p.ausschluesse || []).includes("massen")) { if (m.label === "Beliebt") score -= 2; if (m.label === "Geheimtipp") score += 1; }
   if (inSaison(d)) score += 0.5;
-  const reason = reasons.length ? `Passt zu ${reasons.slice(0, 2).join(" & ")}` : zeit ? `Ideal im ${SAISON_LABEL[zeit]}` : p.familie && m.familie ? "Familienfreundlich" : "Passt zu dir";
+  // Gelerntes aus angesehenen & gemerkten Zielen (max. +2)
+  const lw = [...(m.interessen as string[]), d.kategorie].reduce((acc, i) => Math.max(acc, learned[i] || 0), 0);
+  score += lw * 2;
+  const learnedReason = lw >= 0.6 && !reasons.length ? "Ähnlich wie deine Favoriten" : "";
+  const reason = learnedReason || (reasons.length ? `Passt zu ${reasons.slice(0, 2).join(" & ")}` : zeit ? `Ideal im ${SAISON_LABEL[zeit]}` : p.familie && m.familie ? "Familienfreundlich" : "Passt zu dir");
   return { score, reason };
 }
 
-export function personalPicks(p: Prefs, limit = 8, list: Destination[] = DESTINATIONS) {
-  if (!hasPrefs(p)) return [];
+export function personalPicks(p: Prefs, limit = 8, list: Destination[] = DESTINATIONS, learned: Record<string, number> = {}) {
+  if (!hasPrefs(p) && !Object.keys(learned).length) return [];
   return list
-    .map((d) => ({ d, ...scoreDestination(d, p) }))
+    .map((d) => ({ d, ...scoreDestination(d, p, learned) }))
     .filter((x) => x.score >= 2)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);

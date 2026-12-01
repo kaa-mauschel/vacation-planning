@@ -28,7 +28,7 @@ export function Flag({ iso2, size = 20 }: { iso2: string; size?: number }) {
 }
 
 // Detailansicht eines Reiseziels aus dem eingebauten Reiseführer
-export default function DestinationSheet({ d, saved, onToggleSave, onAddToTrip, onPlan, onClose, onOpenOther }: { d: Destination; saved: boolean; onToggleSave: () => void; onAddToTrip: () => void; onPlan: () => void; onClose: () => void; onOpenOther?: (d: Dest) => void }) {
+export default function DestinationSheet({ d, saved, onToggleSave, onAddToTrip, onPlan, onClose, onOpenOther, inCompare, onToggleCompare }: { d: Destination; saved: boolean; onToggleSave: () => void; onAddToTrip: () => void; onPlan: () => void; onClose: () => void; onOpenOther?: (d: Dest) => void; inCompare?: boolean; onToggleCompare?: () => void }) {
   const m = metaOf(d);
   const { prefs } = useAppPrefs();
   const coords = COORDS[d.id];
@@ -134,6 +134,11 @@ export default function DestinationSheet({ d, saved, onToggleSave, onAddToTrip, 
           <FolderPlus size={18} /> Zu Reise
         </button>
       </div>
+      {onToggleCompare && (
+        <button onClick={onToggleCompare} aria-pressed={inCompare} style={{ ...btnSecondary, width: "100%", marginTop: 10, color: inCompare ? "var(--aqua)" : "var(--ink)" }}>
+          ⚖️ {inCompare ? "Im Vergleich ✓" : "Vergleichen"}
+        </button>
+      )}
       <p style={{ fontSize: 12, color: "var(--muted)", textAlign: "center", margin: "12px 0 0" }}>
         Infos aus dem eingebauten Reiseführer – vor der Reise bitte aktuelle Bestimmungen prüfen.
       </p>

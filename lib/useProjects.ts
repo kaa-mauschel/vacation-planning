@@ -89,7 +89,10 @@ export function useProjects(enabled: boolean) {
       prefetchTrips(upcoming)
         .then(() => {
           // Angehängte Tickets & Dokumente anstehender Reisen ebenfalls aufs Gerät holen
-          const files = upcoming.flatMap((id) => (cacheGet<Item[]>(itemsKey(id, "reiseinfo")) || []).flatMap((it) => (it.data?.dateien || []) as DocFile[]));
+          const files = upcoming.flatMap((id) => [
+            ...(cacheGet<Item[]>(itemsKey(id, "reiseinfo")) || []).flatMap((it) => (it.data?.dateien || []) as DocFile[]),
+            ...(cacheGet<Item[]>(itemsKey(id, "journal")) || []).flatMap((it) => (it.data?.fotos || []) as DocFile[]).slice(0, 30),
+          ]);
           return prefetchDocuments(files);
         })
         .catch(() => {});

@@ -34,13 +34,17 @@ import ShareProject from "@/components/ShareProject";
 import Sheet from "@/components/Sheet";
 import TripForm from "@/components/TripForm";
 import RemoveTripSheet from "@/components/RemoveTripSheet";
+import TripAssistant from "@/components/TripAssistant";
+import Nearby from "@/components/Nearby";
+import Journal from "@/components/Journal";
 import {
-  Camera, Image as ImageIcon, ChevronLeft, LayoutGrid, Map as MapIcon, Backpack, Compass, Wallet, UserPlus, MoreHorizontal, Pencil, Copy, Users, Trash2, LogOut,
+  Camera, Image as ImageIcon, ChevronLeft, LayoutGrid, Map as MapIcon, Backpack, Compass, Wallet, UserPlus, MoreHorizontal, Pencil, Copy, Users, Trash2, LogOut, Sparkles,
 } from "lucide-react";
 
 // Alle Unterseiten eines Urlaubs …
 const TABS: Record<string, string> = {
   uebersicht: "Übersicht",
+  journal: "Journal",
   route: "Route",
   karte: "Karte",
   tagesplan: "Tagesplanung",
@@ -51,15 +55,16 @@ const TABS: Record<string, string> = {
   mustdo: "Sehenswürdigkeiten",
   aktivitaeten: "Ausflüge & Aktivitäten",
   essen: "Essen & Trinken",
+  nahe: "In der Nähe",
   reiseinfos: "Buchungen",
   kosten: "Kosten",
 };
 
 // Kleine Illustration je Unterseite
 const TAB_SPOTS: Record<string, SpotName> = {
-  uebersicht: "koffer", route: "route", unterkuenfte: "unterkunft", wetter: "wetter",
+  uebersicht: "koffer", journal: "tipps", route: "route", unterkuenfte: "unterkunft", wetter: "wetter",
   packliste: "packen", vorabreise: "vorabreise", mustdo: "mustdo", aktivitaeten: "ideen",
-  essen: "essen", kosten: "kosten", karte: "karte",
+  essen: "essen", kosten: "kosten", karte: "karte", nahe: "karte",
   tagesplan: "tagesplan", reiseinfos: "reiseinfo",
 };
 
@@ -67,9 +72,9 @@ const TAB_SPOTS: Record<string, SpotName> = {
 // in einer seitlich scrollenden Leiste, bei der die meisten unsichtbar waren).
 // Eigene Navigation des Reisebereichs (getrennt von der allgemeinen App-Navigation)
 const GROUPS = [
-  { id: "home", label: "Übersicht", icon: LayoutGrid, tabs: ["uebersicht"] },
+  { id: "home", label: "Übersicht", icon: LayoutGrid, tabs: ["uebersicht", "journal"] },
   { id: "planung", label: "Planung", icon: MapIcon, tabs: ["karte", "tagesplan", "route", "wetter"] },
-  { id: "highlights", label: "Highlights", icon: Compass, tabs: ["mustdo", "aktivitaeten", "essen"] },
+  { id: "highlights", label: "Highlights", icon: Compass, tabs: ["mustdo", "aktivitaeten", "essen", "nahe"] },
   { id: "packen", label: "Packen", icon: Backpack, tabs: ["packliste", "vorabreise"] },
   { id: "infos", label: "Buchungen", icon: Wallet, tabs: ["reiseinfos", "unterkuenfte", "kosten"] },
 ];
@@ -132,6 +137,7 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
   const [showMenu, setShowMenu] = useState(false);
   const [showCover, setShowCover] = useState(false);
   const [showRemove, setShowRemove] = useState(false);
+  const [showAssistant, setShowAssistant] = useState(false);
   const { user } = useUser();
   const isOwner = !!user && user.id === project.created_by;
   const cover = useCover(project.id, project.emoji);
@@ -269,6 +275,8 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
         {tab === "packliste" && <GenericChecklist projectId={project.id} section={SECTIONS.PACKLISTE} />}
         {tab === "vorabreise" && <GenericChecklist projectId={project.id} section={SECTIONS.VORABREISE} />}
         {tab === "route" && <RouteTab projectId={project.id} />}
+        {tab === "journal" && <Journal projectId={project.id} startDate={project.start_date} endDate={project.end_date} />}
+        {tab === "nahe" && <Nearby projectId={project.id} startDate={project.start_date} endDate={project.end_date} />}
         {tab === "karte" && <TripMap projectId={project.id} startDate={project.start_date} endDate={project.end_date} />}
         {tab === "wetter" && <WeatherTab projectId={project.id} />}
         {tab === "unterkuenfte" && <Unterkuenfte projectId={project.id} />}
@@ -320,6 +328,12 @@ function ProjectPageInner({ project, loadProject }: { project: Project; loadProj
         </Sheet>
       )}
       {showCover && <CoverPicker current={cover.url} onPick={cover.setCover} onUpload={cover.uploadCover} onClose={() => setShowCover(false)} />}
+      {/* KI-Reiseassistent */}
+      <button onClick={() => setShowAssistant(true)} aria-label="Reiseassistent öffnen" className="lift"
+        style={{ position: "fixed", right: 16, bottom: "calc(98px + env(safe-area-inset-bottom))", zIndex: 49, width: 54, height: 54, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.35)", background: "linear-gradient(135deg, #5FD6CB, #7C5CFA)", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "var(--shadow-lg)" }}>
+        <Sparkles size={23} />
+      </button>
+      <TripAssistant project={project} open={showAssistant} onClose={() => setShowAssistant(false)} />
       {showRemove && <RemoveTripSheet project={project} isOwner={isOwner} onClose={() => setShowRemove(false)} />}
       {showDuplicate && <DuplicateProjectModal sourceProject={project} onClose={() => setShowDuplicate(false)} />}
     </div>

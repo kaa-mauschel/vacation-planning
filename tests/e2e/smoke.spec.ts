@@ -24,3 +24,11 @@ test("Manifest und Service Worker sind erreichbar", async ({ request }) => {
   expect((await request.get("/sw.js")).ok()).toBe(true);
   expect((await request.get("/manifest.json")).ok()).toBe(true);
 });
+
+test("KI-Assistent und Bestätigung-Auslesen brauchen einen Schlüssel", async ({ request }) => {
+  const chat = await request.post("/api/assistent", { data: { messages: [{ role: "user", content: "Hallo" }], kontext: "Reise" } });
+  expect(chat.status()).toBe(400);
+  expect((await chat.json()).error).toContain("API-Key");
+  const leer = await request.post("/api/buchung-lesen", { data: {} });
+  expect(leer.status()).toBe(400);
+});

@@ -298,12 +298,12 @@ export default function SettingsPage() {
         <div style={cardStyle}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <Key size={17} color={STYLE.ink} />
-            <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>KI-Vorschläge (optional)</div>
+            <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>KI-Funktionen (optional)</div>
           </div>
           <p style={{ fontSize: 13, color: "var(--sub)", margin: "6px 0 12px", lineHeight: 1.6 }}>
             {centralKey
-              ? "KI-Vorschläge bei Essen & Trinken, Aktivitäten und Must-Dos sind schon eingerichtet – du musst nichts eintragen. Einen eigenen Key brauchst du nicht."
-              : "Trag hier deinen eigenen Anthropic-API-Key ein, um bei Essen & Trinken, Aktivitäten und Must-Dos automatisch Vorschläge für dein Reiseziel generieren zu lassen. Der Key wird auf deinem Gerät gespeichert und nur für diese Anfragen an unseren Server geschickt, nie gespeichert. Kosten trägst du über dein Anthropic-Konto."}
+              ? "Die KI ist schon eingerichtet – Reiseassistent, Vorschläge und das Auslesen von Buchungsbestätigungen funktionieren ohne eigenen Key."
+              : "Trag hier deinen eigenen Anthropic-API-Key ein, um den Reiseassistenten, KI-Vorschläge und das Auslesen von Buchungsbestätigungen zu nutzen. Der Key wird auf deinem Gerät gespeichert und nur für diese Anfragen an unseren Server geschickt, nie gespeichert. Kosten trägst du über dein Anthropic-Konto."}
           </p>
           <a
             href="https://console.anthropic.com/settings/keys"
