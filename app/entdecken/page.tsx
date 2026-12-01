@@ -10,14 +10,14 @@ import AppNav from "@/components/AppNav";
 import DestinationLayer from "@/components/DestinationLayer";
 import { usePlaceSearch, PlaceRow } from "@/components/PlaceSheet";
 import type { Place } from "@/lib/destInfo";
-import { anreiseHours } from "@/lib/destInfo";
+import { anreiseHours, COORDS } from "@/lib/destInfo";
 import { PageHero, SectionHead, DestCard, mainPad, pageBottom } from "@/components/ui";
 import { useProjects, tripStatus } from "@/lib/useProjects";
 import { useMerkliste } from "@/lib/merkliste";
 import { useAppPrefs } from "@/lib/prefs";
 import { learnedWeights } from "@/lib/signals";
 import { personalPicks } from "@/lib/personalize";
-import { malWiederLaender } from "@/lib/welt";
+import { malWiederLaender, regionNear } from "@/lib/welt";
 import { DESTINATIONS, THEMES, metaOf, searchDestinations, monatName, type Destination, type Interesse } from "@/lib/destinations";
 
 // Kategorien (gleiche Illustrationen wie auf dem Dashboard)
@@ -95,7 +95,13 @@ function Entdecken() {
   const forYouPicks = useMemo(() => personalPicks(prefs.prefs, 10, undefined, learnedWeights(savedIds, Object.entries(prefs.prefs.welt || {}).filter(([, e]) => e.status === "liebe").map(([k]) => k))), [prefs.prefs, savedIds.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   const forYou = forYouPicks.map((x) => x.d);
   // „Mal wieder?“ aus Meine Welt
-  const malWieder = useMemo(() => { const l = malWiederLaender(prefs.prefs.welt); return DESTINATIONS.filter((d) => l.includes(d.iso2)).slice(0, 10); }, [prefs.prefs.welt]);
+  const malWieder = useMemo(() => {
+    const l = malWiederLaender(prefs.prefs.welt);
+    // auch Lieblingsregionen (z. B. Südtirol), die länger her sind
+    const y = new Date().getFullYear();
+    const regs = Object.fromEntries(Object.entries(prefs.prefs.weltRegionen || {}).filter(([, r]) => r.status === "liebe" && r.wieder !== "nein" && (!r.jahr || y - r.jahr >= 2)));
+    return DESTINATIONS.filter((d) => l.includes(d.iso2) || (COORDS[d.id] && regionNear(regs, COORDS[d.id][0], COORDS[d.id][1]))).slice(0, 10);
+  }, [prefs.prefs.welt, prefs.prefs.weltRegionen]);
 
   if (loading || !user) return <div style={{ minHeight: "100vh", background: STYLE.paperDim }}><AppNav /></div>;
   const toggleI = (i: Interesse) => setF({ ...f, interessen: f.interessen.includes(i) ? f.interessen.filter((x) => x !== i) : [...f.interessen, i] });
@@ -201,8 +207,8 @@ function Entdecken() {
               <ThemeRow title="Passend für dich" sub="Nach deinen Reisepräferenzen im Profil" items={forYou} merk={merk} onOpen={setDest} badgeFor={(d) => forYouPicks.find((x) => x.d.id === d.id)?.reason || ""} />
             )}
             {malWieder.length > 0 && (
-              <ThemeRow title="Mal wieder?" sub="Länder mit Herz, in denen du länger nicht warst" items={malWieder} merk={merk} onOpen={setDest}
-                badgeFor={(d) => { const j = prefs.prefs.welt?.[d.iso2]?.jahr; return j ? `Zuletzt ${j}` : "Lieblingsland"; }} />
+              <ThemeRow title="Mal wieder?" sub="Länder & Regionen mit Herz, in denen du länger nicht warst" items={malWieder} merk={merk} onOpen={setDest}
+                badgeFor={(d) => { const c = COORDS[d.id]; const r = c ? regionNear(prefs.prefs.weltRegionen, c[0], c[1]) : null; const j = r?.jahr || prefs.prefs.welt?.[d.iso2]?.jahr; return j ? `Zuletzt ${j}` : r ? r.name : "Lieblingsland"; }} />
             )}
             {THEMES.map((t) => (
               <ThemeRow key={t.id} title={t.title} sub={t.sub} items={t.ids.map((id) => DESTINATIONS.find((d) => d.id === id)!).filter(Boolean)} merk={merk} onOpen={setDest}

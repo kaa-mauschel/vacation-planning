@@ -1,6 +1,7 @@
 import { DESTINATIONS, metaOf, inSaison, type Destination } from "./destinations";
 import type { Prefs } from "./prefs";
-import { weltForAi } from "./welt";
+import { weltForAi, regionNear } from "./welt";
+import { COORDS } from "./destInfo";
 
 // Persönliche Empfehlungen aus den Reisepräferenzen im Profil.
 // Genutzt von Start ("Für dich entdeckt"), Entdecken ("Passend für dich"),
@@ -25,7 +26,7 @@ export const ERNAEHRUNG = [
 ] as const;
 
 export function hasPrefs(p: Prefs) {
-  return !!(Object.values(p.welt || {}).some((x) => x.status !== "besucht" || x.wieder === "nein") || p.urlaubsarten?.length || p.interessen?.length || p.budget || p.reisezeiten?.length || p.familie || p.ausschluesse?.length);
+  return !!(Object.values(p.weltRegionen || {}).some((x) => x.status !== "besucht" || x.wieder === "nein") || Object.values(p.welt || {}).some((x) => x.status !== "besucht" || x.wieder === "nein") || p.urlaubsarten?.length || p.interessen?.length || p.budget || p.reisezeiten?.length || p.familie || p.ausschluesse?.length);
 }
 
 export function isExcluded(d: Destination, p: Prefs) {
@@ -52,9 +53,12 @@ export function scoreDestination(d: Destination, p: Prefs, learned: Record<strin
   if (inSaison(d)) score += 0.5;
   // Meine Welt: Herz und Wunschland stark nach vorn, „eher nicht wieder“ nach hinten –
   // „schon besucht“ allein ist neutral (wer ein Land liebt, fährt oft gern wieder hin)
-  const w = p.welt?.[d.iso2];
+  // Regionen (z. B. Südtirol) in der Nähe des Ziels gehen dem ganzen Land vor
+  const c = COORDS[d.id];
+  const reg = c ? regionNear(p.weltRegionen, c[0], c[1]) : null;
+  const w = reg || p.welt?.[d.iso2];
   let weltReason = "";
-  if (w?.status === "liebe" && w.wieder !== "nein") { score += 4; weltReason = `Du liebst ${d.land} ♥`; }
+  if (w?.status === "liebe" && w.wieder !== "nein") { score += 4; weltReason = `Du liebst ${reg ? reg.name : d.land} ♥`; }
   else if (w?.status === "will") { score += 3; weltReason = "Auf deiner Wunschliste"; }
   if (w?.wieder === "nein") score -= 3;
   // Gelerntes aus angesehenen & gemerkten Zielen (max. +2)
@@ -84,7 +88,7 @@ export function prefsForAi(p: Prefs, peopleCount = 0): string {
   if (peopleCount > 1) parts.push(`${peopleCount} Personen`);
   if (p.ernaehrung?.length) parts.push(`Ernährung: ${p.ernaehrung.join(", ")} – Restaurants mit passenden Gerichten bevorzugen`);
   if ((p.ausschluesse || []).includes("massen")) parts.push("lieber ruhigere Orte abseits großer Touristenmassen");
-  const welt = weltForAi(p.welt);
+  const welt = weltForAi(p.welt, p.weltRegionen);
   if (welt) parts.push(welt);
   return parts.join("; ");
 }

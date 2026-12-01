@@ -44,3 +44,20 @@ describe("Meine Welt", () => {
     expect(weltForAi({})).toBe("");
   });
 });
+
+describe("Regionen in Meine Welt", () => {
+  const suedtirol = { name: "Südtirol", land: "it", lat: 46.73, lon: 11.36, status: "liebe" as const, jahr: 2021 };
+  it("Region in der Nähe geht dem ganzen Land vor", () => {
+    const welt = { it: { status: "besucht" as const, wieder: "nein" as const } };
+    const dolo = scoreDestination(d("dolomiten"), { welt, weltRegionen: { "it:südtirol": suedtirol } });
+    const rom = scoreDestination(d("rom"), { welt, weltRegionen: { "it:südtirol": suedtirol } });
+    expect(dolo.reason).toContain("Südtirol");
+    expect(dolo.score).toBeGreaterThan(rom.score + 5); // Rom fällt unter „Italien eher nicht“
+  });
+  it("Statistik zählt Regionen und Herzen", () => {
+    expect(weltStats({ it: { status: "besucht" } }, { "it:südtirol": suedtirol })).toMatchObject({ besucht: 1, herzen: 1, regionen: 1 });
+  });
+  it("die KI erfährt Lieblingsregionen", () => {
+    expect(prefsForAi({ weltRegionen: { "it:südtirol": suedtirol } })).toContain("Lieblingsregionen: Südtirol (Italien, zuletzt 2021)");
+  });
+});

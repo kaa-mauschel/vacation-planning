@@ -9,6 +9,10 @@ countries.registerLocale(de);
 export type WeltStatus = "besucht" | "liebe" | "will";
 export type WeltEntry = { status: WeltStatus; jahr?: number; wieder?: "gern" | "vielleicht" | "nein"; auto?: boolean };
 export type Welt = Record<string, WeltEntry>;
+// Regionen & Orte (z. B. Südtirol): Schlüssel "land:name", mit Koordinaten für Karte & Empfehlungen
+export type RegionEntry = WeltEntry & { name: string; land: string; lat: number; lon: number };
+export type Regionen = Record<string, RegionEntry>;
+export const regionKey = (land: string, name: string) => `${land}:${name.trim().toLowerCase()}`;
 
 export const STATUS_LABEL: Record<WeltStatus, string> = { besucht: "Besucht", liebe: "Liebe ich ♥", will: "Will ich hin" };
 export const STATUS_COLOR: Record<WeltStatus, string> = { besucht: "#5FD6CB", liebe: "#FF5A7A", will: "#F0B43C" };
@@ -29,10 +33,15 @@ export function allCountries(): { iso2: string; name: string }[] {
   return Object.entries(names).map(([k, v]) => ({ iso2: k.toLowerCase(), name: v })).sort((a, b) => a.name.localeCompare(b.name, "de"));
 }
 
-export function weltStats(w: Welt = {}) {
+export function weltStats(w: Welt = {}, r: Regionen = {}) {
   const e = Object.values(w);
+  const rv = Object.values(r);
   const besucht = e.filter((x) => x.status === "besucht" || x.status === "liebe").length;
-  return { besucht, herzen: e.filter((x) => x.status === "liebe").length, will: e.filter((x) => x.status === "will").length, prozent: Math.round((besucht / 195) * 100) };
+  return {
+    besucht, herzen: e.filter((x) => x.status === "liebe").length + rv.filter((x) => x.status === "liebe").length,
+    will: e.filter((x) => x.status === "will").length + rv.filter((x) => x.status === "will").length,
+    regionen: rv.filter((x) => x.status !== "will").length, prozent: Math.round((besucht / 195) * 100),
+  };
 }
 
 // „Mal wieder?“: Länder mit Herz, die mindestens 2 Jahre her sind (oder ohne Jahr), nicht „eher nicht“
@@ -41,7 +50,7 @@ export function malWiederLaender(w: Welt = {}, year = new Date().getFullYear()) 
 }
 
 // Kurzfassung für die KI
-export function weltForAi(w: Welt = {}) {
+export function weltForAi(w: Welt = {}, r: Regionen = {}) {
   const fmt = (k: string, x: WeltEntry) => `${countryName(k)}${x.jahr ? ` (zuletzt ${x.jahr})` : ""}`;
   const by = (f: (x: WeltEntry) => boolean) => Object.entries(w).filter(([, x]) => f(x)).map(([k, x]) => fmt(k, x));
   const parts: string[] = [];
@@ -49,5 +58,57 @@ export function weltForAi(w: Welt = {}) {
   const will = by((x) => x.status === "will"); if (will.length) parts.push(`Wunschländer: ${will.join(", ")}`);
   const nein = by((x) => x.wieder === "nein"); if (nein.length) parts.push(`eher nicht nochmal: ${nein.join(", ")}`);
   const besucht = by((x) => x.status === "besucht" && x.wieder !== "nein"); if (besucht.length) parts.push(`schon besucht: ${besucht.join(", ")}`);
+  const rv = Object.values(r);
+  const rf = (st: WeltStatus) => rv.filter((x) => x.status === st).map((x) => `${x.name} (${countryName(x.land)}${x.jahr ? `, zuletzt ${x.jahr}` : ""})`);
+  if (rf("liebe").length) parts.push(`Lieblingsregionen: ${rf("liebe").join(", ")}`);
+  if (rf("will").length) parts.push(`Wunschregionen: ${rf("will").join(", ")}`);
+  if (rf("besucht").length) parts.push(`besuchte Regionen: ${rf("besucht").join(", ")}`);
   return parts.join("; ");
+}
+
+// Regionen in der Nähe eines Ziels (für Empfehlungen), nächste zuerst
+export function regionNear(r: Regionen = {}, lat: number, lon: number, maxKm = 120): RegionEntry | null {
+  let best: RegionEntry | null = null, bestD = maxKm;
+  for (const x of Object.values(r)) {
+    const R = 6371, toRad = (v: number) => (v * Math.PI) / 180;
+    const dLat = toRad(x.lat - lat), dLon = toRad(x.lon - lon);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat)) * Math.cos(toRad(x.lat)) * Math.sin(dLon / 2) ** 2;
+    const d = 2 * R * Math.asin(Math.sqrt(h));
+    if (d <= bestD) { best = x; bestD = d; }
+  }
+  return best;
+}
+
+// Region/Ort innerhalb eines Landes suchen (OpenStreetMap)
+export type RegionHit = { name: string; land: string; lat: number; lon: number; typ: string };
+export async function searchRegions(q: string, land: string): Promise<RegionHit[]> {
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&accept-language=de&countrycodes=${land}&q=${encodeURIComponent(q)}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    const TYP: Record<string, string> = { state: "Region", province: "Provinz", region: "Region", county: "Landkreis", city: "Stadt", town: "Stadt", village: "Dorf", island: "Insel", archipelago: "Inselgruppe", administrative: "Region", municipality: "Gemeinde", peninsula: "Halbinsel", mountain_range: "Gebirge", bay: "Bucht", valley: "Tal" };
+    const seen = new Set<string>();
+    return (data || [])
+      .filter((r: any) => ["boundary", "place", "natural"].includes(r.category || r.class))
+      .map((r: any) => ({ name: r.name || String(r.display_name).split(",")[0], land, lat: parseFloat(r.lat), lon: parseFloat(r.lon), typ: TYP[r.addresstype] || TYP[r.type] || "Ort" }))
+      .filter((r: RegionHit) => { const k = r.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  } catch {
+    return [];
+  }
+}
+
+// Was liegt an dieser Stelle? (Antippen auf der Weltkarte) – Region/Insel + Land
+export async function reverseRegion(lat: number, lon: number): Promise<RegionHit | null> {
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=6&addressdetails=1&accept-language=de&lat=${lat}&lon=${lon}`);
+    if (!res.ok) return null;
+    const r = await res.json();
+    const a = r.address || {};
+    const land = String(a.country_code || "").toLowerCase();
+    const name = a.island || a.archipelago || a.state || a.region || a.province || a.county || r.name;
+    if (!land || !name) return null;
+    return { name, land, lat, lon, typ: a.island ? "Insel" : "Region" };
+  } catch {
+    return null;
+  }
 }

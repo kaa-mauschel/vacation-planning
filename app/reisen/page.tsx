@@ -150,14 +150,14 @@ function TripLibraryCard({ t, onClick }: { t: TripInfo; onClick: () => void }) {
 // Einstieg „Meine Welt“: Mini-Weltkarte mit Zahlen
 function MeineWeltCard({ onOpen }: { onOpen: () => void }) {
   const { prefs } = useAppPrefs();
-  const st = weltStats(prefs.welt);
+  const st = weltStats(prefs.welt, prefs.weltRegionen);
   return (
     <button onClick={onOpen} className="lift" style={{ ...cardStyle, width: "100%", padding: 14, marginBottom: 16, textAlign: "left", color: "var(--ink)", display: "block" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
         <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 18 }}>🌍 Meine Welt</span>
         <span style={{ fontSize: 13, color: "var(--aqua)", fontWeight: 800 }}>{st.besucht ? `${st.besucht} Länder · ${st.herzen} ♥` : "Länder eintragen"} ›</span>
       </div>
-      <div style={{ pointerEvents: "none" }}><WorldMapPreview welt={prefs.welt || {}} onPick={() => {}} compact /></div>
+      <div style={{ pointerEvents: "none" }}><WorldMapPreview welt={prefs.welt || {}} regionen={prefs.weltRegionen || {}} onPick={() => {}} compact /></div>
     </button>
   );
 }

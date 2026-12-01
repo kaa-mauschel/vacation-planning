@@ -8,7 +8,7 @@ import { useAppPrefs } from "@/lib/prefs";
 import { useProjects, tripStatus } from "@/lib/useProjects";
 import { supabase } from "@/lib/supabaseClient";
 import { DESTINATIONS } from "@/lib/destinations";
-import { toIso2, countryName, flagEmoji, allCountries, weltStats, STATUS_COLOR, STATUS_LABEL, type Welt, type WeltEntry, type WeltStatus } from "@/lib/welt";
+import { toIso2, countryName, flagEmoji, allCountries, weltStats, STATUS_COLOR, STATUS_LABEL, regionKey, searchRegions, reverseRegion, type Welt, type WeltEntry, type WeltStatus, type Regionen, type RegionEntry, type RegionHit } from "@/lib/welt";
 import AppNav from "@/components/AppNav";
 import Sheet from "@/components/Sheet";
 import Spot from "@/components/Illustrations";
@@ -26,10 +26,13 @@ export default function WeltPage() {
   const { prefs, loaded, save } = useAppPrefs();
   const { trips } = useProjects(!!user);
   const [pick, setPick] = useState<string | null>(null);
+  const [tapAt, setTapAt] = useState<[number, number] | null>(null);
   const [q, setQ] = useState("");
   const [imported, setImported] = useState(0);
   const did = useRef(false);
   const welt: Welt = useMemo(() => prefs.welt || {}, [prefs.welt]);
+  const regionen: Regionen = useMemo(() => prefs.weltRegionen || {}, [prefs.weltRegionen]);
+  const [pickRegion, setPickRegion] = useState<{ key: string; draft?: RegionEntry } | null>(null);
 
   useEffect(() => { if (!loading && !user) router.replace("/login"); }, [loading, user, router]);
 
@@ -63,7 +66,16 @@ export default function WeltPage() {
     await save({ ...prefs, welt: next });
   };
 
-  const stats = weltStats(welt);
+  // Region speichern; ein besuchtes Land wird dabei automatisch als „besucht“ markiert
+  const setRegion = async (key: string, e: RegionEntry | null) => {
+    const nextR = { ...regionen };
+    if (e) nextR[key] = e; else delete nextR[key];
+    const nextW = { ...welt };
+    if (e && e.status !== "will" && !nextW[e.land]) nextW[e.land] = { status: "besucht", ...(e.jahr ? { jahr: e.jahr } : {}) };
+    await save({ ...prefs, welt: nextW, weltRegionen: nextR });
+  };
+
+  const stats = weltStats(welt, regionen);
   const all = useMemo(() => allCountries(), []);
   const hits = q.trim().length >= 2 ? all.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6) : [];
   const group = (st: WeltStatus) => Object.entries(welt).filter(([, e]) => e.status === st).sort((a, b) => countryName(a[0]).localeCompare(countryName(b[0]), "de"));
@@ -79,7 +91,7 @@ export default function WeltPage() {
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 12 }}>
-          {[{ v: stats.besucht, l: `Länder · ${stats.prozent} %`, c: STATUS_COLOR.besucht }, { v: stats.herzen, l: "mit Herz", c: STATUS_COLOR.liebe }, { v: stats.will, l: "Wunschziele", c: STATUS_COLOR.will }].map((s) => (
+          {[{ v: stats.besucht, l: stats.regionen ? `Länder · ${stats.regionen} Regionen` : `Länder · ${stats.prozent} %`, c: STATUS_COLOR.besucht }, { v: stats.herzen, l: "mit Herz", c: STATUS_COLOR.liebe }, { v: stats.will, l: "Wunschziele", c: STATUS_COLOR.will }].map((s) => (
             <div key={s.l} style={{ ...cardStyle, padding: "12px 8px", textAlign: "center" }}>
               <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 24, color: s.c }}>{s.v}</div>
               <div style={{ fontSize: 12, color: "var(--muted)", fontWeight: 700 }}>{s.l}</div>
@@ -87,10 +99,10 @@ export default function WeltPage() {
           ))}
         </div>
 
-        <WorldMap welt={welt} onPick={setPick} />
+        <WorldMap welt={welt} regionen={regionen} onPick={(iso, at) => { setTapAt(at || null); setPick(iso); }} onPickRegion={(key) => setPickRegion({ key })} />
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 12.5, color: "var(--sub)", margin: "8px 2px 0" }}>
           {(Object.keys(STATUS_LABEL) as WeltStatus[]).map((st) => <span key={st} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 5, background: STATUS_COLOR[st] }} /> {STATUS_LABEL[st]}</span>)}
-          <span style={{ color: "var(--muted)" }}>Land antippen zum Markieren</span>
+          <span style={{ color: "var(--muted)" }}>Land antippen – darin auch Regionen wie „Südtirol“ eintragen (Punkte)</span>
         </div>
         {imported > 0 && <p style={{ fontSize: 13, color: "var(--aqua)", margin: "10px 2px 0" }}>✓ {imported} {imported === 1 ? "Land" : "Länder"} aus deinen vergangenen Reisen übernommen – vergib jetzt deine Herzen.</p>}
 
@@ -102,7 +114,7 @@ export default function WeltPage() {
           {hits.length > 0 && (
             <div style={{ ...cardStyle, padding: 6, marginTop: 6 }}>
               {hits.map((c) => (
-                <button key={c.iso2} onClick={() => { setPick(c.iso2); setQ(""); }} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: 10, border: "none", background: "none", color: "var(--ink)", fontSize: 15, textAlign: "left" }}>
+                <button key={c.iso2} onClick={() => { setTapAt(null); setPick(c.iso2); setQ(""); }} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: 10, border: "none", background: "none", color: "var(--ink)", fontSize: 15, textAlign: "left" }}>
                   <span style={{ fontSize: 20 }}>{flagEmoji(c.iso2)}</span> {c.name}
                   {welt[c.iso2] && <span style={{ marginLeft: "auto", fontSize: 12, fontWeight: 800, color: STATUS_COLOR[welt[c.iso2].status] }}>{STATUS_LABEL[welt[c.iso2].status]}</span>}
                 </button>
@@ -113,7 +125,8 @@ export default function WeltPage() {
 
         {(["liebe", "besucht", "will"] as WeltStatus[]).map((st) => {
           const list = group(st);
-          if (!list.length) return null;
+          const regs = Object.entries(regionen).filter(([, r]) => r.status === st).sort((a, b) => a[1].name.localeCompare(b[1].name, "de"));
+          if (!list.length && !regs.length) return null;
           return (
             <section key={st} style={{ marginTop: 18 }}>
               <div style={{ fontSize: 12.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.5, color: "var(--muted)", marginBottom: 8 }}>{STATUS_LABEL[st]} ({list.length})</div>
@@ -121,6 +134,11 @@ export default function WeltPage() {
                 {list.map(([iso, e]) => (
                   <button key={iso} onClick={() => setPick(iso)} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 36, padding: "0 12px", borderRadius: 99, border: `1px solid color-mix(in srgb, ${STATUS_COLOR[st]} 50%, transparent)`, background: `color-mix(in srgb, ${STATUS_COLOR[st]} 14%, var(--card))`, color: "var(--ink)", fontSize: 13.5, fontWeight: 700 }}>
                     {flagEmoji(iso)} {countryName(iso)}{e.jahr ? <span style={{ color: "var(--muted)", fontWeight: 600 }}>· {e.jahr}</span> : null}{e.wieder === "nein" ? " 👎" : ""}
+                  </button>
+                ))}
+                {regs.map(([k, r]) => (
+                  <button key={k} onClick={() => setPickRegion({ key: k })} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 36, padding: "0 12px", borderRadius: 99, border: `1px dashed color-mix(in srgb, ${STATUS_COLOR[st]} 60%, transparent)`, background: "var(--card)", color: "var(--ink)", fontSize: 13.5, fontWeight: 700 }}>
+                    📍 {r.name} <span style={{ color: "var(--muted)", fontWeight: 600 }}>{flagEmoji(r.land)}{r.jahr ? ` · ${r.jahr}` : ""}</span>{r.wieder === "nein" ? " 👎" : ""}
                   </button>
                 ))}
               </div>
@@ -136,21 +154,44 @@ export default function WeltPage() {
         )}
       </main>
 
-      {pick && <CountrySheet iso={pick} entry={welt[pick]} onSave={(e) => setEntry(pick, e)} onClose={() => setPick(null)} />}
+      {pick && <CountrySheet iso={pick} entry={welt[pick]} regionen={regionen} tapAt={tapAt} onSave={(e) => setEntry(pick, e)} onClose={() => setPick(null)}
+        onOpenRegion={(key, draft) => { setPick(null); setPickRegion({ key, draft }); }} />}
+      {pickRegion && (regionen[pickRegion.key] || pickRegion.draft) && (
+        <RegionSheet entry={(regionen[pickRegion.key] || pickRegion.draft)!} isNew={!regionen[pickRegion.key]}
+          onSave={(e) => setRegion(pickRegion.key, e)} onClose={() => setPickRegion(null)} />
+      )}
       <AppNav />
     </div>
   );
 }
 
-function CountrySheet({ iso, entry, onSave, onClose }: { iso: string; entry?: WeltEntry; onSave: (e: WeltEntry | null) => Promise<void>; onClose: () => void }) {
+function CountrySheet({ iso, entry, regionen, tapAt, onSave, onClose, onOpenRegion }: { iso: string; entry?: WeltEntry; regionen: Regionen; tapAt?: [number, number] | null; onSave: (e: WeltEntry | null) => Promise<void>; onClose: () => void; onOpenRegion: (key: string, draft?: RegionEntry) => void }) {
   const [st, setSt] = useState<WeltStatus | null>(entry?.status || null);
   const [jahr, setJahr] = useState(entry?.jahr ? String(entry.jahr) : "");
   const [wieder, setWieder] = useState<WeltEntry["wieder"]>(entry?.wieder);
   const ziele = DESTINATIONS.filter((d) => d.iso2 === iso);
+  // Angetippte Stelle: welche Region/Insel liegt dort?
+  const [here, setHere] = useState<RegionHit | null | undefined>(tapAt ? undefined : null);
+  useEffect(() => { if (tapAt) reverseRegion(tapAt[0], tapAt[1]).then((r) => setHere(r && r.land === iso ? r : null)); }, [tapAt, iso]);
   const chip = (on: boolean, color?: string) => ({ height: 42, padding: "0 14px", borderRadius: 99, border: on ? "1px solid transparent" : "1px solid var(--line)", background: on ? (color || "var(--primary)") : "var(--field)", color: on ? "#0B1A26" : "var(--ink)", fontSize: 14, fontWeight: 800 }) as const;
   return (
     <Sheet title={`${flagEmoji(iso)} ${countryName(iso)}`} onClose={onClose}>
-      <span style={labelStyle}>Status</span>
+      {here === undefined && <p style={{ fontSize: 13, color: "var(--muted)", margin: "-8px 0 12px" }}>Schaue, was hier liegt …</p>}
+      {here && (() => {
+        const k = regionKey(iso, here.name);
+        const ex = regionen[k];
+        return (
+          <button onClick={() => onOpenRegion(k, ex || { ...here, status: "besucht" })} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: 12, marginBottom: 14, borderRadius: 14, border: "1px dashed var(--soft-b)", background: "var(--bg2)", color: "var(--ink)", textAlign: "left" }}>
+            <span style={{ fontSize: 22 }}>📍</span>
+            <span style={{ flex: 1 }}>
+              <span style={{ display: "block", fontSize: 12, color: "var(--muted)", fontWeight: 700 }}>Hier angetippt</span>
+              <span style={{ display: "block", fontWeight: 800, fontSize: 15.5 }}>{here.name} <span style={{ fontWeight: 600, color: "var(--muted)", fontSize: 13 }}>({here.typ})</span></span>
+            </span>
+            <span style={{ fontSize: 13, fontWeight: 800, color: ex ? STATUS_COLOR[ex.status] : "var(--aqua)" }}>{ex ? STATUS_LABEL[ex.status] : "+ eintragen"}</span>
+          </button>
+        );
+      })()}
+      <span style={labelStyle}>Status von {countryName(iso)}</span>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
         {(["besucht", "liebe", "will"] as WeltStatus[]).map((s) => <button key={s} onClick={() => setSt(st === s ? null : s)} aria-pressed={st === s} style={chip(st === s, STATUS_COLOR[s])}>{STATUS_LABEL[s]}</button>)}
       </div>
@@ -165,9 +206,80 @@ function CountrySheet({ iso, entry, onSave, onClose }: { iso: string; entry?: We
         </>
       )}
       {ziele.length > 0 && <p style={{ fontSize: 13, color: "var(--sub)", margin: "0 0 16px" }}>Im Reiseführer: {ziele.map((d) => d.name).join(", ")}</p>}
+      <RegionPicker iso={iso} regionen={regionen} onOpen={onOpenRegion} />
       <button onClick={async () => { const y = Number(jahr); await onSave(st ? { status: st, ...(y > 1900 && (st !== "will") ? { jahr: y } : {}), ...(wieder && st !== "will" ? { wieder } : {}) } : null); onClose(); }} style={{ ...btnPrimary, width: "100%" }}>
         {st ? "Speichern" : entry ? "Markierung entfernen" : "Schließen"}
       </button>
+    </Sheet>
+  );
+}
+
+// Regionen & Orte eines Landes: vorhandene anzeigen, neue suchen
+function RegionPicker({ iso, regionen, onOpen }: { iso: string; regionen: Regionen; onOpen: (key: string, draft?: RegionEntry) => void }) {
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<RegionHit[]>([]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 2) { setHits([]); return; }
+    let a = true;
+    setBusy(true);
+    const h = setTimeout(() => searchRegions(t, iso).then((r) => { if (a) { setHits(r); setBusy(false); } }), 600);
+    return () => { a = false; clearTimeout(h); };
+  }, [q, iso]);
+  const mine = Object.entries(regionen).filter(([, r]) => r.land === iso);
+  return (
+    <div style={{ padding: 14, borderRadius: 16, background: "var(--bg2)", marginBottom: 16 }}>
+      <div style={{ fontWeight: 800, fontSize: 14.5, marginBottom: 8 }}>📍 Regionen & Orte</div>
+      {mine.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
+          {mine.map(([k, r]) => (
+            <button key={k} onClick={() => onOpen(k)} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 32, padding: "0 11px", borderRadius: 99, border: "none", background: `color-mix(in srgb, ${STATUS_COLOR[r.status]} 22%, var(--card))`, color: "var(--ink)", fontSize: 13, fontWeight: 700 }}>
+              <span style={{ width: 8, height: 8, borderRadius: 4, background: STATUS_COLOR[r.status] }} /> {r.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={iso === "it" ? "z. B. Südtirol, Toskana, Sizilien" : "Region, Insel oder Stadt suchen"} aria-label="Region suchen" style={{ ...inputStyle, width: "100%" }} />
+      {busy && <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "6px 0 0" }}>sucht …</p>}
+      {hits.map((h) => {
+        const k = regionKey(iso, h.name);
+        return (
+          <button key={k} onClick={() => onOpen(k, regionen[k] || { ...h, status: "besucht" })} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", padding: "9px 4px", border: "none", borderBottom: "1px solid var(--line)", background: "none", color: "var(--ink)", fontSize: 14.5, textAlign: "left" }}>
+            <span style={{ flex: 1 }}>{h.name}</span><span style={{ fontSize: 12, color: "var(--muted)" }}>{h.typ}{regionen[k] ? ` · ${STATUS_LABEL[regionen[k].status]}` : ""}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function RegionSheet({ entry, isNew, onSave, onClose }: { entry: RegionEntry; isNew: boolean; onSave: (e: RegionEntry | null) => Promise<void>; onClose: () => void }) {
+  const [st, setSt] = useState<WeltStatus>(entry.status);
+  const [jahr, setJahr] = useState(entry.jahr ? String(entry.jahr) : "");
+  const [wieder, setWieder] = useState<WeltEntry["wieder"]>(entry.wieder);
+  const chip = (on: boolean, color?: string) => ({ height: 42, padding: "0 14px", borderRadius: 99, border: on ? "1px solid transparent" : "1px solid var(--line)", background: on ? (color || "var(--primary)") : "var(--field)", color: on ? "#0B1A26" : "var(--ink)", fontSize: 14, fontWeight: 800 }) as const;
+  const near = DESTINATIONS.filter((d) => d.iso2 === entry.land);
+  return (
+    <Sheet title={`📍 ${entry.name}`} onClose={onClose}>
+      <p style={{ fontSize: 13.5, color: "var(--sub)", margin: "-8px 0 14px" }}>{flagEmoji(entry.land)} {countryName(entry.land)}</p>
+      <span style={labelStyle}>Status</span>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
+        {(["besucht", "liebe", "will"] as WeltStatus[]).map((s) => <button key={s} onClick={() => setSt(s)} aria-pressed={st === s} style={chip(st === s, STATUS_COLOR[s])}>{STATUS_LABEL[s]}</button>)}
+      </div>
+      {st !== "will" && (
+        <>
+          <label htmlFor="r-j" style={labelStyle}>Zuletzt dort (Jahr, optional)</label>
+          <input id="r-j" inputMode="numeric" value={jahr} onChange={(e) => setJahr(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="z. B. 2022" style={{ ...inputStyle, marginBottom: 16, maxWidth: 160 }} />
+          <span style={labelStyle}>Würdest du wieder hinfahren?</span>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 18 }}>
+            {([["gern", "Gern wieder 😍"], ["vielleicht", "Vielleicht"], ["nein", "Eher nicht"]] as const).map(([v, l]) => <button key={v} onClick={() => setWieder(wieder === v ? undefined : v)} aria-pressed={wieder === v} style={chip(wieder === v)}>{l}</button>)}
+          </div>
+        </>
+      )}
+      {near.length > 0 && <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 14px" }}>Ziele im Reiseführer in der Nähe werden entsprechend öfter oder seltener vorgeschlagen.</p>}
+      <button onClick={async () => { const y = Number(jahr); const { jahr: _j, wieder: _w, ...base } = entry; void _j; void _w; await onSave({ ...base, status: st, ...(y > 1900 && st !== "will" ? { jahr: y } : {}), ...(wieder && st !== "will" ? { wieder } : {}) }); onClose(); }} style={{ ...btnPrimary, width: "100%" }}>{isNew ? "Region eintragen" : "Speichern"}</button>
+      {!isNew && <button onClick={async () => { await onSave(null); onClose(); }} style={{ width: "100%", marginTop: 10, padding: 12, border: "none", background: "none", color: "var(--danger)", fontSize: 14.5, fontWeight: 700 }}>Region entfernen</button>}
     </Sheet>
   );
 }
