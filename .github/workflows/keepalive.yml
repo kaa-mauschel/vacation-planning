@@ -1,0 +1,30 @@
+name: Supabase wach halten
+
+# Zweite, unabhängige Absicherung zum Vercel-Cron (/api/keepalive):
+# GitHub schickt jeden Tag eine kleine Anfrage an Supabase, damit das kostenlose
+# Projekt nicht wegen Inaktivität pausiert wird.
+# Benötigt das Repository-Secret SUPABASE_ANON_KEY (Supabase → Project Settings → API → anon public).
+
+on:
+  schedule:
+    - cron: "41 4 * * *"   # täglich ca. 05:41 deutscher Zeit
+  workflow_dispatch: {}      # auch per Knopf unter „Actions“ startbar
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://gtkvedtocrrrnmwmfuoh.supabase.co' }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+    steps:
+      - name: Supabase anfragen
+        run: |
+          if [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Secret SUPABASE_ANON_KEY fehlt (GitHub → Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          for path in "rest/v1/projects?select=id&limit=1" "auth/v1/health"; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" "$SUPABASE_URL/$path")
+            echo "$path -> $code"
+            if [ "$code" -ge 400 ]; then echo "::error::Supabase antwortet mit $code auf $path (pausiert?)"; exit 1; fi
+          done
